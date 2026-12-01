@@ -31,11 +31,13 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
   padding: 12px 14px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 10px;
   position: sticky;
   top: 0;
   z-index: 120;
 }
+.top-appbar-left { display: flex; align-items: center; gap: 10px; }
 .menu-btn {
   background: transparent;
   border: none;
@@ -45,6 +47,16 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
   line-height: 1;
 }
 .top-appbar-title { font-size: 18px; font-weight: 800; color: #facc15; letter-spacing: 0.4px; }
+.logout-top-btn {
+  background: rgba(255,255,255,0.16);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 7px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
 
 .brand-banner {
   background: linear-gradient(135deg, #0f172a, #1e3a8a);
@@ -63,26 +75,26 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
 }
 .banner-sub { font-size: 11px; opacity: 0.92; margin-top: 4px; line-height: 1.35; }
 
-.mode-tabs {
+.login-role-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
-  margin-top: 10px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
 }
-.tab-btn {
-  padding: 6px 3px;
-  border: 1px solid rgba(255,255,255,0.22);
-  background: rgba(255,255,255,0.12);
-  color: #fff;
-  border-radius: 8px;
-  font-size: 10.5px;
+.role-pick-btn {
+  padding: 10px 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  border-radius: 10px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
-.tab-btn.active {
-  background: var(--secondary);
-  color: #000;
-  border-color: var(--secondary);
+.role-pick-btn.active {
+  background: #1e3a8a;
+  color: #fff;
+  border-color: #1e3a8a;
 }
 
 .chip-bar {
@@ -236,33 +248,230 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   .app-container { box-shadow: none; max-width: 100%; }
   .modal-backdrop { position: static; background: none; display: block !important; padding: 0; }
   .bill-sheet { max-width: 100%; box-shadow: none; }
-  .bill-sheet button, .bottom-nav { display: none; }
+  .bill-sheet button, .bottom-nav, .logout-top-btn { display: none; }
 }
 </style>
 </head>
 <body>
 <div class="app-container">
   <div class="top-appbar">
-    <button type="button" class="menu-btn" onclick="switchPortal('customer'); openCustomerSubTab('services')">☰</button>
-    <div class="top-appbar-title">ATS</div>
+    <div class="top-appbar-left">
+      <button type="button" class="menu-btn" onclick="handleAppbarHome()">☰</button>
+      <div class="top-appbar-title">ATS</div>
+    </div>
+    <button type="button" class="logout-top-btn" id="topLogoutBtn" style="display:none;" onclick="logoutToLoginPage()">🚪 Login Page</button>
   </div>
 
   <div class="brand-banner">
     <div class="banner-top">
       <h1>🛠️ Apna Technical Services</h1>
-      <span class="badge-pill" id="headerModeBadge">Customer</span>
+      <span class="badge-pill" id="headerModeBadge">Login</span>
     </div>
     <div class="banner-sub">WhatsApp Alert: 9693654168 | UPI: manishkumarkgg181@ybl | Visiting: ₹400 | 20–25 KM Range</div>
-    <div class="mode-tabs">
-      <button type="button" class="tab-btn active" id="tab-customer" onclick="switchPortal('customer')">🙋 Customer</button>
-      <button type="button" class="tab-btn" id="tab-technician" onclick="switchPortal('technician')">👷 Tech/Mistri</button>
-      <button type="button" class="tab-btn" id="tab-bm" onclick="switchPortal('bm')">👔 BM</button>
-      <button type="button" class="tab-btn" id="tab-owner" onclick="switchPortal('owner')">👑 Owner</button>
+  </div>
+
+  <!-- ==================== 0. PAHLA PAGE: LOGIN PAGE ==================== -->
+  <div id="portal-login" class="container">
+    <div class="card">
+      <h3>🔐 ATS Login Karein</h3>
+      <div class="info-box">
+        Apna role chunein aur login karein. Login ke baad aapko sirf aapke role ka hi kaam aur options dikhenge.
+      </div>
+
+      <label>Kaun Login Kar Raha Hai?</label>
+      <div class="login-role-grid">
+        <button type="button" class="role-pick-btn active" id="pick-customer" onclick="selectLoginRole('customer')">🙋 Customer Login</button>
+        <button type="button" class="role-pick-btn" id="pick-technician" onclick="selectLoginRole('technician')">👷 Tech / Mistri / Lever</button>
+        <button type="button" class="role-pick-btn" id="pick-bm" onclick="selectLoginRole('bm')">👔 BM Login</button>
+        <button type="button" class="role-pick-btn" id="pick-owner" onclick="selectLoginRole('owner')">👑 Owner Login</button>
+      </div>
+
+      <!-- Customer Quick Login -->
+      <form id="loginForm-customer" onsubmit="loginAsCustomer(event)">
+        <label>Aapka Naam</label>
+        <input type="text" id="loginCustName" placeholder="Apna naam likhein" required />
+
+        <label>Mobile Number (10-digit)</label>
+        <input type="tel" id="loginCustPhone" placeholder="+91 98xxxxxxxx" maxlength="16" required />
+
+        <button type="submit" class="btn btn-success">✅ Customer Login &amp; Services Dekhein</button>
+      </form>
+
+      <!-- Staff (Technician / Mistri / Lever) Login -->
+      <form id="loginForm-technician" style="display:none;" onsubmit="unlockWorkerWithPin(event)">
+        <label>Staff Type Chunein</label>
+        <select id="wPinRole" onchange="onWorkerPinRoleChange()">
+          <option value="technician">Technician</option>
+          <option value="mistri_lever">Mistri &amp; Lever</option>
+        </select>
+
+        <label>Aapka Naam</label>
+        <input type="text" id="wPinName" placeholder="Apna naam likhein" required />
+
+        <label>Mobile Number (10-digit)</label>
+        <input type="tel" id="wPinPhone" placeholder="+91 98xxxxxxxx" maxlength="16" required />
+
+        <label>Branch Chunein</label>
+        <select id="wPinBranch">
+          <option value="Khagaria Main Branch">1. Khagaria (Main Branch) - KGG</option>
+          <option value="Maheshkhunt Branch">2. Maheshkhunt Branch - MHT</option>
+          <option value="Beldaur Branch">3. Beldaur Branch - BDR</option>
+          <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch - ALM</option>
+        </select>
+
+        <label>Aapka Kaam / Service (Sirf Yahi Kaam Dikhega)</label>
+        <select id="wPinSubRole">
+          <option value="LED TV & Dish TV Technician">LED TV &amp; Dish TV Technician</option>
+          <option value="AC & Fridge Technician">AC &amp; Fridge Technician</option>
+          <option value="Fan & Appliance Technician">Fan &amp; Appliance Technician</option>
+          <option value="Bijli Mistri / Wiring">Bijli Mistri / Wiring</option>
+          <option value="Plumber Mistri">Plumber Mistri</option>
+          <option value="Tiles Mistri">Tiles Mistri</option>
+          <option value="Raj Mistri">Raj Mistri</option>
+          <option value="Putty & Painting Mistri">Putty &amp; Painting Mistri</option>
+          <option value="Labour (Lever)">Labour (Lever)</option>
+        </select>
+
+        <label>Aadhaar Card Number (12-digit)</label>
+        <input type="text" id="wPinAadhaar" placeholder="12-digit Aadhaar number" maxlength="16" required />
+
+        <label>PAN Card Number (10-character)</label>
+        <input type="text" id="wPinPan" placeholder="ABCDE1234F" maxlength="10" style="text-transform:uppercase;" required />
+
+        <label>Payout Mode (Bank Passbook ya UPI)</label>
+        <select id="wPinPayoutMode" onchange="toggleWorkerRegPayoutFields()">
+          <option value="Passbook">Bank Passbook (Account No. + IFSC)</option>
+          <option value="UPI">UPI ID</option>
+        </select>
+
+        <div id="wPinPassbookBox">
+          <label>Bank Account Number</label>
+          <input type="text" id="wPinBankAcc" placeholder="Bank account number daalein" maxlength="25" />
+
+          <label>IFSC Code</label>
+          <input type="text" id="wPinBankIfsc" placeholder="IFSC code daalein" maxlength="15" style="text-transform:uppercase;" />
+
+          <label>Account Holder Ka Naam</label>
+          <input type="text" id="wPinBankHolder" placeholder="Passbook ke mutabik naam" />
+
+          <label>Passbook Photo (Optional)</label>
+          <input type="file" id="wPinPassbookFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('worker', 'passbookPhotoUrl', this)" style="font-size:12px; padding:6px;" />
+        </div>
+
+        <div id="wPinUpiBox" style="display:none;">
+          <label>UPI ID</label>
+          <input type="text" id="wPinUpiId" placeholder="UPI ID daalein" />
+        </div>
+
+        <label>Aadhaar Card Photo</label>
+        <input type="file" id="wPinAadhaarFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('worker', 'aadhaarPhotoUrl', this)" style="font-size:12px; padding:6px;" />
+
+        <label>PAN Card Photo</label>
+        <input type="file" id="wPinPanFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('worker', 'panPhotoUrl', this)" style="font-size:12px; padding:6px;" />
+
+        <label>Selfie Photo</label>
+        <input type="file" id="wPinSelfieFile" accept="image/*" capture="user" onchange="handleStaffRegPhoto('worker', 'selfiePhotoUrl', this)" style="font-size:12px; padding:6px;" />
+
+        <div id="wPinDocsPreview" class="proof-grid"></div>
+
+        <label>Access PIN Daalein (e.g. KGG-ATS@7788)</label>
+        <input type="password" id="wAccessPinInput" placeholder="Apni branch ka PIN daalein" required />
+
+        <button type="submit" class="btn btn-success" style="margin-top:8px;">🔓 Login &amp; Mera Kaam Dekhein</button>
+      </form>
+
+      <!-- BM Login -->
+      <form id="loginForm-bm" style="display:none;" onsubmit="unlockBmWithPin(event)">
+        <label>BM Ka Pura Naam</label>
+        <input type="text" id="bmPinName" placeholder="Branch Manager ka naam" required />
+
+        <label>Mobile Number (10-digit)</label>
+        <input type="tel" id="bmPinPhone" placeholder="+91 98xxxxxxxx" maxlength="16" required />
+
+        <label>Apni Branch Chunein (Sirf Is Branch Ka Kaam Dikhega)</label>
+        <select id="bmPinBranch">
+          <option value="Khagaria Main Branch">1. Khagaria (Main Branch) - KGG</option>
+          <option value="Maheshkhunt Branch">2. Maheshkhunt Branch - MHT</option>
+          <option value="Beldaur Branch">3. Beldaur Branch - BDR</option>
+          <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch - ALM</option>
+        </select>
+
+        <label>Aadhaar Card Number (12-digit)</label>
+        <input type="text" id="bmPinAadhaar" placeholder="12-digit Aadhaar number" maxlength="16" required />
+
+        <label>PAN Card Number (10-character)</label>
+        <input type="text" id="bmPinPan" placeholder="ABCDE1234F" maxlength="10" style="text-transform:uppercase;" required />
+
+        <label>Payout Mode (Bank Passbook ya UPI)</label>
+        <select id="bmPinPayoutMode" onchange="toggleBmRegPayoutFields()">
+          <option value="Passbook">Bank Passbook (Account No. + IFSC)</option>
+          <option value="UPI">UPI ID</option>
+        </select>
+
+        <div id="bmPinPassbookBox">
+          <label>Bank Account Number</label>
+          <input type="text" id="bmPinBankAcc" placeholder="Bank account number daalein" maxlength="25" />
+
+          <label>IFSC Code</label>
+          <input type="text" id="bmPinBankIfsc" placeholder="IFSC code daalein" maxlength="15" style="text-transform:uppercase;" />
+
+          <label>Account Holder Ka Naam</label>
+          <input type="text" id="bmPinBankHolder" placeholder="Passbook ke mutabik naam" />
+
+          <label>Passbook Photo (Optional)</label>
+          <input type="file" id="bmPinPassbookFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('bm', 'passbookPhotoUrl', this)" style="font-size:12px; padding:6px;" />
+        </div>
+
+        <div id="bmPinUpiBox" style="display:none;">
+          <label>UPI ID</label>
+          <input type="text" id="bmPinUpiId" placeholder="UPI ID daalein" />
+        </div>
+
+        <label>Aadhaar Card Photo</label>
+        <input type="file" id="bmPinAadhaarFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('bm', 'aadhaarPhotoUrl', this)" style="font-size:12px; padding:6px;" />
+
+        <label>PAN Card Photo</label>
+        <input type="file" id="bmPinPanFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('bm', 'panPhotoUrl', this)" style="font-size:12px; padding:6px;" />
+
+        <label>Selfie Photo</label>
+        <input type="file" id="bmPinSelfieFile" accept="image/*" capture="user" onchange="handleStaffRegPhoto('bm', 'selfiePhotoUrl', this)" style="font-size:12px; padding:6px;" />
+
+        <div id="bmPinDocsPreview" class="proof-grid"></div>
+
+        <label>BM PIN Daalein</label>
+        <input type="password" id="bmAccessPinInput" placeholder="Apna PIN daalein" required />
+
+        <button type="submit" class="btn btn-success" style="margin-top:8px;">🔓 BM Login &amp; Branch Kaam Dekhein</button>
+      </form>
+
+      <!-- Owner Login -->
+      <form id="loginForm-owner" style="display:none;" onsubmit="unlockOwnerWithPin(event)">
+        <div class="info-box">
+          <strong>Owner WhatsApp Alert:</strong> <code>9693654168</code>
+        </div>
+        <label>Owner Name</label>
+        <input type="text" id="ownerPinName" value="Manish Kumar" required />
+
+        <label>Owner PIN Daalein</label>
+        <input type="password" id="ownerAccessPinInput" placeholder="Apna PIN daalein" required />
+
+        <button type="submit" class="btn">🔓 Owner Login &amp; Panel Kholein</button>
+      </form>
     </div>
   </div>
 
   <!-- ==================== 1. CUSTOMER PORTAL ==================== -->
-  <div id="portal-customer">
+  <div id="portal-customer" style="display:none;">
+    <div class="container" style="padding-bottom:0;">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div>
+          <strong id="custWelcomeTitle">Namaste, Customer!</strong>
+          <div id="custWelcomeMeta" style="font-size:11.5px; color:#64748b;">Services List &amp; Booking</div>
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutToLoginPage()">Logout</button>
+      </div>
+    </div>
+
     <div id="cust-sub-services">
       <div class="chip-bar" id="serviceChipBar">
         <button type="button" class="chip-btn active" data-cat="All" onclick="filterServiceCategory('All', this)">All</button>
@@ -397,94 +606,6 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   <!-- ==================== 2. TECHNICIAN / MISTRI / LEVER PORTAL ==================== -->
   <div id="portal-technician" style="display:none;">
     <div class="container">
-      <div class="card" id="workerPinCard">
-        <h3>🔑 Technician / Mistri / Lever Registration &amp; PIN Access</h3>
-        <div class="info-box">
-          Apna Aadhaar Card, PAN Card, Selfie Photo aur Passbook / UPI details register karke apni branch ka PIN daalein.
-        </div>
-        <form onsubmit="unlockWorkerWithPin(event)">
-          <label>Staff Type Chunein</label>
-          <select id="wPinRole" onchange="onWorkerPinRoleChange()">
-            <option value="technician">Technician</option>
-            <option value="mistri_lever">Mistri &amp; Lever</option>
-          </select>
-
-          <label>Aapka Naam</label>
-          <input type="text" id="wPinName" placeholder="Apna naam likhein" required />
-
-          <label>Mobile Number (10-digit)</label>
-          <input type="tel" id="wPinPhone" placeholder="+91 98xxxxxxxx" maxlength="16" required />
-
-          <label>Branch Chunein</label>
-          <select id="wPinBranch">
-            <option value="Khagaria Main Branch">1. Khagaria (Main Branch) - KGG</option>
-            <option value="Maheshkhunt Branch">2. Maheshkhunt Branch - MHT</option>
-            <option value="Beldaur Branch">3. Beldaur Branch - BDR</option>
-            <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch - ALM</option>
-          </select>
-
-          <label>Kaam / Category</label>
-          <select id="wPinSubRole">
-            <option value="LED TV & Dish TV Technician">LED TV &amp; Dish TV Technician</option>
-            <option value="AC & Fridge Technician">AC &amp; Fridge Technician</option>
-            <option value="Fan & Appliance Technician">Fan &amp; Appliance Technician</option>
-            <option value="Bijli Mistri / Wiring">Bijli Mistri / Wiring</option>
-            <option value="Plumber Mistri">Plumber Mistri</option>
-            <option value="Tiles Mistri">Tiles Mistri</option>
-            <option value="Raj Mistri">Raj Mistri</option>
-            <option value="Putty & Painting Mistri">Putty &amp; Painting Mistri</option>
-            <option value="Labour (Lever)">Labour (Lever)</option>
-          </select>
-
-          <label>Aadhaar Card Number (12-digit)</label>
-          <input type="text" id="wPinAadhaar" placeholder="12-digit Aadhaar number" maxlength="16" required />
-
-          <label>PAN Card Number (10-character)</label>
-          <input type="text" id="wPinPan" placeholder="ABCDE1234F" maxlength="10" style="text-transform:uppercase;" required />
-
-          <label>Payout Mode (Bank Passbook ya UPI)</label>
-          <select id="wPinPayoutMode" onchange="toggleWorkerRegPayoutFields()">
-            <option value="Passbook">Bank Passbook (Account No. + IFSC)</option>
-            <option value="UPI">UPI ID</option>
-          </select>
-
-          <div id="wPinPassbookBox">
-            <label>Bank Account Number</label>
-            <input type="text" id="wPinBankAcc" placeholder="Bank account number daalein" maxlength="25" />
-
-            <label>IFSC Code</label>
-            <input type="text" id="wPinBankIfsc" placeholder="IFSC code daalein" maxlength="15" style="text-transform:uppercase;" />
-
-            <label>Account Holder Ka Naam</label>
-            <input type="text" id="wPinBankHolder" placeholder="Passbook ke mutabik naam" />
-
-            <label>Passbook Photo (Optional)</label>
-            <input type="file" id="wPinPassbookFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('worker', 'passbookPhotoUrl', this)" style="font-size:12px; padding:6px;" />
-          </div>
-
-          <div id="wPinUpiBox" style="display:none;">
-            <label>UPI ID</label>
-            <input type="text" id="wPinUpiId" placeholder="UPI ID daalein" />
-          </div>
-
-          <label>Aadhaar Card Photo</label>
-          <input type="file" id="wPinAadhaarFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('worker', 'aadhaarPhotoUrl', this)" style="font-size:12px; padding:6px;" />
-
-          <label>PAN Card Photo</label>
-          <input type="file" id="wPinPanFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('worker', 'panPhotoUrl', this)" style="font-size:12px; padding:6px;" />
-
-          <label>Selfie Photo</label>
-          <input type="file" id="wPinSelfieFile" accept="image/*" capture="user" onchange="handleStaffRegPhoto('worker', 'selfiePhotoUrl', this)" style="font-size:12px; padding:6px;" />
-
-          <div id="wPinDocsPreview" class="proof-grid"></div>
-
-          <label>Access PIN Daalein (e.g. KGG-ATS@7788)</label>
-          <input type="password" id="wAccessPinInput" placeholder="Apni branch ka PIN daalein" required />
-
-          <button type="submit" class="btn btn-success" style="margin-top:8px;">🔓 Register &amp; Panel Kholein</button>
-        </form>
-      </div>
-
       <div id="workerPanel" style="display:none;">
         <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
           <div>
@@ -493,7 +614,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
             <div id="wDocSummaryText" style="font-size:11px; color:#15803d; margin-top:2px;"></div>
             <div style="margin-top:4px;"><span class="badge badge-paid" id="wAccessBadge">PIN Verified</span></div>
           </div>
-          <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="lockWorkerSession()">Lock</button>
+          <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutToLoginPage()">Logout</button>
         </div>
 
         <div id="workerActiveWorkArea">
@@ -512,7 +633,12 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           </div>
 
           <div class="card">
-            <h3>🛠️ Mujhe Assign Ki Gayi Bookings</h3>
+            <h3>🆕 Meri Service Ki Nayi Bookings (Live Alert)</h3>
+            <div id="branchOpenJobsList"></div>
+          </div>
+
+          <div class="card">
+            <h3>🛠️ Meri Assign / Accept Ki Gayi Bookings</h3>
             <div id="assignedJobsList"></div>
           </div>
         </div>
@@ -523,75 +649,6 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   <!-- ==================== 3. BM (BRANCH MANAGER) PORTAL ==================== -->
   <div id="portal-bm" style="display:none;">
     <div class="container">
-      <div class="card" id="bmPinCard">
-        <h3>🔑 BM Registration &amp; PIN Access</h3>
-        <div class="info-box">
-          Apna Aadhaar Card, PAN Card, Selfie Photo aur Passbook / UPI details register karke BM PIN daalein.
-        </div>
-        <form onsubmit="unlockBmWithPin(event)">
-          <label>BM Ka Pura Naam</label>
-          <input type="text" id="bmPinName" placeholder="Branch Manager ka naam" required />
-
-          <label>Mobile Number (10-digit)</label>
-          <input type="tel" id="bmPinPhone" placeholder="+91 98xxxxxxxx" maxlength="16" required />
-
-          <label>Branch Chunein</label>
-          <select id="bmPinBranch">
-            <option value="Khagaria Main Branch">1. Khagaria (Main Branch) - KGG</option>
-            <option value="Maheshkhunt Branch">2. Maheshkhunt Branch - MHT</option>
-            <option value="Beldaur Branch">3. Beldaur Branch - BDR</option>
-            <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch - ALM</option>
-          </select>
-
-          <label>Aadhaar Card Number (12-digit)</label>
-          <input type="text" id="bmPinAadhaar" placeholder="12-digit Aadhaar number" maxlength="16" required />
-
-          <label>PAN Card Number (10-character)</label>
-          <input type="text" id="bmPinPan" placeholder="ABCDE1234F" maxlength="10" style="text-transform:uppercase;" required />
-
-          <label>Payout Mode (Bank Passbook ya UPI)</label>
-          <select id="bmPinPayoutMode" onchange="toggleBmRegPayoutFields()">
-            <option value="Passbook">Bank Passbook (Account No. + IFSC)</option>
-            <option value="UPI">UPI ID</option>
-          </select>
-
-          <div id="bmPinPassbookBox">
-            <label>Bank Account Number</label>
-            <input type="text" id="bmPinBankAcc" placeholder="Bank account number daalein" maxlength="25" />
-
-            <label>IFSC Code</label>
-            <input type="text" id="bmPinBankIfsc" placeholder="IFSC code daalein" maxlength="15" style="text-transform:uppercase;" />
-
-            <label>Account Holder Ka Naam</label>
-            <input type="text" id="bmPinBankHolder" placeholder="Passbook ke mutabik naam" />
-
-            <label>Passbook Photo (Optional)</label>
-            <input type="file" id="bmPinPassbookFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('bm', 'passbookPhotoUrl', this)" style="font-size:12px; padding:6px;" />
-          </div>
-
-          <div id="bmPinUpiBox" style="display:none;">
-            <label>UPI ID</label>
-            <input type="text" id="bmPinUpiId" placeholder="UPI ID daalein" />
-          </div>
-
-          <label>Aadhaar Card Photo</label>
-          <input type="file" id="bmPinAadhaarFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('bm', 'aadhaarPhotoUrl', this)" style="font-size:12px; padding:6px;" />
-
-          <label>PAN Card Photo</label>
-          <input type="file" id="bmPinPanFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('bm', 'panPhotoUrl', this)" style="font-size:12px; padding:6px;" />
-
-          <label>Selfie Photo</label>
-          <input type="file" id="bmPinSelfieFile" accept="image/*" capture="user" onchange="handleStaffRegPhoto('bm', 'selfiePhotoUrl', this)" style="font-size:12px; padding:6px;" />
-
-          <div id="bmPinDocsPreview" class="proof-grid"></div>
-
-          <label>BM PIN Daalein</label>
-          <input type="password" id="bmAccessPinInput" placeholder="Apna PIN daalein" required />
-
-          <button type="submit" class="btn btn-success" style="margin-top:8px;">🔓 Register &amp; BM Panel Kholein</button>
-        </form>
-      </div>
-
       <div id="bmPanel" style="display:none;">
         <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
           <div>
@@ -600,7 +657,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
             <div id="bmDocSummaryText" style="font-size:11px; color:#15803d; margin-top:2px;"></div>
             <div style="margin-top:4px;"><span class="badge badge-paid">BM PIN Active</span></div>
           </div>
-          <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="lockBmSession()">Lock</button>
+          <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutToLoginPage()">Logout</button>
         </div>
 
         <div id="bmActiveWorkspace">
@@ -610,19 +667,8 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           </div>
 
           <div class="card">
-            <h3>📋 Customer Bookings — Order Confirm &amp; Staff Update Karein</h3>
+            <h3>📋 Meri Branch Ki Bookings — Order Confirm &amp; Staff Update Karein</h3>
             <div class="filter-row">
-              <div>
-                <label>Branch Filter:</label>
-                <select id="bmBranchFilter" onchange="renderBmBookings()">
-                  <option value="MyBranch">Meri Branch</option>
-                  <option value="All">All 4 Branches</option>
-                  <option value="Khagaria Main Branch">1. Khagaria (Main Branch)</option>
-                  <option value="Maheshkhunt Branch">2. Maheshkhunt Branch</option>
-                  <option value="Beldaur Branch">3. Beldaur Branch</option>
-                  <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch</option>
-                </select>
-              </div>
               <div>
                 <label>Status Filter:</label>
                 <select id="bmStatusFilter" onchange="renderBmBookings()">
@@ -633,16 +679,17 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
                   <option value="Completed">Completed</option>
                 </select>
               </div>
+              <div>
+                <label>Search Booking:</label>
+                <input type="text" id="bmSearchInput" placeholder="ID, Naam, Phone..." oninput="renderBmBookings()" style="margin-bottom:0;" />
+              </div>
             </div>
 
-            <label>Search Booking (ID, Customer, Phone, Staff):</label>
-            <input type="text" id="bmSearchInput" placeholder="Booking ID ya Customer naam/number..." oninput="renderBmBookings()" />
-
-            <div id="bmBookingsList"></div>
+            <div id="bmBookingsList" style="margin-top:10px;"></div>
           </div>
 
           <div class="card">
-            <h3>👷 Branch Staff List (Technician / Mistri / Lever)</h3>
+            <h3>👷 Meri Branch Ka Staff (Technician / Mistri / Lever)</h3>
             <div id="bmWorkersList"></div>
           </div>
         </div>
@@ -653,29 +700,13 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   <!-- ==================== 4. OWNER PORTAL ==================== -->
   <div id="portal-owner" style="display:none;">
     <div class="container">
-      <div class="card" id="ownerPinCard">
-        <h3>🔑 Owner PIN Access</h3>
-        <div class="info-box">
-          <strong>Owner WhatsApp Alert:</strong> <code>9693654168</code>
-        </div>
-        <form onsubmit="unlockOwnerWithPin(event)">
-          <label>Owner Name</label>
-          <input type="text" id="ownerPinName" value="Manish Kumar" required />
-
-          <label>Owner PIN Daalein</label>
-          <input type="password" id="ownerAccessPinInput" placeholder="Apna PIN daalein" required />
-
-          <button type="submit" class="btn">🔓 Admin Panel Kholein</button>
-        </form>
-      </div>
-
       <div id="dashboardArea" style="display:none;">
         <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <strong id="dashWelcome">Welcome, Owner!</strong>
             <div style="font-size:12px; color:#64748b;">All 4 Branches Live Control • WhatsApp: 9693654168</div>
           </div>
-          <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="lockOwnerSession()">Lock</button>
+          <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutToLoginPage()">Logout</button>
         </div>
 
         <div class="stats-grid">
@@ -954,7 +985,31 @@ const BRANCH_COORDS = {
   "Alamnagar - Khurhan Branch": { lat: 25.5550, lng: 86.9350 }
 };
 
-let currentPortal = localStorage.getItem("ats_active_portal") || "customer";
+// Role-to-Service mapping so Tech/Mistri/Lever only sees bookings matching their own service/category
+const SUBROLE_TO_SERVICES = {
+  "LED TV & Dish TV Technician": ["LED TV Repair & Installation", "Dish TV Repair & Installation"],
+  "AC & Fridge Technician": ["AC Repair & Service", "Fridge & Freezer Repair"],
+  "Fan & Appliance Technician": ["Cooler Repair", "Washing Machine Repair", "Inverter & Battery Repair", "Printer Repair"],
+  "Bijli Mistri / Wiring": ["Bijli ka Kaam", "Bijli Wiring", "Motor & Pump Repair"],
+  "Plumber Mistri": ["Plumber ka Kaam"],
+  "Tiles Mistri": ["Tiles Mistri"],
+  "Raj Mistri": ["Raj Mistri"],
+  "Putty & Painting Mistri": ["Putty & Painting Work"],
+  "Labour (Lever)": ["Raj Mistri", "Tiles Mistri", "Putty & Painting Work", "Plumber ka Kaam", "Bijli ka Kaam"]
+};
+
+function doesBookingMatchWorkerService(booking, worker) {
+  if (!worker) return false;
+  const isMine = normalizePhone10(booking.assignedWorkerPhone) === normalizePhone10(worker.phone);
+  if (isMine) return true;
+  const allowedServices = SUBROLE_TO_SERVICES[worker.subRole];
+  if (!allowedServices || !allowedServices.length) return true;
+  return allowedServices.includes(booking.service);
+}
+
+let currentPortal = "login";
+let selectedLoginRole = "customer";
+let currentCustomer = null;
 let currentCustomerSubTab = "services";
 let selectedServiceCategory = "All";
 
@@ -1139,21 +1194,89 @@ async function ensureAnonAuth() {
   }
 }
 
-window.switchPortal = function(portalName) {
-  currentPortal = portalName;
-  localStorage.setItem("ats_active_portal", portalName);
-  ["customer", "technician", "bm", "owner"].forEach(p => {
-    document.getElementById("portal-" + p).style.display = p === portalName ? "block" : "none";
-    document.getElementById("tab-" + p).classList.toggle("active", p === portalName);
+// ---------------- LOGIN PAGE & ROLE NAVIGATION ----------------
+window.selectLoginRole = function(role) {
+  selectedLoginRole = role;
+  ["customer", "technician", "bm", "owner"].forEach(r => {
+    const btn = document.getElementById("pick-" + r);
+    const form = document.getElementById("loginForm-" + r);
+    if (btn) btn.classList.toggle("active", r === role);
+    if (form) form.style.display = r === role ? "block" : "none";
   });
-  const labelMap = { customer: "Customer", technician: "Tech / Mistri", bm: "BM", owner: "Owner" };
-  document.getElementById("headerModeBadge").innerText = labelMap[portalName] || "ATS";
+};
+
+window.loginAsCustomer = async function(e) {
+  e.preventDefault();
+  const name = document.getElementById("loginCustName").value.trim();
+  const phone10 = normalizePhone10(document.getElementById("loginCustPhone").value);
+  if (phone10.length !== 10) return alert("⚠️ Sahi 10-digit mobile number daalein.");
+
+  await ensureAnonAuth();
+  currentCustomer = { name, phone: phone10 };
+  document.getElementById("custName").value = name;
+  document.getElementById("custPhone").value = phone10;
+  document.getElementById("trackPhoneInput").value = phone10;
+  document.getElementById("fbName").value = name;
+  switchPortal("customer");
+};
+
+window.logoutToLoginPage = function() {
+  stopAutoGpsLoop();
+  currentCustomer = null;
+  activeWorker = null;
+  activeBm = null;
+  currentOwner = null;
+  seenAssignedKeys = new Set();
+  assignedListenerReady = false;
+  detachBookingsListener();
+  switchPortal("login");
+};
+
+window.handleAppbarHome = function() {
+  if (currentPortal === "customer" && currentCustomer) {
+    openCustomerSubTab("services");
+  } else {
+    switchPortal(currentPortal);
+  }
+};
+
+window.switchPortal = function(portalName) {
+  const allowed =
+    portalName === "login" ||
+    (portalName === "customer" && Boolean(currentCustomer)) ||
+    (portalName === "technician" && Boolean(activeWorker)) ||
+    (portalName === "bm" && Boolean(activeBm)) ||
+    (portalName === "owner" && Boolean(currentOwner));
+
+  const target = allowed ? portalName : "login";
+  currentPortal = target;
+
+  ["login", "customer", "technician", "bm", "owner"].forEach(p => {
+    const el = document.getElementById("portal-" + p);
+    if (el) el.style.display = p === target ? "block" : "none";
+  });
+
+  const logoutBtn = document.getElementById("topLogoutBtn");
+  if (logoutBtn) logoutBtn.style.display = target === "login" ? "none" : "inline-block";
+
+  const labelMap = {
+    login: "Login",
+    customer: "Customer",
+    technician: "Tech / Mistri",
+    bm: "BM",
+    owner: "Owner"
+  };
+  document.getElementById("headerModeBadge").innerText = labelMap[target] || "ATS";
 
   syncBookingsListenerScope();
-  if (portalName === "customer") openCustomerSubTab(currentCustomerSubTab || "services");
-  if (portalName === "technician") syncWorkerUI();
-  if (portalName === "bm") syncBmUI();
-  if (portalName === "owner") syncOwnerUI();
+  if (target === "customer") {
+    document.getElementById("custWelcomeTitle").innerText = `Namaste, ${currentCustomer.name}!`;
+    document.getElementById("custWelcomeMeta").innerText = `📞 ${currentCustomer.phone} • Services List & Booking`;
+    openCustomerSubTab(currentCustomerSubTab || "services");
+  }
+  if (target === "technician") syncWorkerUI();
+  if (target === "bm") syncBmUI();
+  if (target === "owner") syncOwnerUI();
 };
 
 window.openCustomerSubTab = function(subTab) {
@@ -1303,6 +1426,10 @@ window.submitBooking = async function(e) {
     customerTrackedBookings = [newBooking, ...customerTrackedBookings.filter(x => x.id !== bookingId)];
     document.getElementById("trackPhoneInput").value = phone10;
     document.getElementById("bookingForm").reset();
+    if (currentCustomer) {
+      document.getElementById("custName").value = currentCustomer.name;
+      document.getElementById("custPhone").value = currentCustomer.phone;
+    }
     document.getElementById("custDate").value = getLocalTodayString();
     coordsObj = null;
     calculatedDistKm = null;
@@ -1372,6 +1499,7 @@ window.submitFeedback = async function(e) {
     createdAt: Date.now()
   });
   e.target.reset();
+  if (currentCustomer) document.getElementById("fbName").value = currentCustomer.name;
   alert("⭐ Dhanyawad! Aapka feedback save ho gaya hai.");
 };
 
@@ -1453,7 +1581,7 @@ function renderDocGalleryHtml(record) {
   return `<div class="proof-grid">${cards.map(c => `<div class="proof-card"><strong>${c.label}</strong><img src="${escapeHtml(c.url)}" alt="${c.label}"/></div>`).join("")}</div>`;
 }
 
-// ---------------- TECHNICIAN / MISTRI & LEVER PIN ACCESS ----------------
+// ---------------- TECHNICIAN / MISTRI & LEVER LOGIN ----------------
 window.onWorkerPinRoleChange = function() {
   const role = document.getElementById("wPinRole").value;
   const subSel = document.getElementById("wPinSubRole");
@@ -1528,8 +1656,7 @@ window.unlockWorkerWithPin = async function(e) {
   seenAssignedKeys = new Set();
   assignedListenerReady = false;
   document.getElementById("wAccessPinInput").value = "";
-  syncBookingsListenerScope();
-  syncWorkerUI();
+  switchPortal("technician");
   updateNotifStatusLabel();
 };
 
@@ -1549,15 +1676,6 @@ function startAutoGpsLoop() {
     }
   }, AUTO_GPS_INTERVAL_MS);
 }
-
-window.lockWorkerSession = function() {
-  stopAutoGpsLoop();
-  activeWorker = null;
-  seenAssignedKeys = new Set();
-  assignedListenerReady = false;
-  syncBookingsListenerScope();
-  syncWorkerUI();
-};
 
 function isWorkerCurrentlyOnline(phoneKey) {
   const clean = normalizePhone10(phoneKey) || phoneKey;
@@ -1609,11 +1727,9 @@ window.toggleWorkerOnlineDuty = async function() {
 function syncWorkerUI() {
   if (!activeWorker) {
     stopAutoGpsLoop();
-    document.getElementById("workerPinCard").style.display = "block";
     document.getElementById("workerPanel").style.display = "none";
     return;
   }
-  document.getElementById("workerPinCard").style.display = "none";
   document.getElementById("workerPanel").style.display = "block";
   document.getElementById("wWelcomeText").innerText = `Namaste, ${activeWorker.name}!`;
   document.getElementById("wMetaText").innerText = `${activeWorker.subRole} • ${activeWorker.branch} • 📞 ${activeWorker.phone}`;
@@ -1644,7 +1760,7 @@ window.shareWorkerLocation = function(silent = false) {
   });
 };
 
-// ---------------- BM REGISTRATION & PIN ACCESS ----------------
+// ---------------- BM LOGIN ----------------
 window.unlockBmWithPin = async function(e) {
   e.preventDefault();
   const pin = document.getElementById("bmAccessPinInput").value.trim();
@@ -1697,14 +1813,7 @@ window.unlockBmWithPin = async function(e) {
   await setDoc(doc(db, "bmProfiles", phone10), payload, { merge: true });
   activeBm = payload;
   document.getElementById("bmAccessPinInput").value = "";
-  syncBookingsListenerScope();
-  syncBmUI();
-};
-
-window.lockBmSession = function() {
-  activeBm = null;
-  syncBookingsListenerScope();
-  syncBmUI();
+  switchPortal("bm");
 };
 
 function renderBmBranchStaffPins() {
@@ -1720,11 +1829,9 @@ function renderBmBranchStaffPins() {
 
 function syncBmUI() {
   if (!activeBm) {
-    document.getElementById("bmPinCard").style.display = "block";
     document.getElementById("bmPanel").style.display = "none";
     return;
   }
-  document.getElementById("bmPinCard").style.display = "none";
   document.getElementById("bmPanel").style.display = "block";
   document.getElementById("bmWelcomeText").innerText = `Namaste, ${activeBm.name}!`;
   document.getElementById("bmMetaText").innerText = `Branch Manager • ${activeBm.branch} • 📞 ${activeBm.phone}`;
@@ -1749,13 +1856,12 @@ window.renderBmBookings = function() {
   if (!activeBm) return;
   const listEl = document.getElementById("bmBookingsList");
   if (!listEl) return;
-  const branchMode = document.getElementById("bmBranchFilter").value;
   const statusFilter = document.getElementById("bmStatusFilter").value;
   const searchTerm = (document.getElementById("bmSearchInput").value || "").trim().toLowerCase();
-  const targetBranch = branchMode === "MyBranch" ? activeBm.branch : branchMode;
 
+  // BM sees strictly their own branch work
   const filtered = bookings.filter(b => {
-    const matchBranch = targetBranch === "All" || b.branch === targetBranch;
+    const matchBranch = b.branch === activeBm.branch;
     const matchStatus = statusFilter === "All" || (b.status || "Pending") === statusFilter;
     const matchSearch = !searchTerm || [
       b.id, b.service, b.customerName, b.customerPhone, b.address, b.assignedWorkerName, b.assignedWorkerPhone
@@ -1764,7 +1870,7 @@ window.renderBmBookings = function() {
   });
 
   if (!filtered.length) {
-    listEl.innerHTML = `<p style="font-size:12px; color:#64748b;">Abhi koi customer booking nahi hai.</p>`;
+    listEl.innerHTML = `<p style="font-size:12px; color:#64748b;">Aapki branch (${escapeHtml(activeBm.branch)}) mein abhi koi booking nahi hai.</p>`;
     return;
   }
 
@@ -1833,7 +1939,7 @@ function renderBmWorkersList() {
   }).join("");
 }
 
-// ---------------- OWNER PIN ACCESS ----------------
+// ---------------- OWNER LOGIN ----------------
 window.unlockOwnerWithPin = async function(e) {
   e.preventDefault();
   const pin = document.getElementById("ownerAccessPinInput").value.trim();
@@ -1843,23 +1949,14 @@ window.unlockOwnerWithPin = async function(e) {
   await ensureAnonAuth();
   currentOwner = { name, unlockedAt: Date.now() };
   document.getElementById("ownerAccessPinInput").value = "";
-  syncBookingsListenerScope();
-  syncOwnerUI();
-};
-
-window.lockOwnerSession = function() {
-  currentOwner = null;
-  syncBookingsListenerScope();
-  syncOwnerUI();
+  switchPortal("owner");
 };
 
 function syncOwnerUI() {
   if (!currentOwner) {
-    document.getElementById("ownerPinCard").style.display = "block";
     document.getElementById("dashboardArea").style.display = "none";
     return;
   }
-  document.getElementById("ownerPinCard").style.display = "none";
   document.getElementById("dashboardArea").style.display = "block";
   document.getElementById("dashWelcome").innerText = `Namaste, ${currentOwner.name}!`;
   renderOwnerAll();
@@ -2352,10 +2449,50 @@ window.submitJobCompletionReport = async function(e) {
   }
 };
 
+window.acceptOpenJobByWorker = async function(docId) {
+  if (!activeWorker) return;
+  try {
+    await updateDoc(doc(db, "bookings", docId), {
+      status: "Assigned",
+      assignedWorkerName: activeWorker.name,
+      assignedWorkerPhone: activeWorker.phone,
+      acceptedAt: Date.now()
+    });
+    alert("✅ Booking aapne accept kar li hai!");
+  } catch (err) {
+    alert("❌ Accept Error: " + err.message);
+  }
+};
+
 function renderAssignedJobs() {
   if (!activeWorker) return;
+
+  // Strictly filter by worker's branch AND worker's own service/category
+  const relevantBookings = bookings.filter(b =>
+    b.branch === activeWorker.branch && doesBookingMatchWorkerService(b, activeWorker)
+  );
+
+  const openEl = document.getElementById("branchOpenJobsList");
+  if (openEl) {
+    const openJobs = relevantBookings.filter(b => !b.assignedWorkerPhone && b.status !== "Completed" && b.status !== "Cancelled");
+    openEl.innerHTML = openJobs.length ? openJobs.map(b => {
+      const docKey = escapeHtml(b.docId || b.id);
+      return `
+        <div class="order-item" style="border-left-color: #f59e0b; background: #fffbeb;">
+          <div style="display:flex; justify-content:space-between;">
+            <strong>🆕 #${escapeHtml(b.id)} - ${escapeHtml(b.service)}</strong>
+            <span class="badge badge-pending">${escapeHtml(b.status || "Pending")}</span>
+          </div>
+          <div><strong>Customer:</strong> ${escapeHtml(b.customerName)} | <strong>Area:</strong> ${escapeHtml(b.address)}</div>
+          <div><strong>Date:</strong> ${escapeHtml(b.date)} | <strong>Fee:</strong> ₹${getBookingAmount(b)}</div>
+          <button type="button" class="btn btn-success btn-sm" onclick="acceptOpenJobByWorker('${docKey}')">✅ Job Accept Karein</button>
+        </div>
+      `;
+    }).join("") : `<p style="font-size:12px; color:#64748b;">Aapke kaam (${escapeHtml(activeWorker.subRole)}) ki abhi koi nayi open booking nahi hai.</p>`;
+  }
+
   const el = document.getElementById("assignedJobsList");
-  const mine = bookings.filter(b => normalizePhone10(b.assignedWorkerPhone) === activeWorker.phone);
+  const mine = relevantBookings.filter(b => normalizePhone10(b.assignedWorkerPhone) === activeWorker.phone);
   if (!mine.length) {
     el.innerHTML = `<p style="font-size:12px; color:#64748b;">Abhi koi booking assign nahi hui hai.</p>`;
     return;
@@ -2397,23 +2534,43 @@ function syncBookingsListenerScope() {
   detachBookingsListener();
   bookings = [];
 
-  if (currentOwner || (currentPortal === "bm" && activeBm)) {
+  if (currentPortal === "owner" && currentOwner) {
     bookingsUnsub = onSnapshot(collection(db, "bookings"), (snap) => {
       bookings = snap.docs
         .map(d => ({ docId: d.id, ...d.data() }))
         .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       if (currentPortal === "owner" && currentOwner) renderOwnerAll();
-      if (currentPortal === "bm" && activeBm) renderBmBookings();
-    }, () => {});
+    }, (err) => {
+      console.error("Firestore Live Sync Error:", err);
+      alert("⚠️ Live Data Error: " + err.message);
+    });
+    return;
+  }
+
+  if (currentPortal === "bm" && activeBm) {
+    bookingsUnsub = onSnapshot(
+      query(collection(db, "bookings"), where("branch", "==", activeBm.branch)),
+      (snap) => {
+        bookings = snap.docs
+          .map(d => ({ docId: d.id, ...d.data() }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        if (currentPortal === "bm" && activeBm) renderBmBookings();
+      },
+      (err) => {
+        console.error("BM Live Sync Error:", err);
+        alert("⚠️ BM Live Data Error: " + err.message);
+      }
+    );
     return;
   }
 
   if (currentPortal === "technician" && activeWorker) {
     bookingsUnsub = onSnapshot(
-      query(collection(db, "bookings"), where("assignedWorkerPhone", "==", activeWorker.phone)),
+      query(collection(db, "bookings"), where("branch", "==", activeWorker.branch)),
       (snap) => {
         const list = snap.docs
           .map(d => ({ docId: d.id, ...d.data() }))
+          .filter(item => doesBookingMatchWorkerService(item, activeWorker))
           .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         bookings = list;
 
@@ -2423,7 +2580,9 @@ function syncBookingsListenerScope() {
         } else {
           list.forEach(item => {
             const key = `${item.docId || item.id}_${item.status || ""}`;
-            if (!seenAssignedKeys.has(key) && item.status !== "Completed") {
+            const isMine = normalizePhone10(item.assignedWorkerPhone) === activeWorker.phone;
+            const isOpen = !item.assignedWorkerPhone && item.status !== "Completed";
+            if (!seenAssignedKeys.has(key) && (isMine || isOpen) && item.status !== "Completed") {
               seenAssignedKeys.add(key);
               notifyStaffNewBooking(item);
             }
@@ -2432,7 +2591,10 @@ function syncBookingsListenerScope() {
 
         if (currentPortal === "technician" && activeWorker) renderAssignedJobs();
       },
-      () => {}
+      (err) => {
+        console.error("Tech Sync Error:", err);
+        alert("⚠️ Tech Live Data Error: " + err.message);
+      }
     );
   }
 }
@@ -2450,7 +2612,7 @@ function initListeners() {
     if (currentPortal === "owner" && currentOwner) { renderOnlineWorkersForOwner(); renderWorkersDirectory(); }
     if (currentPortal === "bm" && activeBm) renderBmWorkersList();
     if (currentPortal === "technician" && activeWorker) syncWorkerOnlineDutyBadge();
-  }, () => {}));
+  }, (err) => console.error("workerLocations error:", err)));
 
   unsubListeners.push(onSnapshot(collection(db, "workerProfiles"), (snap) => {
     const map = {}; snap.forEach(d => { map[d.id] = d.data(); }); workerProfiles = map;
@@ -2460,7 +2622,7 @@ function initListeners() {
       activeWorker = { ...activeWorker, ...map[activeWorker.phone] };
       syncWorkerUI();
     }
-  }, () => {}));
+  }, (err) => console.error("workerProfiles error:", err)));
 
   unsubListeners.push(onSnapshot(collection(db, "bmProfiles"), (snap) => {
     const map = {}; snap.forEach(d => { map[d.id] = d.data(); }); bmProfiles = map;
@@ -2469,7 +2631,7 @@ function initListeners() {
       activeBm = { ...activeBm, ...map[activeBm.phone] };
       syncBmUI();
     }
-  }, () => {}));
+  }, (err) => console.error("bmProfiles error:", err)));
 }
 
 onAuthStateChanged(auth, () => {});
@@ -2483,7 +2645,8 @@ renderDocsPreview("bmPinDocsPreview", bmRegDocs);
 renderServiceTiles();
 updateNotifStatusLabel();
 initListeners();
-switchPortal(currentPortal);
+selectLoginRole("customer");
+switchPortal("login");
 </script>
 </body>
 </html>
