@@ -216,6 +216,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 .row-inline input { margin-bottom: 0; }
 .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .info-box { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 11px; line-height: 1.45; }
+.wa-alert-box { background: #dcfce7; border: 1px solid #86efac; color: #14532d; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 11px; line-height: 1.45; }
 .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
 .stat-box { background: white; padding: 12px; border-radius: 10px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-top: 3px solid var(--accent); }
 .stat-box.green { border-top-color: var(--success); }
@@ -489,6 +490,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           <strong>Branches:</strong> Khagaria (Main), Maheshkhunt, Beldaur, Alamnagar - Khurhan<br/>
           <strong>Visiting Charge:</strong> ₹400 | <strong>WhatsApp Alert:</strong> 9693654168
         </div>
+        <div id="lastBookingWaBanner" style="display:none;" class="wa-alert-box"></div>
         <form id="bookingForm" onsubmit="submitBooking(event)">
           <label>Aapka Naam</label>
           <input type="text" id="custName" placeholder="Apna naam likhein" required />
@@ -708,6 +710,8 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           </div>
           <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutToLoginPage()">Logout</button>
         </div>
+
+        <div id="ownerSyncStatusBox" class="info-box">⏳ Live bookings sync ho rahi hain...</div>
 
         <div class="stats-grid">
           <div class="stat-box"><div class="stat-num" id="statTotalOrders">0</div><div class="stat-label">Total Bookings</div></div>
@@ -948,6 +952,7 @@ function getBranchStaffPins(branchName) {
   };
 }
 
+const WHATSAPP_BUSINESS_LINK = "https://wa.me/message/6ZACIQSTRIXWK1";
 const OWNER_WHATSAPP_PHONE = "919693654168";
 
 const app = initializeApp(firebaseConfig);
@@ -985,7 +990,6 @@ const BRANCH_COORDS = {
   "Alamnagar - Khurhan Branch": { lat: 25.5550, lng: 86.9350 }
 };
 
-// Role-to-Service mapping so Tech/Mistri/Lever only sees bookings matching their own service/category
 const SUBROLE_TO_SERVICES = {
   "LED TV & Dish TV Technician": ["LED TV Repair & Installation", "Dish TV Repair & Installation"],
   "AC & Fridge Technician": ["AC Repair & Service", "Fridge & Freezer Repair"],
@@ -1064,6 +1068,11 @@ function getBookingAmount(b) {
   const amt = Number(b.finalAmount);
   return Number.isFinite(amt) && amt > 0 ? amt : DEFAULT_VISITING_FEE;
 }
+function getCreatedAtMs(b) {
+  if (typeof b.createdAt === "number") return b.createdAt;
+  if (b.createdAt && typeof b.createdAt.toMillis === "function") return b.createdAt.toMillis();
+  return 0;
+}
 function haversineKm(lat1, lon1, lat2, lon2) {
   const toRad = d => (d * Math.PI) / 180;
   const R = 6371;
@@ -1073,26 +1082,17 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return Number((R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1));
 }
 
+function buildWhatsappAlertLink() {
+  return WHATSAPP_BUSINESS_LINK;
+}
+
 function buildOwnerWhatsappUrl(booking) {
-  const lines = [
-    `*ATS Kaam & Bill Report*`,
-    `Booking ID: #${booking.id || booking.docId || ""}`,
-    `Service: ${booking.service || "N/A"}`,
-    `Branch: ${booking.branch || "N/A"}`,
-    `Customer: ${booking.customerName || "N/A"} (${booking.customerPhone || ""})`,
-    `Staff: ${booking.assignedWorkerName || "N/A"} (${booking.assignedWorkerPhone || ""})`,
-    `Visiting Fee: ₹${booking.visitingFee ?? DEFAULT_VISITING_FEE}`,
-    `Samaan Charge: ₹${booking.partAmount ?? 0}${booking.partDetails ? ` (${booking.partDetails})` : ""}`,
-    `Total Bill: ₹${getBookingAmount(booking)}`
-  ];
-  if (booking.afterPhoto) lines.push(`Kaam Photo: ${booking.afterPhoto}`);
-  if (booking.partPhoto) lines.push(`Samaan Photo: ${booking.partPhoto}`);
-  if (booking.customerSignature) lines.push(`Customer Signature: ${booking.customerSignature}`);
-  return `https://wa.me/${OWNER_WHATSAPP_PHONE}?text=${encodeURIComponent(lines.join("\n"))}`;
+  return WHATSAPP_BUSINESS_LINK;
 }
 
 function buildStaffAssignWhatsappUrl(booking, workerPhone) {
   const cleanPhone = normalizePhone10(workerPhone || booking.assignedWorkerPhone || "");
+  if (!cleanPhone) return WHATSAPP_BUSINESS_LINK;
   const lines = [
     `*ATS Nayi Booking Alert*`,
     `Booking ID: #${booking.id || booking.docId || ""}`,
@@ -1103,11 +1103,16 @@ function buildStaffAssignWhatsappUrl(booking, workerPhone) {
     `Address: ${booking.address || "N/A"}`,
     `Bill: ₹${getBookingAmount(booking)}`
   ];
-  if (booking.lat != null && booking.lng != null) {
-    lines.push(`Map: https://maps.google.com/?q=${booking.lat},${booking.lng}`);
-  }
-  const target = cleanPhone ? `91${cleanPhone}` : "";
-  return `https://wa.me/${target}?text=${encodeURIComponent(lines.join("\n"))}`;
+  return `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
+function updateOwnerSyncStatus(text, isError = false) {
+  const box = document.getElementById("ownerSyncStatusBox");
+  if (!box) return;
+  box.style.background = isError ? "#fef2f2" : "#eff6ff";
+  box.style.borderColor = isError ? "#fca5a5" : "#bfdbfe";
+  box.style.color = isError ? "#991b1b" : "#1e3a8a";
+  box.innerText = text;
 }
 
 function updateNotifStatusLabel() {
@@ -1434,8 +1439,17 @@ window.submitBooking = async function(e) {
     coordsObj = null;
     calculatedDistKm = null;
     updateDistancePreview();
-    openCustomerSubTab("bookings");
-    alert(`✅ Booking Confirm! ID: #${bookingId}`);
+
+    const waBanner = document.getElementById("lastBookingWaBanner");
+    if (waBanner) {
+      waBanner.style.display = "block";
+      waBanner.innerHTML = `
+        <strong>✅ Booking #${escapeHtml(bookingId)} Confirm!</strong><br/>
+        WhatsApp Alert ke liye niche button dabayein:<br/>
+        <a href="${escapeHtml(buildWhatsappAlertLink())}" target="_blank" rel="noopener" class="btn btn-success btn-sm" style="margin-top:8px;">📲 WhatsApp Alert Kholein</a>
+      `;
+    }
+    alert(`✅ Booking Confirm! ID: #${bookingId}\nWhatsApp Alert Link: ${WHATSAPP_BUSINESS_LINK}`);
   } catch (err) {
     alert("❌ Booking Error: " + err.message);
   } finally {
@@ -1450,7 +1464,7 @@ async function fetchCustomerBookingsByPhone(phone10) {
     const snap = await getDocs(query(collection(db, "bookings"), where("customerPhone", "==", phone10)));
     customerTrackedBookings = snap.docs
       .map(d => ({ docId: d.id, ...d.data() }))
-      .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      .sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a));
   } catch (_) {}
 }
 
@@ -1484,6 +1498,7 @@ window.renderCustomerBookings = async function() {
         <div><strong>Branch:</strong> ${escapeHtml(b.branch)} | <strong>Total Bill:</strong> ₹${getBookingAmount(b)}</div>
         <div><strong>Date:</strong> ${escapeHtml(b.date)} | ${payBadge}</div>
         ${b.assignedWorkerName ? `<div><strong>Staff:</strong> ${escapeHtml(b.assignedWorkerName)} (${escapeHtml(b.assignedWorkerPhone || "")})</div>` : `<div><strong>Staff:</strong> Jaldi assign kiya jayega</div>`}
+        <a href="${escapeHtml(buildWhatsappAlertLink())}" target="_blank" rel="noopener" class="btn btn-success btn-sm">📲 WhatsApp Alert</a>
       </div>
     `;
   }).join("");
@@ -1859,7 +1874,6 @@ window.renderBmBookings = function() {
   const statusFilter = document.getElementById("bmStatusFilter").value;
   const searchTerm = (document.getElementById("bmSearchInput").value || "").trim().toLowerCase();
 
-  // BM sees strictly their own branch work
   const filtered = bookings.filter(b => {
     const matchBranch = b.branch === activeBm.branch;
     const matchStatus = statusFilter === "All" || (b.status || "Pending") === statusFilter;
@@ -1886,7 +1900,7 @@ window.renderBmBookings = function() {
       : "";
     const waStaffBtn = b.assignedWorkerPhone
       ? `<a href="${escapeHtml(buildStaffAssignWhatsappUrl(b, b.assignedWorkerPhone))}" target="_blank" rel="noopener" class="btn btn-success btn-sm">📲 Staff Alert</a>`
-      : "";
+      : `<a href="${escapeHtml(buildWhatsappAlertLink())}" target="_blank" rel="noopener" class="btn btn-success btn-sm">📲 WhatsApp</a>`;
     return `
       <div class="order-item">
         <div style="display:flex; justify-content:space-between; gap:6px;">
@@ -2024,7 +2038,7 @@ function renderOnlineWorkersForOwner() {
     const phoneKey = normalizePhone10(w.phone) || w.phone;
     const safePhone = escapeHtml(phoneKey);
     const loc = workerLocations[phoneKey] || workerLocations[w.phone];
-    const gpsLink = (loc && typeof loc.lat === "number" && typeof loc.lng === "number")
+    const gpsLink = (online && loc && typeof loc.lat === "number" && typeof loc.lng === "number")
       ? `<a href="https://maps.google.com/?q=${encodeURIComponent(loc.lat)},${encodeURIComponent(loc.lng)}" target="_blank" rel="noopener">📍 Live GPS</a>`
       : "Online";
     return `
@@ -2258,7 +2272,7 @@ window.openBillModal = function(docId) {
     ` : ""}
   `;
   document.getElementById("billWhatsappBtnWrap").innerHTML = `
-    <a href="${escapeHtml(buildOwnerWhatsappUrl(b))}" target="_blank" rel="noopener" class="btn btn-success btn-sm" style="width:100%; margin-top:0;">📲 Owner WhatsApp (9693654168) Par Bhejein</a>
+    <a href="${escapeHtml(buildOwnerWhatsappUrl(b))}" target="_blank" rel="noopener" class="btn btn-success btn-sm" style="width:100%; margin-top:0;">📲 WhatsApp Alert Kholein</a>
   `;
   document.getElementById("billModal").classList.add("open");
 };
@@ -2467,7 +2481,6 @@ window.acceptOpenJobByWorker = async function(docId) {
 function renderAssignedJobs() {
   if (!activeWorker) return;
 
-  // Strictly filter by worker's branch AND worker's own service/category
   const relevantBookings = bookings.filter(b =>
     b.branch === activeWorker.branch && doesBookingMatchWorkerService(b, activeWorker)
   );
@@ -2535,13 +2548,16 @@ function syncBookingsListenerScope() {
   bookings = [];
 
   if (currentPortal === "owner" && currentOwner) {
+    updateOwnerSyncStatus("⏳ Firestore se bookings load ho rahi hain...");
     bookingsUnsub = onSnapshot(collection(db, "bookings"), (snap) => {
       bookings = snap.docs
         .map(d => ({ docId: d.id, ...d.data() }))
-        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        .sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a));
+      updateOwnerSyncStatus(`✅ Live Connected • Total Bookings: ${bookings.length}`);
       if (currentPortal === "owner" && currentOwner) renderOwnerAll();
     }, (err) => {
       console.error("Firestore Live Sync Error:", err);
+      updateOwnerSyncStatus("❌ Booking Load Error: " + err.message, true);
       alert("⚠️ Live Data Error: " + err.message);
     });
     return;
@@ -2553,7 +2569,7 @@ function syncBookingsListenerScope() {
       (snap) => {
         bookings = snap.docs
           .map(d => ({ docId: d.id, ...d.data() }))
-          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          .sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a));
         if (currentPortal === "bm" && activeBm) renderBmBookings();
       },
       (err) => {
@@ -2571,7 +2587,7 @@ function syncBookingsListenerScope() {
         const list = snap.docs
           .map(d => ({ docId: d.id, ...d.data() }))
           .filter(item => doesBookingMatchWorkerService(item, activeWorker))
-          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          .sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a));
         bookings = list;
 
         if (!assignedListenerReady) {
