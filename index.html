@@ -99,7 +99,7 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
 
 .google-btn {
   width: 100%;
-  padding: 11px;
+  padding: 12px;
   border: 1.5px solid #cbd5e1;
   border-radius: 8px;
   background: #ffffff;
@@ -112,33 +112,16 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
   justify-content: center;
   gap: 8px;
   box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  margin-bottom: 10px;
 }
 .google-btn:hover { background: #f8fafc; border-color: #2563eb; }
-.divider-or {
-  text-align: center;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #64748b;
-  margin: 12px 0;
-  position: relative;
-}
-.divider-or::before, .divider-or::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  width: 34%;
-  height: 1px;
-  background: #cbd5e1;
-}
-.divider-or::before { left: 0; }
-.divider-or::after { right: 0; }
-.otp-verify-box {
-  background: #f0fdf4;
-  border: 1px solid #86efac;
+
+.pin-step-box {
+  background: #f8fafc;
+  border: 1.5px solid #bfdbfe;
   border-radius: 10px;
-  padding: 10px;
-  margin-top: 8px;
-  margin-bottom: 10px;
+  padding: 12px;
+  margin-top: 10px;
 }
 
 .chip-bar {
@@ -311,145 +294,113 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   <div class="brand-banner">
     <div class="banner-top">
       <h1>🛠️ Apna Technical Services</h1>
-      <span class="badge-pill" id="headerModeBadge">Login</span>
+      <span class="badge-pill" id="headerModeBadge">Gmail Login</span>
     </div>
     <div class="banner-sub">WhatsApp Alert: 9693654168 | UPI: manishkumarkgg181@ybl | Visiting: ₹400 | 20–25 KM Range</div>
   </div>
 
-  <!-- Invisible reCAPTCHA container for Firebase Phone SMS OTP -->
-  <div id="recaptcha-container"></div>
-
-  <!-- ==================== 0. PAHLA PAGE: LOGIN PAGE (ONLY LOGIN) ==================== -->
+  <!-- ==================== 0. GMAIL LOGIN PAGE ==================== -->
   <div id="portal-login" class="container">
     <div class="card">
-      <h3>🔐 ATS Login Karein</h3>
+      <h3>🔐 Gmail Se Login Karein</h3>
       <div class="info-box">
-        Apna role chunein aur login karein. Tech / Mistri / Lever aur BM ke liye <strong>pehle sirf Login</strong> hoga, uske baad Registration aur Kaam dikhega.
+        Sirf <strong>Gmail / Google</strong> se login hoga. Owner, Technician, Mistri/Lever aur BM ke liye <strong>Gmail login ke baad PIN</strong> aayega.
       </div>
 
       <label>Kaun Login Kar Raha Hai?</label>
       <div class="login-role-grid">
-        <button type="button" class="role-pick-btn active" id="pick-customer" onclick="selectLoginRole('customer')">🙋 Customer Login</button>
+        <button type="button" class="role-pick-btn active" id="pick-customer" onclick="selectLoginRole('customer')">🙋 Customer</button>
         <button type="button" class="role-pick-btn" id="pick-technician" onclick="selectLoginRole('technician')">👷 Tech / Mistri / Lever</button>
-        <button type="button" class="role-pick-btn" id="pick-bm" onclick="selectLoginRole('bm')">👔 BM Login</button>
-        <button type="button" class="role-pick-btn" id="pick-owner" onclick="selectLoginRole('owner')">👑 Owner Login</button>
+        <button type="button" class="role-pick-btn" id="pick-bm" onclick="selectLoginRole('bm')">👔 BM</button>
+        <button type="button" class="role-pick-btn" id="pick-owner" onclick="selectLoginRole('owner')">👑 Owner</button>
       </div>
 
-      <!-- 1. Customer Login -->
+      <!-- 1. Customer: Sirf Gmail Login -->
       <div id="loginForm-customer">
-        <button type="button" class="google-btn" id="custGoogleLoginBtn" onclick="loginCustomerWithGoogle()">
+        <button type="button" class="google-btn" id="custGoogleLoginBtn" onclick="loginWithGoogleForRole('customer')">
           <span style="font-size:18px;">🔵</span>
-          <span>Continue with Google / Gmail</span>
+          <span>Continue with Gmail</span>
+        </button>
+      </div>
+
+      <!-- 2. Staff (Technician / Mistri / Lever): Pehle Gmail Login -> Phir PIN -->
+      <div id="loginForm-technician" style="display:none;">
+        <button type="button" class="google-btn" id="workerGoogleLoginBtn" onclick="loginWithGoogleForRole('technician')">
+          <span style="font-size:18px;">🔵</span>
+          <span>Step 1: Gmail Se Login Karein</span>
         </button>
 
-        <div class="divider-or">YA MOBILE SMS OTP SE</div>
+        <form id="workerPostGmailPinBox" class="pin-step-box" style="display:none;" onsubmit="unlockWorkerWithPin(event)">
+          <div id="workerGmailSignedInfo" style="font-size:12px; color:#15803d; font-weight:700; margin-bottom:8px;"></div>
 
-        <label>Aapka Naam</label>
-        <input type="text" id="loginCustName" placeholder="Apna naam likhein" required />
+          <label>Staff Type Chunein</label>
+          <select id="wPinRole">
+            <option value="technician">Technician</option>
+            <option value="mistri_lever">Mistri &amp; Lever</option>
+          </select>
 
-        <label>Mobile Number (10-digit — Isi Number Par SMS OTP Aayega)</label>
-        <div class="row-inline">
-          <input type="tel" id="loginCustPhone" placeholder="+91 98xxxxxxxx" maxlength="16" required />
-          <button type="button" class="btn btn-sm" id="custSendOtpBtn" style="margin-top:0; white-space:nowrap;" onclick="sendCustomerMobileOtp()">📲 SMS OTP Bhejein</button>
-        </div>
+          <label>Branch Chunein</label>
+          <select id="wPinBranch">
+            <option value="Khagaria Main Branch">1. Khagaria (Main Branch) - KGG</option>
+            <option value="Maheshkhunt Branch">2. Maheshkhunt Branch - MHT</option>
+            <option value="Beldaur Branch">3. Beldaur Branch - BDR</option>
+            <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch - ALM</option>
+          </select>
 
-        <div id="custOtpSection" class="otp-verify-box" style="display:none;">
-          <div id="custOtpSentMsg" style="font-size:12px; color:#15803d; font-weight:700; margin-bottom:6px;"></div>
-          <label>6-Digit SMS OTP Daalein</label>
-          <div class="row-inline" style="margin-bottom:4px;">
-            <input type="text" id="custOtpCodeInput" placeholder="6-digit OTP" maxlength="6" inputmode="numeric" />
-            <button type="button" class="btn btn-success btn-sm" id="custVerifyOtpBtn" style="margin-top:0; white-space:nowrap;" onclick="verifyCustomerMobileOtp()">✅ Verify &amp; Login</button>
-          </div>
-          <button type="button" class="btn btn-dark btn-sm" onclick="sendCustomerMobileOtp()">🔄 Resend OTP</button>
-        </div>
+          <label>Step 2: Access PIN Daalein (e.g. KGG-ATS@7788)</label>
+          <input type="password" id="wAccessPinInput" placeholder="Gmail login ke baad PIN daalein" required />
+
+          <button type="submit" class="btn btn-success">🔓 PIN Verify &amp; Aage Badhein</button>
+        </form>
       </div>
 
-      <!-- 2. Staff (Technician / Mistri / Lever) SIRF LOGIN FORM -->
-      <form id="loginForm-technician" style="display:none;" onsubmit="unlockWorkerWithPin(event)">
-        <label>Staff Type Chunein</label>
-        <select id="wPinRole">
-          <option value="technician">Technician</option>
-          <option value="mistri_lever">Mistri &amp; Lever</option>
-        </select>
+      <!-- 3. BM: Pehle Gmail Login -> Phir PIN -->
+      <div id="loginForm-bm" style="display:none;">
+        <button type="button" class="google-btn" id="bmGoogleLoginBtn" onclick="loginWithGoogleForRole('bm')">
+          <span style="font-size:18px;">🔵</span>
+          <span>Step 1: BM Gmail Se Login Karein</span>
+        </button>
 
-        <label>Branch Chunein</label>
-        <select id="wPinBranch">
-          <option value="Khagaria Main Branch">1. Khagaria (Main Branch) - KGG</option>
-          <option value="Maheshkhunt Branch">2. Maheshkhunt Branch - MHT</option>
-          <option value="Beldaur Branch">3. Beldaur Branch - BDR</option>
-          <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch - ALM</option>
-        </select>
+        <form id="bmPostGmailPinBox" class="pin-step-box" style="display:none;" onsubmit="unlockBmWithPin(event)">
+          <div id="bmGmailSignedInfo" style="font-size:12px; color:#15803d; font-weight:700; margin-bottom:8px;"></div>
 
-        <label>Mobile Number (10-digit — SMS OTP Se Verify Karein)</label>
-        <div class="row-inline">
-          <input type="tel" id="wPinPhone" placeholder="+91 98xxxxxxxx" maxlength="16" oninput="resetWorkerOtpState()" required />
-          <button type="button" class="btn btn-sm" id="wSendOtpBtn" style="margin-top:0; white-space:nowrap;" onclick="sendStaffMobileOtp('worker')">📲 SMS OTP</button>
-        </div>
+          <label>Apni Branch Chunein</label>
+          <select id="bmPinBranch">
+            <option value="Khagaria Main Branch">1. Khagaria (Main Branch) - KGG</option>
+            <option value="Maheshkhunt Branch">2. Maheshkhunt Branch - MHT</option>
+            <option value="Beldaur Branch">3. Beldaur Branch - BDR</option>
+            <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch - ALM</option>
+          </select>
 
-        <div id="wOtpVerifyBox" class="otp-verify-box" style="display:none;">
-          <div id="wOtpSentMsg" style="font-size:12px; color:#15803d; font-weight:700; margin-bottom:6px;"></div>
-          <div class="row-inline" style="margin-bottom:0;">
-            <input type="text" id="wOtpCodeInput" placeholder="6-digit SMS OTP" maxlength="6" inputmode="numeric" />
-            <button type="button" class="btn btn-success btn-sm" id="wVerifyOtpBtn" style="margin-top:0; white-space:nowrap;" onclick="verifyStaffMobileOtp('worker')">✅ Verify OTP</button>
-          </div>
-        </div>
-        <div id="wOtpVerifiedBadge" style="display:none; font-size:12px; color:#15803d; font-weight:700; margin-bottom:10px;">✅ Mobile Number SMS OTP Verified</div>
+          <label>Step 2: BM PIN Daalein</label>
+          <input type="password" id="bmAccessPinInput" placeholder="Gmail login ke baad BM PIN daalein" required />
 
-        <label>Access PIN Daalein (e.g. KGG-ATS@7788)</label>
-        <input type="password" id="wAccessPinInput" placeholder="Apni branch ka PIN daalein" required />
+          <button type="submit" class="btn btn-success">🔓 BM PIN Verify Karein</button>
+        </form>
+      </div>
 
-        <button type="submit" class="btn btn-success" style="margin-top:4px;">🔓 Login Karein</button>
-      </form>
-
-      <!-- 3. BM SIRF LOGIN FORM -->
-      <form id="loginForm-bm" style="display:none;" onsubmit="unlockBmWithPin(event)">
-        <label>Apni Branch Chunein</label>
-        <select id="bmPinBranch">
-          <option value="Khagaria Main Branch">1. Khagaria (Main Branch) - KGG</option>
-          <option value="Maheshkhunt Branch">2. Maheshkhunt Branch - MHT</option>
-          <option value="Beldaur Branch">3. Beldaur Branch - BDR</option>
-          <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch - ALM</option>
-        </select>
-
-        <label>Mobile Number (10-digit — SMS OTP Se Verify Karein)</label>
-        <div class="row-inline">
-          <input type="tel" id="bmPinPhone" placeholder="+91 98xxxxxxxx" maxlength="16" oninput="resetBmOtpState()" required />
-          <button type="button" class="btn btn-sm" id="bmSendOtpBtn" style="margin-top:0; white-space:nowrap;" onclick="sendStaffMobileOtp('bm')">📲 SMS OTP</button>
-        </div>
-
-        <div id="bmOtpVerifyBox" class="otp-verify-box" style="display:none;">
-          <div id="bmOtpSentMsg" style="font-size:12px; color:#15803d; font-weight:700; margin-bottom:6px;"></div>
-          <div class="row-inline" style="margin-bottom:0;">
-            <input type="text" id="bmOtpCodeInput" placeholder="6-digit SMS OTP" maxlength="6" inputmode="numeric" />
-            <button type="button" class="btn btn-success btn-sm" id="bmVerifyOtpBtn" style="margin-top:0; white-space:nowrap;" onclick="verifyStaffMobileOtp('bm')">✅ Verify OTP</button>
-          </div>
-        </div>
-        <div id="bmOtpVerifiedBadge" style="display:none; font-size:12px; color:#15803d; font-weight:700; margin-bottom:10px;">✅ BM Mobile Number SMS OTP Verified</div>
-
-        <label>BM PIN Daalein</label>
-        <input type="password" id="bmAccessPinInput" placeholder="Apna BM PIN daalein" required />
-
-        <button type="submit" class="btn btn-success" style="margin-top:4px;">🔓 BM Login Karein</button>
-      </form>
-
-      <!-- 4. Owner Login -->
-      <form id="loginForm-owner" style="display:none;" onsubmit="unlockOwnerWithPin(event)">
+      <!-- 4. Owner: Pehle Gmail Login -> Phir PIN -->
+      <div id="loginForm-owner" style="display:none;">
         <div class="info-box">
           <strong>Owner WhatsApp Alert:</strong> <code>9693654168</code>
         </div>
-        <button type="button" class="google-btn" style="margin-bottom:10px;" onclick="loginOwnerWithGoogle()">
+        <button type="button" class="google-btn" id="ownerGoogleLoginBtn" onclick="loginWithGoogleForRole('owner')">
           <span style="font-size:18px;">🔵</span>
-          <span>Owner Google / Gmail Login</span>
+          <span>Step 1: Owner Gmail Se Login Karein</span>
         </button>
 
-        <label>Owner Name</label>
-        <input type="text" id="ownerPinName" value="Manish Kumar" required />
+        <form id="ownerPostGmailPinBox" class="pin-step-box" style="display:none;" onsubmit="unlockOwnerWithPin(event)">
+          <div id="ownerGmailSignedInfo" style="font-size:12px; color:#15803d; font-weight:700; margin-bottom:8px;"></div>
 
-        <label>Owner PIN Daalein</label>
-        <input type="password" id="ownerAccessPinInput" placeholder="Apna PIN daalein" required />
+          <label>Owner Name</label>
+          <input type="text" id="ownerPinName" value="Manish Kumar" required />
 
-        <button type="submit" class="btn">🔓 Owner Login &amp; Panel Kholein</button>
-      </form>
+          <label>Step 2: Owner PIN Daalein</label>
+          <input type="password" id="ownerAccessPinInput" placeholder="Gmail login ke baad Owner PIN daalein" required />
+
+          <button type="submit" class="btn">🔓 Owner PIN Verify &amp; Panel Kholein</button>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -488,7 +439,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           <input type="text" id="custName" placeholder="Apna naam likhein" required />
 
           <label>Mobile Number (10-digit)</label>
-          <input type="tel" id="custPhone" placeholder="+91 98xxxxxxxx" maxlength="16" required />
+          <input type="tel" id="custPhone" placeholder="10-digit mobile number" maxlength="15" required />
 
           <label>Branch Chunein</label>
           <select id="custBranch" onchange="updateDistancePreview()">
@@ -551,7 +502,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         <h3>📦 Meri Bookings Track Karein</h3>
         <label>Apna Mobile Number Daalein:</label>
         <div class="row-inline">
-          <input type="tel" id="trackPhoneInput" placeholder="+91 98xxxxxxxx" />
+          <input type="tel" id="trackPhoneInput" placeholder="10-digit mobile number" />
           <button type="button" class="btn btn-sm" style="margin-top:0; white-space:nowrap;" onclick="renderCustomerBookings()">🔍 Dekhein</button>
         </div>
         <div id="customerBookingsList"></div>
@@ -608,22 +559,25 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
             <div id="wMetaText" style="font-size:11.5px; color:#64748b;"></div>
             <div id="wDocSummaryText" style="font-size:11px; color:#15803d; margin-top:2px;"></div>
             <div style="margin-top:4px;">
-              <span class="badge badge-paid" id="wAccessBadge">OTP + PIN Verified</span>
+              <span class="badge badge-paid" id="wAccessBadge">Gmail + PIN Verified</span>
               <button type="button" class="btn btn-dark btn-sm" id="wEditProfileBtn" style="display:none; margin-top:0; margin-left:4px; padding:2px 8px; font-size:11px;" onclick="toggleWorkerRegistrationForm(true)">✏️ Profile Update</button>
             </div>
           </div>
           <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutToLoginPage()">Logout</button>
         </div>
 
-        <!-- STEP 1 AFTER LOGIN: STAFF REGISTRATION FORM -->
+        <!-- STEP 2 AFTER GMAIL + PIN: STAFF REGISTRATION FORM -->
         <div id="workerRegistrationSection" class="card" style="display:none;">
-          <h3>📝 Step 2: Staff Registration Complete Karein</h3>
+          <h3>📝 Staff Registration Complete Karein</h3>
           <div class="info-box">
-            Login safal raha! Apna kaam dekhne ke liye pehle apna <strong>Naam, Kaam/Service, Aadhaar, PAN, Bank/UPI aur Photos</strong> bharkar register karein.
+            Gmail aur PIN verify ho chuka hai! Apna kaam dekhne ke liye apna <strong>Naam, Mobile, Kaam/Service, Aadhaar, PAN, Bank/UPI aur Photos</strong> bharkar register karein.
           </div>
           <form onsubmit="submitWorkerRegistration(event)">
             <label>Aapka Pura Naam</label>
             <input type="text" id="wRegName" placeholder="Apna naam likhein" required />
+
+            <label>Contact Mobile Number (10-digit)</label>
+            <input type="tel" id="wRegPhone" placeholder="10-digit mobile number" maxlength="15" required />
 
             <label>Aapka Kaam / Service (Sirf Yahi Kaam Dikhega)</label>
             <select id="wRegSubRole">
@@ -685,7 +639,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           </form>
         </div>
 
-        <!-- STEP 2 AFTER REGISTRATION: STAFF WORK AREA -->
+        <!-- STAFF WORK AREA -->
         <div id="workerActiveWorkArea" style="display:none;">
           <div class="card">
             <h3>🟢 Online Duty Status & Live GPS</h3>
@@ -726,22 +680,25 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
             <div id="bmMetaText" style="font-size:11.5px; color:#64748b;"></div>
             <div id="bmDocSummaryText" style="font-size:11px; color:#15803d; margin-top:2px;"></div>
             <div style="margin-top:4px;">
-              <span class="badge badge-paid">BM OTP + PIN Active</span>
+              <span class="badge badge-paid">BM Gmail + PIN Active</span>
               <button type="button" class="btn btn-dark btn-sm" id="bmEditProfileBtn" style="display:none; margin-top:0; margin-left:4px; padding:2px 8px; font-size:11px;" onclick="toggleBmRegistrationForm(true)">✏️ Profile Update</button>
             </div>
           </div>
           <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutToLoginPage()">Logout</button>
         </div>
 
-        <!-- STEP 1 AFTER LOGIN: BM REGISTRATION FORM -->
+        <!-- BM REGISTRATION FORM -->
         <div id="bmRegistrationSection" class="card" style="display:none;">
-          <h3>📝 Step 2: BM Registration Complete Karein</h3>
+          <h3>📝 BM Registration Complete Karein</h3>
           <div class="info-box">
-            BM Login safal raha! Apni branch ka kaam dekhne ke liye pehle apna <strong>Naam, Aadhaar, PAN, Bank/UPI aur Photos</strong> bharkar register karein.
+            BM Gmail aur PIN verify ho chuka hai! Apni branch ka kaam dekhne ke liye apna <strong>Naam, Mobile, Aadhaar, PAN, Bank/UPI aur Photos</strong> bharkar register karein.
           </div>
           <form onsubmit="submitBmRegistration(event)">
             <label>BM Ka Pura Naam</label>
             <input type="text" id="bmRegName" placeholder="Branch Manager ka naam" required />
+
+            <label>Contact Mobile Number (10-digit)</label>
+            <input type="tel" id="bmRegPhone" placeholder="10-digit mobile number" maxlength="15" required />
 
             <label>Aadhaar Card Number (12-digit)</label>
             <input type="text" id="bmRegAadhaar" placeholder="12-digit Aadhaar number" maxlength="16" required />
@@ -790,7 +747,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           </form>
         </div>
 
-        <!-- STEP 2 AFTER REGISTRATION: BM ACTIVE WORKSPACE -->
+        <!-- BM ACTIVE WORKSPACE -->
         <div id="bmActiveWorkspace" style="display:none;">
           <div class="card" id="bmBranchStaffPinCard">
             <h3>🔐 Meri Branch Staff PINs</h3>
@@ -965,7 +922,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
       <input type="text" id="doCustName" placeholder="Customer naam likhein" required />
 
       <label>Customer Mobile (10-digit)</label>
-      <input type="tel" id="doCustPhone" placeholder="+91 98xxxxxxxx" maxlength="16" required />
+      <input type="tel" id="doCustPhone" placeholder="10-digit mobile number" maxlength="15" required />
 
       <label>Branch</label>
       <select id="doBranch">
@@ -1050,8 +1007,6 @@ import {
   getAuth,
   signInAnonymously,
   onAuthStateChanged,
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
   GoogleAuthProvider,
   signInWithPopup,
   signInWithRedirect,
@@ -1098,290 +1053,114 @@ const WHATSAPP_BUSINESS_LINK = "https://wa.me/message/6ZACIQSTRIXWK1";
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
-auth.languageCode = "hi";
 const storage = getStorage(app);
 
-// ---------------- FIREBASE MOBILE SMS OTP & GOOGLE / GMAIL AUTH ----------------
-let recaptchaVerifier = null;
-let custOtpConfirmation = null;
-let workerOtpConfirmation = null;
-let workerOtpVerifiedPhone = "";
-let bmOtpConfirmation = null;
-let bmOtpVerifiedPhone = "";
+// ---------------- GMAIL / GOOGLE SIGN-IN + POST-LOGIN PIN ----------------
+let gmailPendingAuth = null; // { role, email, displayName, uid }
 
-function getOrCreateRecaptchaVerifier() {
-  if (recaptchaVerifier) return recaptchaVerifier;
-  recaptchaVerifier = new RecaptchaVerifier(auth, "recaptcha-container", {
-    size: "invisible",
-    callback: () => {},
-    "expired-callback": () => {
-      resetRecaptchaVerifier();
-    }
-  });
-  return recaptchaVerifier;
-}
-
-function resetRecaptchaVerifier() {
-  if (recaptchaVerifier) {
-    try { recaptchaVerifier.clear(); } catch (_) {}
-    recaptchaVerifier = null;
-  }
-}
-
-function formatIndianE164Phone(rawInput) {
-  const digits = (rawInput || "").replace(/\D/g, "");
-  if (digits.length === 10) return `+91${digits}`;
-  if (digits.length === 12 && digits.startsWith("91")) return `+${digits}`;
-  if ((rawInput || "").trim().startsWith("+") && digits.length >= 10) return `+${digits}`;
-  return "";
-}
-
-function explainFirebaseAuthError(err) {
+function explainGoogleAuthError(err) {
   const code = err?.code || "";
-  if (code === "auth/invalid-phone-number") return "Mobile number format galat hai. 10-digit number daalein.";
-  if (code === "auth/too-many-requests") return "Bahut zyada OTP request ho gayi hain. Thodi der baad try karein.";
-  if (code === "auth/invalid-verification-code") return "Galat OTP! SMS me aaya sahi 6-digit OTP daalein.";
-  if (code === "auth/code-expired") return "OTP expire ho gaya hai. Resend OTP dabayein.";
-  if (code === "auth/operation-not-allowed") return "Firebase Console > Authentication > Sign-in method me Phone / Google enable karein.";
+  if (code === "auth/operation-not-allowed") return "Firebase Console > Authentication > Sign-in method me Google enable karein.";
   if (code === "auth/unauthorized-domain") return "Is website domain ko Firebase Console > Authorized domains me add karein.";
-  if (code === "auth/popup-blocked") return "Popup block ho gaya hai, redirect se Google login khul raha hai...";
-  return err?.message || "Authentication error";
+  if (code === "auth/popup-blocked") return "Popup block ho gaya hai, redirect se Gmail login khul raha hai...";
+  return err?.message || "Gmail login error";
 }
 
-// Customer Mobile SMS OTP Send
-window.sendCustomerMobileOtp = async function() {
-  const name = document.getElementById("loginCustName").value.trim();
-  const rawPhone = document.getElementById("loginCustPhone").value;
-  const phone10 = normalizePhone10(rawPhone);
-  const e164 = formatIndianE164Phone(rawPhone);
+function resetPostGmailPinSteps() {
+  gmailPendingAuth = null;
+  const wBox = document.getElementById("workerPostGmailPinBox");
+  const bmBox = document.getElementById("bmPostGmailPinBox");
+  const ownBox = document.getElementById("ownerPostGmailPinBox");
+  if (wBox) wBox.style.display = "none";
+  if (bmBox) bmBox.style.display = "none";
+  if (ownBox) ownBox.style.display = "none";
+  if (document.getElementById("wAccessPinInput")) document.getElementById("wAccessPinInput").value = "";
+  if (document.getElementById("bmAccessPinInput")) document.getElementById("bmAccessPinInput").value = "";
+  if (document.getElementById("ownerAccessPinInput")) document.getElementById("ownerAccessPinInput").value = "";
+}
 
-  if (!name) return alert("⚠️ Pehle apna naam likhein.");
-  if (phone10.length !== 10 || !e164) return alert("⚠️ Sahi 10-digit mobile number daalein.");
+function handleGmailLoginSuccess(user, role) {
+  if (!user) return;
+  sessionStorage.removeItem("ats_gmail_role");
+  const email = user.email || "";
+  const displayName = user.displayName || (email ? email.split("@")[0] : "");
 
-  const btn = document.getElementById("custSendOtpBtn");
-  btn.disabled = true;
-  btn.innerText = "⏳ OTP Bhej Rahe Hain...";
-
-  try {
-    const verifier = getOrCreateRecaptchaVerifier();
-    custOtpConfirmation = await signInWithPhoneNumber(auth, e164, verifier);
-    document.getElementById("custOtpSection").style.display = "block";
-    document.getElementById("custOtpSentMsg").innerText = `✅ ${e164} par SMS OTP bhej diya gaya hai!`;
-    document.getElementById("custOtpCodeInput").focus();
-  } catch (err) {
-    resetRecaptchaVerifier();
-    alert("❌ SMS OTP Error: " + explainFirebaseAuthError(err));
-  } finally {
-    btn.disabled = false;
-    btn.innerText = "📲 SMS OTP Bhejein";
-  }
-};
-
-// Customer Mobile SMS OTP Verify & Login
-window.verifyCustomerMobileOtp = async function() {
-  if (!custOtpConfirmation) return alert("⚠️ Pehle SMS OTP bhejein.");
-  const otpCode = (document.getElementById("custOtpCodeInput").value || "").replace(/\D/g, "").slice(0, 6);
-  if (otpCode.length !== 6) return alert("⚠️ 6-digit SMS OTP daalein.");
-
-  const btn = document.getElementById("custVerifyOtpBtn");
-  btn.disabled = true;
-  btn.innerText = "⏳ Verifying...";
-
-  try {
-    const result = await custOtpConfirmation.confirm(otpCode);
-    const name = document.getElementById("loginCustName").value.trim() || "Customer";
-    const phone10 = normalizePhone10(result.user?.phoneNumber || document.getElementById("loginCustPhone").value);
-
+  if (role === "customer") {
+    const custName = displayName || "Customer";
     currentCustomer = {
-      name,
-      phone: phone10,
-      email: result.user?.email || "",
-      uid: result.user?.uid || "",
-      authProvider: "Mobile SMS OTP"
+      name: custName,
+      phone: "",
+      email,
+      uid: user.uid,
+      authProvider: "Gmail"
     };
-    document.getElementById("custName").value = name;
-    document.getElementById("custPhone").value = phone10;
-    document.getElementById("trackPhoneInput").value = phone10;
-    document.getElementById("fbName").value = name;
-    document.getElementById("custOtpSection").style.display = "none";
-    document.getElementById("custOtpCodeInput").value = "";
+    document.getElementById("custName").value = custName;
+    document.getElementById("fbName").value = custName;
     switchPortal("customer");
     openCustomerSubTab("book");
-  } catch (err) {
-    alert("❌ OTP Verify Error: " + explainFirebaseAuthError(err));
-  } finally {
-    btn.disabled = false;
-    btn.innerText = "✅ Verify & Login";
+    return;
   }
-};
 
-// Customer Google / Gmail Sign-In
-window.loginCustomerWithGoogle = async function() {
+  gmailPendingAuth = { role, email, displayName, uid: user.uid };
+  selectLoginRole(role);
+
+  if (role === "technician") {
+    document.getElementById("workerGmailSignedInfo").innerText = `✅ Gmail Verified: ${email} — Ab apna PIN daalein`;
+    document.getElementById("workerPostGmailPinBox").style.display = "block";
+    document.getElementById("wAccessPinInput").focus();
+  } else if (role === "bm") {
+    document.getElementById("bmGmailSignedInfo").innerText = `✅ Gmail Verified: ${email} — Ab BM PIN daalein`;
+    document.getElementById("bmPostGmailPinBox").style.display = "block";
+    document.getElementById("bmAccessPinInput").focus();
+  } else if (role === "owner") {
+    document.getElementById("ownerGmailSignedInfo").innerText = `✅ Gmail Verified: ${email} — Ab Owner PIN daalein`;
+    if (displayName) document.getElementById("ownerPinName").value = displayName;
+    document.getElementById("ownerPostGmailPinBox").style.display = "block";
+    document.getElementById("ownerAccessPinInput").focus();
+  }
+}
+
+window.loginWithGoogleForRole = async function(role) {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
-  const btn = document.getElementById("custGoogleLoginBtn");
-  if (btn) { btn.disabled = true; }
+
+  const btnMap = {
+    customer: "custGoogleLoginBtn",
+    technician: "workerGoogleLoginBtn",
+    bm: "bmGoogleLoginBtn",
+    owner: "ownerGoogleLoginBtn"
+  };
+  const btn = document.getElementById(btnMap[role]);
+  if (btn) btn.disabled = true;
 
   try {
-    sessionStorage.setItem("ats_google_login_role", "customer");
+    sessionStorage.setItem("ats_gmail_role", role);
     const result = await signInWithPopup(auth, provider);
-    applyGoogleLoginSuccess(result.user, "customer");
+    handleGmailLoginSuccess(result.user, role);
   } catch (err) {
     if (err?.code === "auth/popup-blocked" || err?.code === "auth/cancelled-popup-request") {
       try {
         await signInWithRedirect(auth, provider);
         return;
       } catch (redirErr) {
-        alert("❌ Google Login Error: " + explainFirebaseAuthError(redirErr));
+        alert("❌ Gmail Login Error: " + explainGoogleAuthError(redirErr));
       }
     } else if (err?.code !== "auth/popup-closed-by-user") {
-      alert("❌ Google Login Error: " + explainFirebaseAuthError(err));
+      alert("❌ Gmail Login Error: " + explainGoogleAuthError(err));
     }
   } finally {
-    if (btn) { btn.disabled = false; }
+    if (btn) btn.disabled = false;
   }
 };
-
-// Owner Google / Gmail Sign-In
-window.loginOwnerWithGoogle = async function() {
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-  try {
-    sessionStorage.setItem("ats_google_login_role", "owner");
-    const result = await signInWithPopup(auth, provider);
-    applyGoogleLoginSuccess(result.user, "owner");
-  } catch (err) {
-    if (err?.code === "auth/popup-blocked") {
-      await signInWithRedirect(auth, provider);
-    } else if (err?.code !== "auth/popup-closed-by-user") {
-      alert("❌ Google Login Error: " + explainFirebaseAuthError(err));
-    }
-  }
-};
-
-function applyGoogleLoginSuccess(user, role) {
-  if (!user) return;
-  sessionStorage.removeItem("ats_google_login_role");
-  if (role === "owner") {
-    const ownerName = document.getElementById("ownerPinName").value.trim() || user.displayName || "Manish Kumar";
-    currentOwner = {
-      name: ownerName,
-      email: user.email || "",
-      uid: user.uid,
-      unlockedAt: Date.now()
-    };
-    switchPortal("owner");
-    return;
-  }
-
-  const typedName = document.getElementById("loginCustName").value.trim();
-  const typedPhone = normalizePhone10(document.getElementById("loginCustPhone").value);
-  const custName = typedName || user.displayName || (user.email ? user.email.split("@")[0] : "Customer");
-  const custPhone = typedPhone.length === 10 ? typedPhone : normalizePhone10(user.phoneNumber || "");
-
-  currentCustomer = {
-    name: custName,
-    phone: custPhone,
-    email: user.email || "",
-    uid: user.uid,
-    authProvider: "Google / Gmail"
-  };
-  document.getElementById("custName").value = custName;
-  if (custPhone) {
-    document.getElementById("custPhone").value = custPhone;
-    document.getElementById("trackPhoneInput").value = custPhone;
-  }
-  document.getElementById("fbName").value = custName;
-  switchPortal("customer");
-  openCustomerSubTab("book");
-}
 
 getRedirectResult(auth)
   .then((result) => {
     if (result && result.user) {
-      const role = sessionStorage.getItem("ats_google_login_role") || "customer";
-      applyGoogleLoginSuccess(result.user, role);
+      const role = sessionStorage.getItem("ats_gmail_role") || "customer";
+      handleGmailLoginSuccess(result.user, role);
     }
   })
   .catch(() => {});
-
-// Staff & BM Mobile SMS OTP Send & Verify
-window.resetWorkerOtpState = function() {
-  workerOtpVerifiedPhone = "";
-  workerOtpConfirmation = null;
-  document.getElementById("wOtpVerifiedBadge").style.display = "none";
-};
-
-window.resetBmOtpState = function() {
-  bmOtpVerifiedPhone = "";
-  bmOtpConfirmation = null;
-  document.getElementById("bmOtpVerifiedBadge").style.display = "none";
-};
-
-window.sendStaffMobileOtp = async function(targetType) {
-  const isBm = targetType === "bm";
-  const rawPhone = document.getElementById(isBm ? "bmPinPhone" : "wPinPhone").value;
-  const phone10 = normalizePhone10(rawPhone);
-  const e164 = formatIndianE164Phone(rawPhone);
-  if (phone10.length !== 10 || !e164) return alert("⚠️ Sahi 10-digit mobile number daalein.");
-
-  const btn = document.getElementById(isBm ? "bmSendOtpBtn" : "wSendOtpBtn");
-  btn.disabled = true;
-  btn.innerText = "⏳ Sending...";
-
-  try {
-    const verifier = getOrCreateRecaptchaVerifier();
-    const confirmation = await signInWithPhoneNumber(auth, e164, verifier);
-    if (isBm) {
-      bmOtpConfirmation = confirmation;
-      document.getElementById("bmOtpVerifyBox").style.display = "block";
-      document.getElementById("bmOtpSentMsg").innerText = `✅ ${e164} par SMS OTP bhej diya gaya hai!`;
-    } else {
-      workerOtpConfirmation = confirmation;
-      document.getElementById("wOtpVerifyBox").style.display = "block";
-      document.getElementById("wOtpSentMsg").innerText = `✅ ${e164} par SMS OTP bhej diya gaya hai!`;
-    }
-  } catch (err) {
-    resetRecaptchaVerifier();
-    alert("❌ SMS OTP Error: " + explainFirebaseAuthError(err));
-  } finally {
-    btn.disabled = false;
-    btn.innerText = "📲 SMS OTP";
-  }
-};
-
-window.verifyStaffMobileOtp = async function(targetType) {
-  const isBm = targetType === "bm";
-  const confirmation = isBm ? bmOtpConfirmation : workerOtpConfirmation;
-  if (!confirmation) return alert("⚠️ Pehle SMS OTP bhejein.");
-
-  const otpCode = (document.getElementById(isBm ? "bmOtpCodeInput" : "wOtpCodeInput").value || "").replace(/\D/g, "").slice(0, 6);
-  if (otpCode.length !== 6) return alert("⚠️ 6-digit SMS OTP daalein.");
-
-  const btn = document.getElementById(isBm ? "bmVerifyOtpBtn" : "wVerifyOtpBtn");
-  btn.disabled = true;
-  btn.innerText = "⏳ Verifying...";
-
-  try {
-    const result = await confirmation.confirm(otpCode);
-    const verifiedPhone10 = normalizePhone10(result.user?.phoneNumber || document.getElementById(isBm ? "bmPinPhone" : "wPinPhone").value);
-    if (isBm) {
-      bmOtpVerifiedPhone = verifiedPhone10;
-      document.getElementById("bmOtpVerifyBox").style.display = "none";
-      document.getElementById("bmOtpVerifiedBadge").style.display = "block";
-    } else {
-      workerOtpVerifiedPhone = verifiedPhone10;
-      document.getElementById("wOtpVerifyBox").style.display = "none";
-      document.getElementById("wOtpVerifiedBadge").style.display = "block";
-    }
-    alert("✅ Mobile Number SMS OTP se verify ho gaya!");
-  } catch (err) {
-    alert("❌ OTP Verify Error: " + explainFirebaseAuthError(err));
-  } finally {
-    btn.disabled = false;
-    btn.innerText = "✅ Verify OTP";
-  }
-};
 
 const DEFAULT_VISITING_FEE = 400;
 const MAX_RADIUS_KM = 25;
@@ -1427,7 +1206,7 @@ const SUBROLE_TO_SERVICES = {
 
 function doesBookingMatchWorkerService(booking, worker) {
   if (!worker) return false;
-  const isMine = normalizePhone10(booking.assignedWorkerPhone) === normalizePhone10(worker.phone);
+  const isMine = worker.phone && normalizePhone10(booking.assignedWorkerPhone) === normalizePhone10(worker.phone);
   if (isMine) return true;
   const allowedServices = SUBROLE_TO_SERVICES[worker.subRole];
   if (!allowedServices || !allowedServices.length) return true;
@@ -1480,6 +1259,11 @@ function normalizeAadhaar12(val) {
 }
 function normalizePan10(val) {
   return (val || "").replace(/[^a-zA-Z0-9]/g, "").toUpperCase().slice(0, 10);
+}
+function makeProfileDocKey(email, phone10) {
+  const cleanEmail = (email || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "_");
+  if (cleanEmail) return cleanEmail;
+  return normalizePhone10(phone10) || ("user_" + Date.now());
 }
 function escapeHtml(str) {
   return String(str ?? "")
@@ -1645,7 +1429,7 @@ async function ensureAnonAuth() {
   }
 }
 
-// ---------------- LOGIN PAGE & STRICT ROLE ISOLATION ----------------
+// ---------------- LOGIN PAGE & ROLE ISOLATION ----------------
 window.selectLoginRole = function(role) {
   selectedLoginRole = role;
   ["customer", "technician", "bm", "owner"].forEach(r => {
@@ -1665,9 +1449,7 @@ window.logoutToLoginPage = async function() {
   isEditingWorkerRegistration = false;
   isEditingBmRegistration = false;
   currentCustomerSubTab = "book";
-  custOtpConfirmation = null;
-  workerOtpVerifiedPhone = "";
-  bmOtpVerifiedPhone = "";
+  resetPostGmailPinSteps();
   seenAssignedKeys = new Set();
   assignedListenerReady = false;
   detachBookingsListener();
@@ -1715,7 +1497,7 @@ window.switchPortal = function(portalName) {
   if (logoutBtn) logoutBtn.style.display = target === "login" ? "none" : "inline-block";
 
   const labelMap = {
-    login: "Login",
+    login: "Gmail Login",
     customer: "Customer Booking",
     technician: "Tech / Mistri / Lever",
     bm: "BM",
@@ -1726,11 +1508,7 @@ window.switchPortal = function(portalName) {
   syncBookingsListenerScope();
   if (target === "customer") {
     document.getElementById("custWelcomeTitle").innerText = `Namaste, ${currentCustomer.name}!`;
-    const contactInfo = [
-      currentCustomer.phone ? `📞 ${currentCustomer.phone}` : "",
-      currentCustomer.email ? `✉️ ${currentCustomer.email}` : ""
-    ].filter(Boolean).join(" • ");
-    document.getElementById("custWelcomeMeta").innerText = `${contactInfo || "Customer Account"} • Sirf Booking Option`;
+    document.getElementById("custWelcomeMeta").innerText = `${currentCustomer.email ? `✉️ ${currentCustomer.email}` : "Gmail Account"} • Sirf Booking Option`;
     openCustomerSubTab(currentCustomerSubTab || "book");
   }
   if (target === "technician") syncWorkerUI();
@@ -1890,7 +1668,6 @@ window.submitBooking = async function(e) {
     document.getElementById("bookingForm").reset();
     if (currentCustomer) {
       document.getElementById("custName").value = currentCustomer.name;
-      if (currentCustomer.phone) document.getElementById("custPhone").value = currentCustomer.phone;
     }
     document.getElementById("custDate").value = getLocalTodayString();
     coordsObj = null;
@@ -2007,15 +1784,15 @@ function renderDocsPreview(containerId, docsObj) {
 window.handleStaffRegPhoto = async function(targetType, fieldName, inputEl) {
   const file = inputEl.files && inputEl.files[0];
   if (!file) return;
-  const phoneKey = targetType === "bm"
-    ? (activeBm?.phone || normalizePhone10(document.getElementById("bmPinPhone")?.value || "") || "temp")
-    : (activeWorker?.phone || normalizePhone10(document.getElementById("wPinPhone")?.value || "") || "temp");
+  const docKey = targetType === "bm"
+    ? (activeBm?.docKey || makeProfileDocKey(activeBm?.email, document.getElementById("bmRegPhone")?.value))
+    : (activeWorker?.docKey || makeProfileDocKey(activeWorker?.email, document.getElementById("wRegPhone")?.value));
   try {
     inputEl.disabled = true;
     const compressed = await compressImageFile(file, 800, 0.65);
     let finalUrl = compressed;
     try {
-      finalUrl = await uploadImageToStorage(`${targetType}-docs`, phoneKey, fieldName, compressed);
+      finalUrl = await uploadImageToStorage(`${targetType}-docs`, docKey, fieldName, compressed);
     } catch (_) {}
     if (targetType === "bm") {
       bmRegDocs[fieldName] = finalUrl;
@@ -2033,6 +1810,7 @@ window.handleStaffRegPhoto = async function(targetType, fieldName, inputEl) {
 
 function formatPayoutAndDocsText(record) {
   const parts = [];
+  if (record.email) parts.push(`Gmail: ${record.email}`);
   if (record.panNumber) parts.push(`PAN: ${record.panNumber}`);
   if (record.aadhaarNumber) parts.push(`Aadhaar: [Aadhaar Redacted]`);
   if (record.payoutMode === "UPI" && record.upiId) {
@@ -2056,40 +1834,40 @@ function renderDocGalleryHtml(record) {
   return `<div class="proof-grid">${cards.map(c => `<div class="proof-card"><strong>${c.label}</strong><img src="${escapeHtml(c.url)}" alt="${c.label}"/></div>`).join("")}</div>`;
 }
 
-// ---------------- TECHNICIAN / MISTRI & LEVER LOGIN + POST-LOGIN REGISTRATION ----------------
+// ---------------- TECHNICIAN / MISTRI & LEVER POST-GMAIL PIN ----------------
 window.unlockWorkerWithPin = async function(e) {
   e.preventDefault();
+  if (!gmailPendingAuth || gmailPendingAuth.role !== "technician") {
+    return alert("⚠️ Pehle Gmail se login karein, uske baad PIN daalein.");
+  }
   const roleKey = document.getElementById("wPinRole").value;
   const enteredPin = document.getElementById("wAccessPinInput").value.trim();
   const branch = document.getElementById("wPinBranch").value;
   const branchPins = getBranchStaffPins(branch);
   const expectedPin = roleKey === "mistri_lever" ? branchPins.mistriLeverPin : branchPins.technicianPin;
 
-  const phone10 = normalizePhone10(document.getElementById("wPinPhone").value);
-  if (phone10.length !== 10) return alert("⚠️ Sahi 10-digit mobile number daalein.");
-  if (workerOtpVerifiedPhone !== phone10) {
-    return alert("⚠️ Pehle mobile number ke side me '📲 SMS OTP' dabakar OTP verify karein.");
-  }
-
   if (enteredPin !== expectedPin) {
     return alert(`❌ Galat PIN! ${branch} (${branchPins.code}) ke liye sahi PIN daalein.`);
   }
 
   await ensureAnonAuth();
-  let existing = workerProfiles[phone10] || null;
+  const docKey = makeProfileDocKey(gmailPendingAuth.email, "");
+  let existing = workerProfiles[docKey] || Object.values(workerProfiles).find(w => w.email && w.email.toLowerCase() === gmailPendingAuth.email.toLowerCase()) || null;
   if (!existing) {
     try {
-      const snap = await getDoc(doc(db, "workerProfiles", phone10));
+      const snap = await getDoc(doc(db, "workerProfiles", docKey));
       if (snap.exists()) existing = snap.data();
     } catch (_) {}
   }
 
   const baseSession = {
     ...(existing || {}),
-    phone: phone10,
+    docKey,
+    email: gmailPendingAuth.email,
+    name: (existing && existing.name) || gmailPendingAuth.displayName || "",
     branch,
     accessGroup: roleKey,
-    otpVerified: true,
+    gmailVerified: true,
     pinVerified: true,
     lastLoginAt: Date.now()
   };
@@ -2098,12 +1876,12 @@ window.unlockWorkerWithPin = async function(e) {
     baseSession.subRole = roleKey === "mistri_lever" ? "Plumber Mistri" : "LED TV & Dish TV Technician";
   }
 
-  await setDoc(doc(db, "workerProfiles", phone10), baseSession, { merge: true });
+  await setDoc(doc(db, "workerProfiles", docKey), baseSession, { merge: true });
   activeWorker = baseSession;
   isEditingWorkerRegistration = !isWorkerRegistered(activeWorker);
+  resetPostGmailPinSteps();
   seenAssignedKeys = new Set();
   assignedListenerReady = false;
-  document.getElementById("wAccessPinInput").value = "";
   switchPortal("technician");
   updateNotifStatusLabel();
 };
@@ -2111,6 +1889,7 @@ window.unlockWorkerWithPin = async function(e) {
 function prefillWorkerRegistrationForm(worker) {
   if (!worker) return;
   document.getElementById("wRegName").value = worker.name || "";
+  document.getElementById("wRegPhone").value = worker.phone || "";
   if (worker.subRole) {
     document.getElementById("wRegSubRole").value = worker.subRole;
   } else {
@@ -2151,6 +1930,7 @@ window.submitWorkerRegistration = async function(e) {
   if (!activeWorker) return;
 
   const name = document.getElementById("wRegName").value.trim();
+  const phone10 = normalizePhone10(document.getElementById("wRegPhone").value);
   const subRole = document.getElementById("wRegSubRole").value;
   const aadhaarNumber = normalizeAadhaar12(document.getElementById("wRegAadhaar").value);
   const panNumber = normalizePan10(document.getElementById("wRegPan").value);
@@ -2161,6 +1941,7 @@ window.submitWorkerRegistration = async function(e) {
   const upiId = document.getElementById("wRegUpiId").value.trim().toLowerCase();
 
   if (!name) return alert("⚠️ Apna naam likhein.");
+  if (phone10.length !== 10) return alert("⚠️ Sahi 10-digit contact mobile number daalein.");
   if (aadhaarNumber.length !== 12) return alert("⚠️ Sahi 12-digit Aadhaar Card Number daalein.");
   if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panNumber)) return alert("⚠️ Sahi 10-character PAN Card Number daalein.");
   if (payoutMode === "Passbook") {
@@ -2179,9 +1960,12 @@ window.submitWorkerRegistration = async function(e) {
 
   try {
     await ensureAnonAuth();
+    const docKey = activeWorker.docKey || makeProfileDocKey(activeWorker.email, phone10);
     const updatedProfile = {
       ...activeWorker,
+      docKey,
       name,
+      phone: phone10,
       subRole,
       aadhaarNumber,
       panNumber,
@@ -2199,7 +1983,7 @@ window.submitWorkerRegistration = async function(e) {
       updatedAt: Date.now()
     };
 
-    await setDoc(doc(db, "workerProfiles", activeWorker.phone), updatedProfile, { merge: true });
+    await setDoc(doc(db, "workerProfiles", docKey), updatedProfile, { merge: true });
     activeWorker = updatedProfile;
     isEditingWorkerRegistration = false;
     seenAssignedKeys = new Set();
@@ -2226,23 +2010,29 @@ function startAutoGpsLoop() {
   stopAutoGpsLoop();
   if (!activeWorker || !isWorkerRegistered(activeWorker)) return;
   autoGpsTimer = setInterval(() => {
-    if (activeWorker && isWorkerCurrentlyOnline(activeWorker.phone)) {
+    if (activeWorker && isWorkerCurrentlyOnline(activeWorker.docKey || activeWorker.phone)) {
       shareWorkerLocation(true);
     }
   }, AUTO_GPS_INTERVAL_MS);
 }
 
-function isWorkerCurrentlyOnline(phoneKey) {
-  const clean = normalizePhone10(phoneKey) || phoneKey;
-  const prof = workerProfiles[clean] || {};
-  const loc = workerLocations[clean];
+function getWorkerKey(wOrKey) {
+  if (!wOrKey) return "";
+  if (typeof wOrKey === "string") return wOrKey;
+  return wOrKey.docKey || makeProfileDocKey(wOrKey.email, wOrKey.phone);
+}
+
+function isWorkerCurrentlyOnline(wOrKey) {
+  const key = getWorkerKey(wOrKey);
+  const prof = workerProfiles[key] || Object.values(workerProfiles).find(w => getWorkerKey(w) === key || normalizePhone10(w.phone) === normalizePhone10(key)) || {};
+  const loc = workerLocations[key] || workerLocations[prof.phone];
   const recentLoc = loc && typeof loc.updatedAt === "number" && (Date.now() - loc.updatedAt) <= ONLINE_STALE_MS;
   return Boolean(prof.isOnline === true && recentLoc);
 }
 
 function syncWorkerOnlineDutyBadge() {
   if (!activeWorker) return;
-  const online = isWorkerCurrentlyOnline(activeWorker.phone);
+  const online = isWorkerCurrentlyOnline(activeWorker);
   const badge = document.getElementById("wOnlineStatusBadge");
   const btn = document.getElementById("toggleOnlineDutyBtn");
   if (!badge || !btn) return;
@@ -2263,9 +2053,10 @@ function syncWorkerOnlineDutyBadge() {
 
 window.toggleWorkerOnlineDuty = async function() {
   if (!activeWorker || !isWorkerRegistered(activeWorker)) return;
-  const nextOnline = !isWorkerCurrentlyOnline(activeWorker.phone);
+  const key = getWorkerKey(activeWorker);
+  const nextOnline = !isWorkerCurrentlyOnline(activeWorker);
   try {
-    await setDoc(doc(db, "workerProfiles", activeWorker.phone), { isOnline: nextOnline, onlineUpdatedAt: Date.now() }, { merge: true });
+    await setDoc(doc(db, "workerProfiles", key), { isOnline: nextOnline, onlineUpdatedAt: Date.now() }, { merge: true });
     activeWorker.isOnline = nextOnline;
     if (nextOnline) {
       shareWorkerLocation(false);
@@ -2293,12 +2084,12 @@ function syncWorkerUI() {
     ? `Namaste, ${activeWorker.name}!`
     : `Namaste! (Registration Pending)`;
   document.getElementById("wMetaText").innerText = registered
-    ? `${activeWorker.subRole} • ${activeWorker.branch} • 📞 ${activeWorker.phone}`
-    : `${activeWorker.branch} • 📞 ${activeWorker.phone} • Pehle Register Karein`;
+    ? `${activeWorker.subRole} • ${activeWorker.branch}${activeWorker.phone ? ` • 📞 ${activeWorker.phone}` : ""}`
+    : `${activeWorker.branch} • ${activeWorker.email || ""} • Pehle Register Karein`;
   document.getElementById("wDocSummaryText").innerText = registered ? formatPayoutAndDocsText(activeWorker) : "";
   document.getElementById("wAccessBadge").innerText = registered
     ? (activeWorker.accessGroup === "mistri_lever" ? "Mistri & Lever Registered" : "Technician Registered")
-    : "Step 1 Login Done • Step 2 Register Karein";
+    : "Gmail + PIN Done • Register Karein";
 
   document.getElementById("wEditProfileBtn").style.display = registered && !showRegForm ? "inline-block" : "none";
   document.getElementById("wRegCancelBtn").style.display = registered && showRegForm ? "block" : "none";
@@ -2322,14 +2113,15 @@ function syncWorkerUI() {
 
 window.shareWorkerLocation = function(silent = false) {
   if (!activeWorker || !isWorkerRegistered(activeWorker) || !navigator.geolocation) return;
+  const key = getWorkerKey(activeWorker);
   const label = document.getElementById("gpsStatusLabel");
   if (!silent && label) label.innerText = "⏳ GPS fetch ho raha hai...";
   navigator.geolocation.getCurrentPosition(async (pos) => {
     const lat = pos.coords.latitude;
     const lng = pos.coords.longitude;
     const nowTs = Date.now();
-    await setDoc(doc(db, "workerLocations", activeWorker.phone), { lat, lng, updatedAt: nowTs }, { merge: true });
-    await setDoc(doc(db, "workerProfiles", activeWorker.phone), { isOnline: true, onlineUpdatedAt: nowTs }, { merge: true });
+    await setDoc(doc(db, "workerLocations", key), { lat, lng, updatedAt: nowTs }, { merge: true });
+    await setDoc(doc(db, "workerProfiles", key), { isOnline: true, onlineUpdatedAt: nowTs }, { merge: true });
     activeWorker.isOnline = true;
     syncWorkerOnlineDutyBadge();
     if (label) label.innerText = `✅ Live (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
@@ -2338,48 +2130,49 @@ window.shareWorkerLocation = function(silent = false) {
   });
 };
 
-// ---------------- BM LOGIN + POST-LOGIN REGISTRATION ----------------
+// ---------------- BM POST-GMAIL PIN + REGISTRATION ----------------
 window.unlockBmWithPin = async function(e) {
   e.preventDefault();
-  const phone10 = normalizePhone10(document.getElementById("bmPinPhone").value);
-  if (phone10.length !== 10) return alert("⚠️ Sahi 10-digit mobile number daalein.");
-  if (bmOtpVerifiedPhone !== phone10) {
-    return alert("⚠️ Pehle mobile number ke side me '📲 SMS OTP' dabakar OTP verify karein.");
+  if (!gmailPendingAuth || gmailPendingAuth.role !== "bm") {
+    return alert("⚠️ Pehle Gmail se login karein, uske baad BM PIN daalein.");
   }
-
   const pin = document.getElementById("bmAccessPinInput").value.trim();
   if (pin !== PINS.bm) return alert("❌ Galat BM PIN! Sahi PIN daalein.");
 
   const branch = document.getElementById("bmPinBranch").value;
   await ensureAnonAuth();
-  let existing = bmProfiles[phone10] || null;
+  const docKey = makeProfileDocKey(gmailPendingAuth.email, "");
+  let existing = bmProfiles[docKey] || Object.values(bmProfiles).find(b => b.email && b.email.toLowerCase() === gmailPendingAuth.email.toLowerCase()) || null;
   if (!existing) {
     try {
-      const snap = await getDoc(doc(db, "bmProfiles", phone10));
+      const snap = await getDoc(doc(db, "bmProfiles", docKey));
       if (snap.exists()) existing = snap.data();
     } catch (_) {}
   }
 
   const baseBmSession = {
     ...(existing || {}),
-    phone: phone10,
+    docKey,
+    email: gmailPendingAuth.email,
+    name: (existing && existing.name) || gmailPendingAuth.displayName || "",
     branch,
     role: "BM",
-    otpVerified: true,
+    gmailVerified: true,
     pinVerified: true,
     lastLoginAt: Date.now()
   };
 
-  await setDoc(doc(db, "bmProfiles", phone10), baseBmSession, { merge: true });
+  await setDoc(doc(db, "bmProfiles", docKey), baseBmSession, { merge: true });
   activeBm = baseBmSession;
   isEditingBmRegistration = !isBmRegistered(activeBm);
-  document.getElementById("bmAccessPinInput").value = "";
+  resetPostGmailPinSteps();
   switchPortal("bm");
 };
 
 function prefillBmRegistrationForm(bm) {
   if (!bm) return;
   document.getElementById("bmRegName").value = bm.name || "";
+  document.getElementById("bmRegPhone").value = bm.phone || "";
   document.getElementById("bmRegAadhaar").value = bm.aadhaarNumber || "";
   document.getElementById("bmRegPan").value = bm.panNumber || "";
   document.getElementById("bmRegPayoutMode").value = bm.payoutMode || "Passbook";
@@ -2413,6 +2206,7 @@ window.submitBmRegistration = async function(e) {
   if (!activeBm) return;
 
   const name = document.getElementById("bmRegName").value.trim();
+  const phone10 = normalizePhone10(document.getElementById("bmRegPhone").value);
   const aadhaarNumber = normalizeAadhaar12(document.getElementById("bmRegAadhaar").value);
   const panNumber = normalizePan10(document.getElementById("bmRegPan").value);
   const payoutMode = document.getElementById("bmRegPayoutMode").value;
@@ -2422,6 +2216,7 @@ window.submitBmRegistration = async function(e) {
   const upiId = document.getElementById("bmRegUpiId").value.trim().toLowerCase();
 
   if (!name) return alert("⚠️ BM ka pura naam likhein.");
+  if (phone10.length !== 10) return alert("⚠️ Sahi 10-digit contact mobile number daalein.");
   if (aadhaarNumber.length !== 12) return alert("⚠️ Sahi 12-digit Aadhaar Card Number daalein.");
   if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panNumber)) return alert("⚠️ Sahi 10-character PAN Card Number daalein.");
   if (payoutMode === "Passbook") {
@@ -2440,9 +2235,12 @@ window.submitBmRegistration = async function(e) {
 
   try {
     await ensureAnonAuth();
+    const docKey = activeBm.docKey || makeProfileDocKey(activeBm.email, phone10);
     const updatedBm = {
       ...activeBm,
+      docKey,
       name,
+      phone: phone10,
       aadhaarNumber,
       panNumber,
       payoutMode,
@@ -2459,7 +2257,7 @@ window.submitBmRegistration = async function(e) {
       updatedAt: Date.now()
     };
 
-    await setDoc(doc(db, "bmProfiles", activeBm.phone), updatedBm, { merge: true });
+    await setDoc(doc(db, "bmProfiles", docKey), updatedBm, { merge: true });
     activeBm = updatedBm;
     isEditingBmRegistration = false;
     syncBookingsListenerScope();
@@ -2497,8 +2295,8 @@ function syncBmUI() {
     ? `Namaste, ${activeBm.name}!`
     : `Namaste BM! (Registration Pending)`;
   document.getElementById("bmMetaText").innerText = registered
-    ? `Branch Manager • ${activeBm.branch} • 📞 ${activeBm.phone}`
-    : `${activeBm.branch} • 📞 ${activeBm.phone} • Pehle Register Karein`;
+    ? `Branch Manager • ${activeBm.branch}${activeBm.phone ? ` • 📞 ${activeBm.phone}` : ""}`
+    : `${activeBm.branch} • ${activeBm.email || ""} • Pehle Register Karein`;
   document.getElementById("bmDocSummaryText").innerText = registered ? formatPayoutAndDocsText(activeBm) : "";
 
   document.getElementById("bmEditProfileBtn").style.display = registered && !showRegForm ? "inline-block" : "none";
@@ -2524,7 +2322,7 @@ window.confirmOrderByBm = async function(docId) {
   if (!activeBm || currentPortal !== "bm" || !isBmRegistered(activeBm)) return;
   const updateData = {
     status: "Confirmed",
-    confirmedByBm: `${activeBm.name} (${activeBm.phone})`,
+    confirmedByBm: `${activeBm.name} (${activeBm.email || activeBm.phone || "BM"})`,
     confirmedAt: Date.now()
   };
   await updateDoc(doc(db, "bookings", docId), updateData);
@@ -2599,9 +2397,10 @@ function renderBmWorkersList() {
     return;
   }
   el.innerHTML = workers.map(w => {
-    const phoneKey = normalizePhone10(w.phone) || w.phone;
-    const online = isWorkerCurrentlyOnline(phoneKey);
-    const loc = workerLocations[phoneKey] || workerLocations[w.phone];
+    const key = getWorkerKey(w);
+    const phone10 = normalizePhone10(w.phone);
+    const online = isWorkerCurrentlyOnline(w);
+    const loc = workerLocations[key] || workerLocations[phone10];
     const gpsLink = (online && loc && typeof loc.lat === "number" && typeof loc.lng === "number")
       ? ` • <a href="https://maps.google.com/?q=${encodeURIComponent(loc.lat)},${encodeURIComponent(loc.lng)}" target="_blank" rel="noopener">📍 Live GPS</a>`
       : "";
@@ -2611,22 +2410,26 @@ function renderBmWorkersList() {
           <strong>${escapeHtml(w.name)} (${escapeHtml(w.subRole || "Staff")})</strong>
           <span class="badge ${online ? "badge-paid" : ""}">${online ? "🟢 Online" : "⚫ Offline"}</span>
         </div>
-        <div>${escapeHtml(w.branch || "N/A")} • 📞 <a href="tel:${phoneKey}">${phoneKey}</a>${gpsLink}</div>
+        <div>${escapeHtml(w.branch || "N/A")}${phone10 ? ` • 📞 <a href="tel:${escapeHtml(phone10)}">${escapeHtml(phone10)}</a>` : ""}${gpsLink}</div>
       </div>
     `;
   }).join("");
 }
 
-// ---------------- OWNER LOGIN ----------------
+// ---------------- OWNER POST-GMAIL PIN ----------------
 window.unlockOwnerWithPin = async function(e) {
   e.preventDefault();
+  if (!gmailPendingAuth || gmailPendingAuth.role !== "owner") {
+    return alert("⚠️ Pehle Owner Gmail se login karein, uske baad PIN daalein.");
+  }
   const pin = document.getElementById("ownerAccessPinInput").value.trim();
   if (pin !== PINS.owner) return alert("❌ Galat Owner PIN! Sahi PIN daalein.");
 
-  const name = document.getElementById("ownerPinName").value.trim() || "Manish Kumar";
+  const name = document.getElementById("ownerPinName").value.trim() || gmailPendingAuth.displayName || "Manish Kumar";
+  const email = gmailPendingAuth.email || "";
   await ensureAnonAuth();
-  currentOwner = { name, email: "", unlockedAt: Date.now() };
-  document.getElementById("ownerAccessPinInput").value = "";
+  currentOwner = { name, email, unlockedAt: Date.now() };
+  resetPostGmailPinSteps();
   switchPortal("owner");
 };
 
@@ -2677,12 +2480,11 @@ function renderOwnerBmSection() {
     return;
   }
   el.innerHTML = list.map(bm => {
-    const phoneKey = normalizePhone10(bm.phone) || bm.phone;
-    const safePhone = escapeHtml(phoneKey);
+    const phone10 = normalizePhone10(bm.phone);
     return `
       <div class="order-item">
         <strong>👔 ${escapeHtml(bm.name)}</strong> • ${escapeHtml(bm.branch || "N/A")}<br/>
-        📞 <a href="tel:${safePhone}">${safePhone}</a><br/>
+        ${phone10 ? `📞 <a href="tel:${escapeHtml(phone10)}">${escapeHtml(phone10)}</a><br/>` : ""}
         <span style="font-size:11.5px; color:#475569;">${escapeHtml(formatPayoutAndDocsText(bm))}</span>
         ${renderDocGalleryHtml(bm)}
       </div>
@@ -2694,16 +2496,17 @@ function renderOnlineWorkersForOwner() {
   const el = document.getElementById("onlineWorkersList");
   const countEl = document.getElementById("statOnlineWorkers");
   if (!el) return;
-  const onlineList = getStaffList().filter(w => isWorkerCurrentlyOnline(w.phone));
+  const onlineList = getStaffList().filter(w => isWorkerCurrentlyOnline(w));
   if (countEl) countEl.innerText = onlineList.length;
   if (!onlineList.length) {
     el.innerHTML = `<p style="font-size:12px; color:#64748b;">Abhi koi Staff Online nahi hai.</p>`;
     return;
   }
   el.innerHTML = onlineList.map(w => {
-    const phoneKey = normalizePhone10(w.phone) || w.phone;
-    const safePhone = escapeHtml(phoneKey);
-    const loc = workerLocations[phoneKey] || workerLocations[w.phone];
+    const key = getWorkerKey(w);
+    const phone10 = normalizePhone10(w.phone);
+    const safeKey = escapeHtml(key);
+    const loc = workerLocations[key] || workerLocations[phone10];
     const gpsLink = (loc && typeof loc.lat === "number" && typeof loc.lng === "number")
       ? `<a href="https://maps.google.com/?q=${encodeURIComponent(loc.lat)},${encodeURIComponent(loc.lng)}" target="_blank" rel="noopener">📍 Live GPS</a>`
       : "Online";
@@ -2714,20 +2517,19 @@ function renderOnlineWorkersForOwner() {
           <span class="badge badge-paid">ONLINE</span>
         </div>
         <div>(${escapeHtml(w.subRole || "Staff")}) • ${escapeHtml(w.branch || "N/A")}</div>
-        <div>📞 <a href="tel:${safePhone}">${safePhone}</a> • ${gpsLink}</div>
-        <button type="button" class="btn btn-success btn-sm" onclick="openDirectOrderModal('${safePhone}')">📦 Direct Book / Order Dein</button>
+        <div>${phone10 ? `📞 <a href="tel:${escapeHtml(phone10)}">${escapeHtml(phone10)}</a> • ` : ""}${gpsLink}</div>
+        <button type="button" class="btn btn-success btn-sm" onclick="openDirectOrderModal('${safeKey}')">📦 Direct Book / Order Dein</button>
       </div>
     `;
   }).join("");
 }
 
-window.openDirectOrderModal = function(workerPhone) {
+window.openDirectOrderModal = function(workerKey) {
   if (!currentOwner || currentPortal !== "owner") return;
-  const clean = normalizePhone10(workerPhone) || workerPhone;
-  const worker = getStaffList().find(w => (normalizePhone10(w.phone) || w.phone) === clean);
+  const worker = getStaffList().find(w => getWorkerKey(w) === workerKey || normalizePhone10(w.phone) === workerKey);
   if (!worker) return alert("⚠️ Staff profile nahi mila.");
-  activeDirectOrderWorkerPhone = clean;
-  document.getElementById("directOrderWorkerMeta").innerText = `Online Staff: ${worker.name} (${worker.subRole || "Staff"}) • 📞 ${clean}`;
+  activeDirectOrderWorkerPhone = normalizePhone10(worker.phone) || getWorkerKey(worker);
+  document.getElementById("directOrderWorkerMeta").innerText = `Online Staff: ${worker.name} (${worker.subRole || "Staff"}) • ${worker.phone || worker.email || ""}`;
   document.getElementById("doDate").value = getLocalTodayString();
   document.getElementById("doAmount").value = DEFAULT_VISITING_FEE;
   document.getElementById("directOrderModal").classList.add("open");
@@ -2741,7 +2543,7 @@ window.closeDirectOrderModal = function() {
 window.submitOwnerDirectOrder = async function(e) {
   e.preventDefault();
   if (!currentOwner || currentPortal !== "owner" || !activeDirectOrderWorkerPhone) return;
-  const worker = getStaffList().find(w => (normalizePhone10(w.phone) || w.phone) === activeDirectOrderWorkerPhone);
+  const worker = getStaffList().find(w => (normalizePhone10(w.phone) || getWorkerKey(w)) === activeDirectOrderWorkerPhone);
   if (!worker) return alert("⚠️ Staff nahi mila.");
   const custPhone = normalizePhone10(document.getElementById("doCustPhone").value);
   if (custPhone.length !== 10) return alert("⚠️ Sahi 10-digit customer mobile number daalein.");
@@ -2758,11 +2560,11 @@ window.submitOwnerDirectOrder = async function(e) {
     date: document.getElementById("doDate").value,
     distKm: 5, lat: null, lng: null, paymentMode: "Owner Direct Order", txnId: "DIRECT-ASSIGN",
     upiVerified: false, status: "Assigned", visitingFee: amount, partAmount: 0, partDetails: "",
-    finalAmount: amount, assignedWorkerName: worker.name, assignedWorkerPhone: activeDirectOrderWorkerPhone,
+    finalAmount: amount, assignedWorkerName: worker.name, assignedWorkerPhone: normalizePhone10(worker.phone) || "",
     createdByOwner: true, createdAt: Date.now()
   };
   await setDoc(doc(db, "bookings", bookingId), newOrder);
-  const waUrl = buildStaffAssignWhatsappUrl(newOrder, activeDirectOrderWorkerPhone);
+  const waUrl = buildStaffAssignWhatsappUrl(newOrder, worker.phone);
   e.target.reset();
   closeDirectOrderModal();
   if (confirm(`✅ Booking #${bookingId} ${worker.name} ko assign ho gayi! Kya aap staff ko WhatsApp alert bhejna chahte hain?`)) {
@@ -2787,10 +2589,10 @@ function renderWorkersDirectory() {
   const list = getStaffList();
   const completedMap = getCompletedJobsByWorker();
   el.innerHTML = list.length ? list.map(w => {
-    const phoneKey = normalizePhone10(w.phone) || w.phone;
-    const online = isWorkerCurrentlyOnline(phoneKey);
-    const phoneDisplay = escapeHtml(phoneKey);
-    const loc = workerLocations[phoneKey] || workerLocations[w.phone];
+    const key = getWorkerKey(w);
+    const phone10 = normalizePhone10(w.phone);
+    const online = isWorkerCurrentlyOnline(w);
+    const loc = workerLocations[key] || workerLocations[phone10];
     const gpsLink = (online && loc && typeof loc.lat === "number" && typeof loc.lng === "number")
       ? ` • <a href="https://maps.google.com/?q=${encodeURIComponent(loc.lat)},${encodeURIComponent(loc.lng)}" target="_blank" rel="noopener">📍 Live GPS</a>`
       : "";
@@ -2800,11 +2602,11 @@ function renderWorkersDirectory() {
           <strong>👷 ${escapeHtml(w.name)}</strong>
           <div>
             <span class="badge ${online ? "badge-paid" : ""}">${online ? "🟢 Online" : "⚫ Offline"}</span>
-            <span class="badge badge-jobs">Jobs: ${completedMap[phoneKey] || 0}</span>
+            <span class="badge badge-jobs">Jobs: ${completedMap[phone10] || 0}</span>
           </div>
         </div>
         <div>(${escapeHtml(w.subRole || "Staff")}) — ${escapeHtml(w.branch || "N/A")}</div>
-        📞 <a href="tel:${phoneDisplay}">${phoneDisplay}</a>${gpsLink}<br/>
+        ${phone10 ? `📞 <a href="tel:${escapeHtml(phone10)}">${escapeHtml(phone10)}</a>` : ""}${gpsLink}<br/>
         <span style="font-size:11.5px; color:#475569;">${escapeHtml(formatPayoutAndDocsText(w))}</span>
         ${renderDocGalleryHtml(w)}
       </div>
@@ -2892,8 +2694,8 @@ window.openAssignModal = function(docId) {
   const workers = getStaffList();
   selectEl.innerHTML = workers.length
     ? workers.map(w => {
-      const phone = normalizePhone10(w.phone) || w.phone;
-      const onlineTag = isWorkerCurrentlyOnline(phone) ? " [ONLINE]" : "";
+      const phone = normalizePhone10(w.phone) || getWorkerKey(w);
+      const onlineTag = isWorkerCurrentlyOnline(w) ? " [ONLINE]" : "";
       return `<option value="${escapeHtml(phone)}" ${b.assignedWorkerPhone === phone ? "selected" : ""}>${escapeHtml(w.name)}${onlineTag} (${escapeHtml(w.subRole || "Staff")})</option>`;
     }).join("")
     : `<option value="">Koi staff available nahi hai</option>`;
@@ -2905,12 +2707,12 @@ window.confirmAssignWorker = async function() {
   const existing = bookings.find(item => (item.docId || item.id) === activeAssignBookingId) || {};
   const selectedPhone = document.getElementById("assignWorkerSelect").value;
   if (!selectedPhone) return alert("⚠️ Kripya staff select karein.");
-  const worker = getStaffList().find(w => (normalizePhone10(w.phone) || w.phone) === selectedPhone);
+  const worker = getStaffList().find(w => (normalizePhone10(w.phone) || getWorkerKey(w)) === selectedPhone);
   if (!worker) return alert("⚠️ Staff profile nahi mila.");
-  const updateData = { status: "Assigned", assignedWorkerName: worker.name, assignedWorkerPhone: selectedPhone };
-  if (currentPortal === "bm" && activeBm) updateData.updatedByBm = `${activeBm.name} (${activeBm.phone})`;
+  const updateData = { status: "Assigned", assignedWorkerName: worker.name, assignedWorkerPhone: normalizePhone10(worker.phone) || "" };
+  if (currentPortal === "bm" && activeBm) updateData.updatedByBm = `${activeBm.name} (${activeBm.email || activeBm.phone || "BM"})`;
   await updateDoc(doc(db, "bookings", activeAssignBookingId), updateData);
-  const waUrl = buildStaffAssignWhatsappUrl({ ...existing, ...updateData }, selectedPhone);
+  const waUrl = buildStaffAssignWhatsappUrl({ ...existing, ...updateData }, worker.phone);
   closeAssignModal();
   if (confirm(`✅ ${worker.name} ko booking assign kar di gayi hai! Kya aap staff ko WhatsApp alert bhejna chahte hain?`)) {
     window.open(waUrl, "_blank", "noopener");
@@ -3142,7 +2944,7 @@ window.acceptOpenJobByWorker = async function(docId) {
     await updateDoc(doc(db, "bookings", docId), {
       status: "Assigned",
       assignedWorkerName: activeWorker.name,
-      assignedWorkerPhone: activeWorker.phone,
+      assignedWorkerPhone: normalizePhone10(activeWorker.phone) || "",
       acceptedAt: Date.now()
     });
     alert("✅ Booking aapne accept kar li hai!");
@@ -3178,7 +2980,8 @@ function renderAssignedJobs() {
   }
 
   const el = document.getElementById("assignedJobsList");
-  const mine = relevantBookings.filter(b => normalizePhone10(b.assignedWorkerPhone) === activeWorker.phone);
+  const myPhone10 = normalizePhone10(activeWorker.phone);
+  const mine = relevantBookings.filter(b => myPhone10 && normalizePhone10(b.assignedWorkerPhone) === myPhone10);
   if (!mine.length) {
     el.innerHTML = `<p style="font-size:12px; color:#64748b;">Abhi koi booking assign nahi hui hai.</p>`;
     return;
@@ -3254,6 +3057,7 @@ function syncBookingsListenerScope() {
   }
 
   if (currentPortal === "technician" && activeWorker && isWorkerRegistered(activeWorker)) {
+    const myPhone10 = normalizePhone10(activeWorker.phone);
     bookingsUnsub = onSnapshot(
       query(collection(db, "bookings"), where("branch", "==", activeWorker.branch)),
       (snap) => {
@@ -3269,7 +3073,7 @@ function syncBookingsListenerScope() {
         } else {
           list.forEach(item => {
             const key = `${item.docId || item.id}_${item.status || ""}`;
-            const isMine = normalizePhone10(item.assignedWorkerPhone) === activeWorker.phone;
+            const isMine = myPhone10 && normalizePhone10(item.assignedWorkerPhone) === myPhone10;
             const isOpen = !item.assignedWorkerPhone && item.status !== "Completed";
             if (!seenAssignedKeys.has(key) && (isMine || isOpen) && item.status !== "Completed") {
               seenAssignedKeys.add(key);
@@ -3307,18 +3111,24 @@ function initListeners() {
     const map = {}; snap.forEach(d => { map[d.id] = d.data(); }); workerProfiles = map;
     if (currentPortal === "owner" && currentOwner) { renderOnlineWorkersForOwner(); renderWorkersDirectory(); }
     if (currentPortal === "bm" && activeBm && isBmRegistered(activeBm)) renderBmWorkersList();
-    if (currentPortal === "technician" && activeWorker && map[activeWorker.phone]) {
-      activeWorker = { ...activeWorker, ...map[activeWorker.phone] };
-      syncWorkerUI();
+    if (currentPortal === "technician" && activeWorker) {
+      const k = getWorkerKey(activeWorker);
+      if (map[k]) {
+        activeWorker = { ...activeWorker, ...map[k] };
+        syncWorkerUI();
+      }
     }
   }, (err) => console.error("workerProfiles error:", err)));
 
   unsubListeners.push(onSnapshot(collection(db, "bmProfiles"), (snap) => {
     const map = {}; snap.forEach(d => { map[d.id] = d.data(); }); bmProfiles = map;
     if (currentPortal === "owner" && currentOwner) renderOwnerBmSection();
-    if (currentPortal === "bm" && activeBm && map[activeBm.phone]) {
-      activeBm = { ...activeBm, ...map[activeBm.phone] };
-      syncBmUI();
+    if (currentPortal === "bm" && activeBm) {
+      const k = activeBm.docKey || makeProfileDocKey(activeBm.email, activeBm.phone);
+      if (map[k]) {
+        activeBm = { ...activeBm, ...map[k] };
+        syncBmUI();
+      }
     }
   }, (err) => console.error("bmProfiles error:", err)));
 }
