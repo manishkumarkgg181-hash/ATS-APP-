@@ -1056,7 +1056,7 @@ const auth = getAuth(app);
 const storage = getStorage(app);
 
 // ---------------- GMAIL / GOOGLE SIGN-IN + POST-LOGIN PIN ----------------
-let gmailPendingAuth = null; // { role, email, displayName, uid }
+let gmailPendingAuth = null;
 
 function explainGoogleAuthError(err) {
   const code = err?.code || "";
@@ -1079,7 +1079,7 @@ function resetPostGmailPinSteps() {
   if (document.getElementById("ownerAccessPinInput")) document.getElementById("ownerAccessPinInput").value = "";
 }
 
-function handleGmailLoginSuccess(user, role) {
+async function handleGmailLoginSuccess(user, role) {
   if (!user) return;
   sessionStorage.removeItem("ats_gmail_role");
   const email = user.email || "";
@@ -1096,7 +1096,7 @@ function handleGmailLoginSuccess(user, role) {
     };
     document.getElementById("custName").value = custName;
     document.getElementById("fbName").value = custName;
-    switchPortal("customer");
+    await switchPortal("customer");
     openCustomerSubTab("book");
     return;
   }
@@ -1136,7 +1136,7 @@ window.loginWithGoogleForRole = async function(role) {
   try {
     sessionStorage.setItem("ats_gmail_role", role);
     const result = await signInWithPopup(auth, provider);
-    handleGmailLoginSuccess(result.user, role);
+    await handleGmailLoginSuccess(result.user, role);
   } catch (err) {
     if (err?.code === "auth/popup-blocked" || err?.code === "auth/cancelled-popup-request") {
       try {
@@ -1154,10 +1154,10 @@ window.loginWithGoogleForRole = async function(role) {
 };
 
 getRedirectResult(auth)
-  .then((result) => {
+  .then(async (result) => {
     if (result && result.user) {
       const role = sessionStorage.getItem("ats_gmail_role") || "customer";
-      handleGmailLoginSuccess(result.user, role);
+      await handleGmailLoginSuccess(result.user, role);
     }
   })
   .catch(() => {});
@@ -1454,14 +1454,14 @@ window.logoutToLoginPage = async function() {
   assignedListenerReady = false;
   detachBookingsListener();
   try { await signOut(auth); } catch (_) {}
-  switchPortal("login");
+  await switchPortal("login");
 };
 
-window.handleAppbarHome = function() {
+window.handleAppbarHome = async function() {
   if (currentPortal === "customer" && currentCustomer) {
     openCustomerSubTab("book");
   } else {
-    switchPortal(currentPortal);
+    await switchPortal(currentPortal);
   }
 };
 
@@ -1478,7 +1478,7 @@ function hideAllPortalsCompletely() {
   if (dashArea) dashArea.style.display = "none";
 }
 
-window.switchPortal = function(portalName) {
+window.switchPortal = async function(portalName) {
   const allowed =
     portalName === "login" ||
     (portalName === "customer" && Boolean(currentCustomer)) ||
@@ -1504,6 +1504,10 @@ window.switchPortal = function(portalName) {
     owner: "Owner"
   };
   document.getElementById("headerModeBadge").innerText = labelMap[target] || "ATS";
+
+  if (target !== "login") {
+    await ensureAnonAuth();
+  }
 
   syncBookingsListenerScope();
   if (target === "customer") {
@@ -1882,7 +1886,7 @@ window.unlockWorkerWithPin = async function(e) {
   resetPostGmailPinSteps();
   seenAssignedKeys = new Set();
   assignedListenerReady = false;
-  switchPortal("technician");
+  await switchPortal("technician");
   updateNotifStatusLabel();
 };
 
@@ -2166,7 +2170,7 @@ window.unlockBmWithPin = async function(e) {
   activeBm = baseBmSession;
   isEditingBmRegistration = !isBmRegistered(activeBm);
   resetPostGmailPinSteps();
-  switchPortal("bm");
+  await switchPortal("bm");
 };
 
 function prefillBmRegistrationForm(bm) {
@@ -2430,7 +2434,7 @@ window.unlockOwnerWithPin = async function(e) {
   await ensureAnonAuth();
   currentOwner = { name, email, unlockedAt: Date.now() };
   resetPostGmailPinSteps();
-  switchPortal("owner");
+  await switchPortal("owner");
 };
 
 function syncOwnerUI() {
@@ -2507,7 +2511,7 @@ function renderOnlineWorkersForOwner() {
     const phone10 = normalizePhone10(w.phone);
     const safeKey = escapeHtml(key);
     const loc = workerLocations[key] || workerLocations[phone10];
-    const gpsLink = (loc && typeof loc.lat === "number" && typeof loc.lng === "number")
+    const gpsLink = (online && loc && typeof loc.lat === "number" && typeof loc.lng === "number")
       ? `<a href="https://maps.google.com/?q=${encodeURIComponent(loc.lat)},${encodeURIComponent(loc.lng)}" target="_blank" rel="noopener">📍 Live GPS</a>`
       : "Online";
     return `
