@@ -47,6 +47,33 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
   line-height: 1;
 }
 .top-appbar-title { font-size: 18px; font-weight: 800; color: #facc15; letter-spacing: 0.4px; }
+
+.role-mini-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mini-role-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.35);
+  background: rgba(255,255,255,0.15);
+  color: #fff;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
+}
+.mini-role-btn:hover, .mini-role-btn.active {
+  background: #facc15;
+  color: #0f172a;
+  border-color: #facc15;
+  transform: scale(1.08);
+}
+
 .logout-top-btn {
   background: rgba(255,255,255,0.16);
   color: #fff;
@@ -75,44 +102,22 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
 }
 .banner-sub { font-size: 11px; opacity: 0.92; margin-top: 4px; line-height: 1.35; }
 
-.login-role-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.role-pick-btn {
-  padding: 10px 8px;
-  border: 1.5px solid #cbd5e1;
-  background: #f8fafc;
-  color: #0f172a;
-  border-radius: 10px;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.role-pick-btn.active {
-  background: #1e3a8a;
-  color: #fff;
-  border-color: #1e3a8a;
-}
-
 .google-btn {
   width: 100%;
-  padding: 12px;
+  padding: 13px;
   border: 1.5px solid #cbd5e1;
-  border-radius: 8px;
+  border-radius: 10px;
   background: #ffffff;
   color: #0f172a;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 700;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-  margin-bottom: 10px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+  margin-bottom: 8px;
 }
 .google-btn:hover { background: #f8fafc; border-color: #2563eb; }
 
@@ -122,6 +127,18 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
   border-radius: 10px;
   padding: 12px;
   margin-top: 10px;
+}
+
+.back-cust-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12px;
+  color: #2563eb;
+  font-weight: 600;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
 }
 
 .chip-bar {
@@ -169,7 +186,7 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  min-height: 122px;
+  min-height: 112px;
 }
 .service-tile:hover, .service-tile:active {
   transform: translateY(-1px);
@@ -185,12 +202,6 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
   font-weight: 700;
   color: #0f172a;
   line-height: 1.25;
-}
-.service-price {
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #16a34a;
-  margin-top: 4px;
 }
 
 .bottom-nav {
@@ -277,7 +288,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   .app-container { box-shadow: none; max-width: 100%; }
   .modal-backdrop { position: static; background: none; display: block !important; padding: 0; }
   .bill-sheet { max-width: 100%; box-shadow: none; }
-  .bill-sheet button, .bottom-nav, .logout-top-btn { display: none; }
+  .bill-sheet button, .bottom-nav, .logout-top-btn, .role-mini-icons { display: none; }
 }
 </style>
 </head>
@@ -288,43 +299,43 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
       <button type="button" class="menu-btn" onclick="handleAppbarHome()">☰</button>
       <div class="top-appbar-title">ATS</div>
     </div>
+
+    <div id="topRoleIcons" class="role-mini-icons" title="Staff / BM / Owner Login">
+      <button type="button" class="mini-role-btn" id="mini-technician" onclick="selectLoginRole('technician')" title="Technician / Mistri / Lever">👷</button>
+      <button type="button" class="mini-role-btn" id="mini-bm" onclick="selectLoginRole('bm')" title="Branch Manager (BM)">👔</button>
+      <button type="button" class="mini-role-btn" id="mini-owner" onclick="selectLoginRole('owner')" title="Owner">👑</button>
+    </div>
+
     <button type="button" class="logout-top-btn" id="topLogoutBtn" style="display:none;" onclick="logoutToLoginPage()">🚪 Login Page</button>
   </div>
 
   <div class="brand-banner">
     <div class="banner-top">
       <h1>🛠️ Apna Technical Services</h1>
-      <span class="badge-pill" id="headerModeBadge">Gmail Login</span>
+      <span class="badge-pill" id="headerModeBadge">Customer Login</span>
     </div>
-    <div class="banner-sub">WhatsApp Alert: 9693654168 | UPI: manishkumarkgg181@ybl | Visiting: ₹400 | 20–25 KM Range</div>
+    <div class="banner-sub">WhatsApp Alert: 9693654168 | UPI: manishkumarkgg181@ybl | Visit Charge: ₹200 (Kaam ke baad price fix) | 20–25 KM Range</div>
   </div>
 
-  <!-- ==================== 0. GMAIL LOGIN PAGE ==================== -->
+  <!-- ==================== 0. CLEAN LOGIN PAGE ==================== -->
   <div id="portal-login" class="container">
     <div class="card">
-      <h3>🔐 Gmail Se Login Karein</h3>
-      <div class="info-box">
-        Sirf <strong>Gmail / Google</strong> se login hoga. Owner, Technician, Mistri/Lever aur BM ke liye <strong>Gmail login ke baad PIN</strong> aayega.
-      </div>
-
-      <label>Kaun Login Kar Raha Hai?</label>
-      <div class="login-role-grid">
-        <button type="button" class="role-pick-btn active" id="pick-customer" onclick="selectLoginRole('customer')">🙋 Customer</button>
-        <button type="button" class="role-pick-btn" id="pick-technician" onclick="selectLoginRole('technician')">👷 Tech / Mistri / Lever</button>
-        <button type="button" class="role-pick-btn" id="pick-bm" onclick="selectLoginRole('bm')">👔 BM</button>
-        <button type="button" class="role-pick-btn" id="pick-owner" onclick="selectLoginRole('owner')">👑 Owner</button>
-      </div>
-
-      <!-- 1. Customer: Sirf Gmail Login -->
       <div id="loginForm-customer">
+        <h3>🙋 Customer Login</h3>
+        <div class="info-box">
+          Apne <strong>Gmail</strong> account se login karke ghar baithe Technician, Mistri, Lever ya Repair service book karein. Visit charge <strong>₹200</strong> hai, baaki kaam jaanne ke baad price fix hoga.
+        </div>
         <button type="button" class="google-btn" id="custGoogleLoginBtn" onclick="loginWithGoogleForRole('customer')">
           <span style="font-size:18px;">🔵</span>
           <span>Continue with Gmail</span>
         </button>
       </div>
 
-      <!-- 2. Staff (Technician / Mistri / Lever): Pehle Gmail Login -> Phir PIN -->
       <div id="loginForm-technician" style="display:none;">
+        <h3>👷 Technician / Mistri / Lever Login</h3>
+        <div class="info-box">
+          Pehle apne <strong>Gmail</strong> se login karein, uske baad apna Branch PIN daalein.
+        </div>
         <button type="button" class="google-btn" id="workerGoogleLoginBtn" onclick="loginWithGoogleForRole('technician')">
           <span style="font-size:18px;">🔵</span>
           <span>Step 1: Gmail Se Login Karein</span>
@@ -347,15 +358,19 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
             <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch - ALM</option>
           </select>
 
-          <label>Step 2: Access PIN Daalein (e.g. KGG-ATS@7788)</label>
+          <label>Step 2: Access PIN Daalein</label>
           <input type="password" id="wAccessPinInput" placeholder="Gmail login ke baad PIN daalein" required />
 
           <button type="submit" class="btn btn-success">🔓 PIN Verify &amp; Aage Badhein</button>
         </form>
+        <button type="button" class="back-cust-link" onclick="selectLoginRole('customer')">← Customer Login par wapas jayein</button>
       </div>
 
-      <!-- 3. BM: Pehle Gmail Login -> Phir PIN -->
       <div id="loginForm-bm" style="display:none;">
+        <h3>👔 Branch Manager (BM) Login</h3>
+        <div class="info-box">
+          Pehle BM <strong>Gmail</strong> se login karein, uske baad BM PIN daalein.
+        </div>
         <button type="button" class="google-btn" id="bmGoogleLoginBtn" onclick="loginWithGoogleForRole('bm')">
           <span style="font-size:18px;">🔵</span>
           <span>Step 1: BM Gmail Se Login Karein</span>
@@ -377,10 +392,11 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 
           <button type="submit" class="btn btn-success">🔓 BM PIN Verify Karein</button>
         </form>
+        <button type="button" class="back-cust-link" onclick="selectLoginRole('customer')">← Customer Login par wapas jayein</button>
       </div>
 
-      <!-- 4. Owner: Pehle Gmail Login -> Phir PIN -->
       <div id="loginForm-owner" style="display:none;">
+        <h3>👑 Owner Control Panel Login</h3>
         <div class="info-box">
           <strong>Owner WhatsApp Alert:</strong> <code>9693654168</code>
         </div>
@@ -400,6 +416,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 
           <button type="submit" class="btn">🔓 Owner PIN Verify &amp; Panel Kholein</button>
         </form>
+        <button type="button" class="back-cust-link" onclick="selectLoginRole('customer')">← Customer Login par wapas jayein</button>
       </div>
     </div>
   </div>
@@ -421,7 +438,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         <button type="button" class="chip-btn active" data-cat="All" onclick="filterServiceCategory('All', this)">All</button>
         <button type="button" class="chip-btn" data-cat="Appliances & TV" onclick="filterServiceCategory('Appliances & TV', this)">Appliances & TV</button>
         <button type="button" class="chip-btn" data-cat="Bijli & Motor" onclick="filterServiceCategory('Bijli & Motor', this)">Bijli & Motor</button>
-        <button type="button" class="chip-btn" data-cat="Mistri" onclick="filterServiceCategory('Mistri', this)">Mistri</button>
+        <button type="button" class="chip-btn" data-cat="Mistri" onclick="filterServiceCategory('Mistri', this)">Mistri & Lever</button>
       </div>
       <div class="services-grid" id="servicesGrid"></div>
     </div>
@@ -431,7 +448,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         <h3>📝 Service Book Karein</h3>
         <div class="info-box">
           <strong>Branches:</strong> Khagaria (Main), Maheshkhunt, Beldaur, Alamnagar - Khurhan<br/>
-          <strong>Visiting Charge:</strong> ₹400 | <strong>WhatsApp Alert:</strong> 9693654168
+          <strong>Visit Charge:</strong> ₹200 (Baaki kaam jaanne ke baad price fix hoga) | <strong>WhatsApp Alert:</strong> 9693654168
         </div>
         <div id="lastBookingWaBanner" style="display:none;" class="wa-alert-box"></div>
         <form id="bookingForm" onsubmit="submitBooking(event)">
@@ -466,6 +483,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
             <option value="Putty & Painting Work">Putty & Painting Work</option>
             <option value="Dish TV Repair & Installation">Dish TV Repair & Installation</option>
             <option value="Tiles Mistri">Tiles Mistri</option>
+            <option value="Lever">Lever</option>
           </select>
 
           <label>Pura Address</label>
@@ -484,7 +502,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           <label>Payment Mode</label>
           <select id="custPaymentMode" onchange="toggleTxnField()">
             <option value="UPI">UPI (manishkumarkgg181@ybl)</option>
-            <option value="Cash After Visit">Cash After Visit (₹400)</option>
+            <option value="Cash After Visit">Cash After Visit (₹200 Visit Charge)</option>
           </select>
 
           <div id="txnBox">
@@ -492,7 +510,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
             <input type="text" id="custTxnId" placeholder="12-digit UTR / Txn ID daalein" />
           </div>
 
-          <button type="submit" class="btn btn-success" id="bookBtn">✅ Booking Confirm Karein (₹400)</button>
+          <button type="submit" class="btn btn-success" id="bookBtn">✅ Booking Confirm Karein (₹200 Visit)</button>
         </form>
       </div>
     </div>
@@ -552,7 +570,6 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   <div id="portal-technician" style="display:none;">
     <div class="container">
       <div id="workerPanel" style="display:none;">
-        <!-- Header Card -->
         <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <strong id="wWelcomeText">Namaste!</strong>
@@ -566,7 +583,6 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutToLoginPage()">Logout</button>
         </div>
 
-        <!-- STEP 2 AFTER GMAIL + PIN: STAFF REGISTRATION FORM -->
         <div id="workerRegistrationSection" class="card" style="display:none;">
           <h3>📝 Staff Registration Complete Karein</h3>
           <div class="info-box">
@@ -639,7 +655,6 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           </form>
         </div>
 
-        <!-- STAFF WORK AREA -->
         <div id="workerActiveWorkArea" style="display:none;">
           <div class="card">
             <h3>🟢 Online Duty Status & Live GPS</h3>
@@ -673,7 +688,6 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   <div id="portal-bm" style="display:none;">
     <div class="container">
       <div id="bmPanel" style="display:none;">
-        <!-- BM Header Card -->
         <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <strong id="bmWelcomeText">Namaste BM!</strong>
@@ -687,7 +701,6 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutToLoginPage()">Logout</button>
         </div>
 
-        <!-- BM REGISTRATION FORM -->
         <div id="bmRegistrationSection" class="card" style="display:none;">
           <h3>📝 BM Registration Complete Karein</h3>
           <div class="info-box">
@@ -747,7 +760,6 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           </form>
         </div>
 
-        <!-- BM ACTIVE WORKSPACE -->
         <div id="bmActiveWorkspace" style="display:none;">
           <div class="card" id="bmBranchStaffPinCard">
             <h3>🔐 Meri Branch Staff PINs</h3>
@@ -856,7 +868,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           </div>
 
           <label>Search (ID, Customer, Phone, Service):</label>
-          <input type="text" id="bookingSearchInput" placeholder="Jaise: #101, 9693..., Plumber" oninput="renderBookings()" />
+          <input type="text" id="bookingSearchInput" placeholder="Jaise: #101, 9693..., Plumber, Lever" oninput="renderBookings()" />
 
           <div id="ordersList"></div>
         </div>
@@ -884,14 +896,14 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
       <label>Naye Samaan Ka Naam / Details (Optional)</label>
       <input type="text" id="jrPartDetails" placeholder="Jaise: Tap, Pipe, Valve, Capacitor" />
 
-      <label>Visiting / Service Charge (₹)</label>
-      <input type="number" id="jrVisitingFee" value="400" min="0" oninput="recalcJobReportTotal()" required />
+      <label>Visit Charge (₹)</label>
+      <input type="number" id="jrVisitingFee" value="200" min="0" oninput="recalcJobReportTotal()" required />
 
-      <label>Naye Samaan Ka Charge (₹) — Agar saman na laga ho to 0 rakhein</label>
+      <label>Kaam / Samaan Charge (₹) — Kaam jaanne ke baad fix price daalein</label>
       <input type="number" id="jrPartAmount" value="0" min="0" oninput="recalcJobReportTotal()" required />
 
       <div class="info-box" style="margin-bottom:10px;">
-        <strong>Total Bill Amount:</strong> <span id="jrTotalBillText" style="font-size:15px; font-weight:700; color:#15803d;">₹400</span>
+        <strong>Total Bill Amount:</strong> <span id="jrTotalBillText" style="font-size:15px; font-weight:700; color:#15803d;">₹200</span>
       </div>
 
       <label>3. Bill Pad Par Customer Ka Signature (Zaroori)</label>
@@ -949,6 +961,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         <option value="Putty & Painting Work">Putty & Painting Work</option>
         <option value="Dish TV Repair & Installation">Dish TV Repair & Installation</option>
         <option value="Tiles Mistri">Tiles Mistri</option>
+        <option value="Lever">Lever</option>
       </select>
 
       <label>Pura Address</label>
@@ -957,8 +970,8 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
       <label>Date</label>
       <input type="date" id="doDate" required />
 
-      <label>Charge / Fee (₹)</label>
-      <input type="number" id="doAmount" value="400" min="50" required />
+      <label>Visit Charge (₹)</label>
+      <input type="number" id="doAmount" value="200" min="0" required />
 
       <div style="margin-top:8px; display:flex; gap:8px;">
         <button type="submit" class="btn btn-success btn-sm" style="flex:1;">✅ Book &amp; Order Bhejein</button>
@@ -1054,7 +1067,6 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 const storage = getStorage(app);
 
-// ---------------- GMAIL / GOOGLE SIGN-IN + POST-LOGIN PIN ----------------
 let gmailPendingAuth = null;
 
 function explainGoogleAuthError(err) {
@@ -1161,27 +1173,28 @@ getRedirectResult(auth)
   })
   .catch(() => {});
 
-const DEFAULT_VISITING_FEE = 400;
+const DEFAULT_VISITING_FEE = 200;
 const MAX_RADIUS_KM = 25;
 const ONLINE_STALE_MS = 30 * 60 * 1000;
 const AUTO_GPS_INTERVAL_MS = 60 * 1000;
 
 const SERVICE_CATALOG = [
-  { name: "Fridge & Freezer Repair", priceText: "₹400+", icon: "❄️", category: "Appliances & TV" },
-  { name: "AC Repair & Service", priceText: "₹400+", icon: "🌬️", category: "Appliances & TV" },
-  { name: "Cooler Repair", priceText: "₹400+", icon: "🌀", category: "Appliances & TV" },
-  { name: "LED TV Repair & Installation", label: "LED TV Repair", priceText: "₹400+", icon: "📺", category: "Appliances & TV" },
-  { name: "Washing Machine Repair", priceText: "₹400+", icon: "🧺", category: "Appliances & TV" },
-  { name: "Inverter & Battery Repair", priceText: "₹400+", icon: "🔋", category: "Bijli & Motor" },
-  { name: "Printer Repair", priceText: "₹400+", icon: "🖨️", category: "Appliances & TV" },
-  { name: "Bijli ka Kaam", priceText: "₹400+", icon: "⚡", category: "Bijli & Motor" },
-  { name: "Bijli Wiring", priceText: "₹400+", icon: "🔌", category: "Bijli & Motor" },
-  { name: "Motor & Pump Repair", priceText: "₹400+", icon: "⚙️", category: "Bijli & Motor" },
-  { name: "Plumber ka Kaam", priceText: "", icon: "🚰", category: "Mistri" },
-  { name: "Raj Mistri", priceText: "₹600/day", icon: "🧱", category: "Mistri" },
-  { name: "Putty & Painting Work", priceText: "₹400+", icon: "🖌️", category: "Mistri" },
-  { name: "Dish TV Repair & Installation", priceText: "₹400+", icon: "📡", category: "Appliances & TV" },
-  { name: "Tiles Mistri", priceText: "₹600/day", icon: "⬜", category: "Mistri" }
+  { name: "Fridge & Freezer Repair", icon: "❄️", category: "Appliances & TV" },
+  { name: "AC Repair & Service", icon: "🌬️", category: "Appliances & TV" },
+  { name: "Cooler Repair", icon: "🌀", category: "Appliances & TV" },
+  { name: "LED TV Repair & Installation", label: "LED TV Repair", icon: "📺", category: "Appliances & TV" },
+  { name: "Washing Machine Repair", icon: "🧺", category: "Appliances & TV" },
+  { name: "Inverter & Battery Repair", icon: "🔋", category: "Bijli & Motor" },
+  { name: "Printer Repair", icon: "🖨️", category: "Appliances & TV" },
+  { name: "Bijli ka Kaam", icon: "⚡", category: "Bijli & Motor" },
+  { name: "Bijli Wiring", icon: "🔌", category: "Bijli & Motor" },
+  { name: "Motor & Pump Repair", icon: "⚙️", category: "Bijli & Motor" },
+  { name: "Plumber ka Kaam", icon: "🚰", category: "Mistri" },
+  { name: "Raj Mistri", icon: "🧱", category: "Mistri" },
+  { name: "Putty & Painting Work", icon: "🖌️", category: "Mistri" },
+  { name: "Dish TV Repair & Installation", icon: "📡", category: "Appliances & TV" },
+  { name: "Tiles Mistri", icon: "⬜", category: "Mistri" },
+  { name: "Lever", icon: "💪", category: "Mistri" }
 ];
 
 const BRANCH_COORDS = {
@@ -1200,7 +1213,7 @@ const SUBROLE_TO_SERVICES = {
   "Tiles Mistri": ["Tiles Mistri"],
   "Raj Mistri": ["Raj Mistri"],
   "Putty & Painting Mistri": ["Putty & Painting Work"],
-  "Labour (Lever)": ["Raj Mistri", "Tiles Mistri", "Putty & Painting Work", "Plumber ka Kaam", "Bijli ka Kaam"]
+  "Labour (Lever)": ["Lever", "Raj Mistri", "Tiles Mistri", "Putty & Painting Work", "Plumber ka Kaam", "Bijli ka Kaam"]
 };
 
 function doesBookingMatchWorkerService(booking, worker) {
@@ -1330,7 +1343,7 @@ function buildStaffAssignWhatsappUrl(booking, workerPhone) {
     `Date: ${booking.date || "N/A"}`,
     `Customer: ${booking.customerName || "N/A"} (${booking.customerPhone || ""})`,
     `Address: ${booking.address || "N/A"}`,
-    `Bill: ₹${getBookingAmount(booking)}`
+    `Visit Charge: ₹${getBookingAmount(booking)} (Kaam ke baad price fix hoga)`
   ];
   return `https://wa.me/91${cleanPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
 }
@@ -1428,15 +1441,24 @@ async function ensureAnonAuth() {
   }
 }
 
-// ---------------- LOGIN PAGE & ROLE ISOLATION ----------------
 window.selectLoginRole = function(role) {
   selectedLoginRole = role;
   ["customer", "technician", "bm", "owner"].forEach(r => {
-    const btn = document.getElementById("pick-" + r);
     const form = document.getElementById("loginForm-" + r);
-    if (btn) btn.classList.toggle("active", r === role);
+    const miniBtn = document.getElementById("mini-" + r);
     if (form) form.style.display = r === role ? "block" : "none";
+    if (miniBtn) miniBtn.classList.toggle("active", r === role);
   });
+  const badgeMap = {
+    customer: "Customer Login",
+    technician: "Tech / Mistri Login",
+    bm: "BM Login",
+    owner: "Owner Login"
+  };
+  const badge = document.getElementById("headerModeBadge");
+  if (badge && currentPortal === "login") {
+    badge.innerText = badgeMap[role] || "Gmail Login";
+  }
 };
 
 window.logoutToLoginPage = async function() {
@@ -1453,12 +1475,15 @@ window.logoutToLoginPage = async function() {
   assignedListenerReady = false;
   detachBookingsListener();
   try { await signOut(auth); } catch (_) {}
+  selectLoginRole("customer");
   await switchPortal("login");
 };
 
 window.handleAppbarHome = async function() {
   if (currentPortal === "customer" && currentCustomer) {
     openCustomerSubTab("book");
+  } else if (currentPortal === "login") {
+    selectLoginRole("customer");
   } else {
     await switchPortal(currentPortal);
   }
@@ -1495,8 +1520,11 @@ window.switchPortal = async function(portalName) {
   const logoutBtn = document.getElementById("topLogoutBtn");
   if (logoutBtn) logoutBtn.style.display = target === "login" ? "none" : "inline-block";
 
+  const roleIconsBox = document.getElementById("topRoleIcons");
+  if (roleIconsBox) roleIconsBox.style.display = target === "login" ? "flex" : "none";
+
   const labelMap = {
-    login: "Gmail Login",
+    login: "Customer Login",
     customer: "Customer Booking",
     technician: "Tech / Mistri / Lever",
     bm: "BM",
@@ -1554,12 +1582,10 @@ function renderServiceTiles() {
   grid.innerHTML = items.map(item => {
     const title = item.label || item.name;
     const safeService = escapeHtml(item.name);
-    const priceHtml = item.priceText ? `<div class="service-price">${escapeHtml(item.priceText)}</div>` : "";
     return `
       <div class="service-tile" onclick="selectServiceAndBook('${safeService}')">
         <div class="service-icon">${item.icon}</div>
         <div class="service-name">${escapeHtml(title)}</div>
-        ${priceHtml}
       </div>
     `;
   }).join("");
@@ -1579,7 +1605,6 @@ window.selectServiceAndBook = function(serviceName) {
   openCustomerSubTab("book");
 };
 
-// ---------------- CUSTOMER ACTIONS ----------------
 window.toggleTxnField = function() {
   const mode = document.getElementById("custPaymentMode").value;
   document.getElementById("txnBox").style.display = mode === "UPI" ? "block" : "none";
@@ -1661,6 +1686,7 @@ window.submitBooking = async function(e) {
       partAmount: 0,
       partDetails: "",
       finalAmount: DEFAULT_VISITING_FEE,
+      priceNote: "Visit charge ₹200; baaki kaam jaanne ke baad price fix hoga",
       assignedWorkerName: "",
       assignedWorkerPhone: "",
       createdAt: Date.now()
@@ -1682,16 +1708,16 @@ window.submitBooking = async function(e) {
       waBanner.style.display = "block";
       waBanner.innerHTML = `
         <strong>✅ Booking #${escapeHtml(bookingId)} Confirm!</strong><br/>
-        WhatsApp Alert ke liye niche button dabayein:<br/>
+        Visit charge ₹200 hai; baaki kaam jaanne ke baad price fix hoga.<br/>
         <a href="${escapeHtml(buildWhatsappAlertLink())}" target="_blank" rel="noopener" class="btn btn-success btn-sm" style="margin-top:8px;">📲 WhatsApp Alert Kholein</a>
       `;
     }
-    alert(`✅ Booking Confirm! ID: #${bookingId}\nWhatsApp Alert Link: ${WHATSAPP_BUSINESS_LINK}`);
+    alert(`✅ Booking Confirm! ID: #${bookingId}\nVisit Charge: ₹200 (Baaki kaam jaanne ke baad price fix hoga)`);
   } catch (err) {
     alert("❌ Booking Error: " + err.message);
   } finally {
     btn.disabled = false;
-    btn.innerText = "✅ Booking Confirm Karein (₹400)";
+    btn.innerText = "✅ Booking Confirm Karein (₹200 Visit)";
   }
 };
 
@@ -1733,7 +1759,7 @@ window.renderCustomerBookings = async function() {
           <strong>#${escapeHtml(b.id)} - ${escapeHtml(b.service)}</strong>
           <span class="badge">${escapeHtml(b.status || "Pending")}</span>
         </div>
-        <div><strong>Branch:</strong> ${escapeHtml(b.branch)} | <strong>Total Bill:</strong> ₹${getBookingAmount(b)}</div>
+        <div><strong>Branch:</strong> ${escapeHtml(b.branch)} | <strong>Amount:</strong> ₹${getBookingAmount(b)} (Kaam ke baad price fix)</div>
         <div><strong>Date:</strong> ${escapeHtml(b.date)} | ${payBadge}</div>
         ${b.assignedWorkerName ? `<div><strong>Staff:</strong> ${escapeHtml(b.assignedWorkerName)} (${escapeHtml(b.assignedWorkerPhone || "")})</div>` : `<div><strong>Staff:</strong> Jaldi assign kiya jayega</div>`}
         <a href="${escapeHtml(buildWhatsappAlertLink())}" target="_blank" rel="noopener" class="btn btn-success btn-sm">📲 WhatsApp Alert</a>
@@ -1757,7 +1783,6 @@ window.submitFeedback = async function(e) {
   alert("⭐ Dhanyawad! Aapka feedback save ho gaya hai.");
 };
 
-// ---------------- STAFF REGISTRATION & PHOTO HELPERS ----------------
 window.toggleWorkerRegPayoutFields = function() {
   const mode = document.getElementById("wRegPayoutMode").value;
   document.getElementById("wRegPassbookBox").style.display = mode === "Passbook" ? "block" : "none";
@@ -1837,7 +1862,6 @@ function renderDocGalleryHtml(record) {
   return `<div class="proof-grid">${cards.map(c => `<div class="proof-card"><strong>${c.label}</strong><img src="${escapeHtml(c.url)}" alt="${c.label}"/></div>`).join("")}</div>`;
 }
 
-// ---------------- TECHNICIAN / MISTRI & LEVER POST-GMAIL PIN ----------------
 window.unlockWorkerWithPin = async function(e) {
   e.preventDefault();
   if (!gmailPendingAuth || gmailPendingAuth.role !== "technician") {
@@ -2133,7 +2157,6 @@ window.shareWorkerLocation = function(silent = false) {
   });
 };
 
-// ---------------- BM POST-GMAIL PIN + REGISTRATION ----------------
 window.unlockBmWithPin = async function(e) {
   e.preventDefault();
   if (!gmailPendingAuth || gmailPendingAuth.role !== "bm") {
@@ -2372,7 +2395,7 @@ window.renderBmBookings = function() {
           <strong>#${escapeHtml(b.id)} - ${escapeHtml(b.service || "Service")}</strong>
           <span class="badge ${curStatus === "Confirmed" ? "badge-paid" : ""}">${escapeHtml(curStatus)}</span>
         </div>
-        <div><strong>Branch:</strong> ${escapeHtml(b.branch || "N/A")} | <strong>Total:</strong> ₹${amount}</div>
+        <div><strong>Branch:</strong> ${escapeHtml(b.branch || "N/A")} | <strong>Amount:</strong> ₹${amount} (Kaam ke baad price fix)</div>
         <div><strong>Customer:</strong> ${escapeHtml(b.customerName || "N/A")} | 📞 <a href="tel:${escapeHtml(b.customerPhone || "")}">${escapeHtml(b.customerPhone || "N/A")}</a></div>
         <div><strong>Address:</strong> ${escapeHtml(b.address || "N/A")} | <strong>Date:</strong> ${escapeHtml(b.date || "N/A")}</div>
         <div><strong>Assigned Staff:</strong> ${b.assignedWorkerName ? `<span style="color:#15803d; font-weight:700;">${escapeHtml(b.assignedWorkerName)} (${escapeHtml(b.assignedWorkerPhone || "")})</span>` : `<span style="color:#b45309;">Abhi Assign Nahi Hai</span>`}</div>
@@ -2419,7 +2442,6 @@ function renderBmWorkersList() {
   }).join("");
 }
 
-// ---------------- OWNER POST-GMAIL PIN ----------------
 window.unlockOwnerWithPin = async function(e) {
   e.preventDefault();
   if (!gmailPendingAuth || gmailPendingAuth.role !== "owner") {
@@ -2552,7 +2574,8 @@ window.submitOwnerDirectOrder = async function(e) {
   if (custPhone.length !== 10) return alert("⚠️ Sahi 10-digit customer mobile number daalein.");
 
   const bookingId = "ATS" + Date.now().toString().slice(-6);
-  const amount = Number(document.getElementById("doAmount").value) || DEFAULT_VISITING_FEE;
+  const amount = Number(document.getElementById("doAmount").value);
+  const visitFee = Number.isFinite(amount) && amount >= 0 ? amount : DEFAULT_VISITING_FEE;
   const newOrder = {
     id: bookingId, docId: bookingId, customerUid: "",
     customerName: document.getElementById("doCustName").value.trim(),
@@ -2562,8 +2585,8 @@ window.submitOwnerDirectOrder = async function(e) {
     address: document.getElementById("doAddress").value.trim(),
     date: document.getElementById("doDate").value,
     distKm: 5, lat: null, lng: null, paymentMode: "Owner Direct Order", txnId: "DIRECT-ASSIGN",
-    upiVerified: false, status: "Assigned", visitingFee: amount, partAmount: 0, partDetails: "",
-    finalAmount: amount, assignedWorkerName: worker.name, assignedWorkerPhone: normalizePhone10(worker.phone) || "",
+    upiVerified: false, status: "Assigned", visitingFee: visitFee, partAmount: 0, partDetails: "",
+    finalAmount: visitFee, assignedWorkerName: worker.name, assignedWorkerPhone: normalizePhone10(worker.phone) || "",
     createdByOwner: true, createdAt: Date.now()
   };
   await setDoc(doc(db, "bookings", bookingId), newOrder);
@@ -2651,11 +2674,11 @@ window.renderBookings = function() {
           <strong>#${escapeHtml(b.id || b.docId)} - ${escapeHtml(b.service || "Service")}</strong>
           <span class="badge">${escapeHtml(b.status || "Pending")}</span>
         </div>
-        <div><strong>Total Bill:</strong> ₹${amount} | <strong>Branch:</strong> ${escapeHtml(b.branch || "N/A")}</div>
+        <div><strong>Amount:</strong> ₹${amount} (Kaam ke baad price fix) | <strong>Branch:</strong> ${escapeHtml(b.branch || "N/A")}</div>
         <div><strong>Customer:</strong> ${escapeHtml(b.customerName || "N/A")} | 📞 ${escapeHtml(b.customerPhone || "N/A")}</div>
         <div><strong>Address:</strong> ${escapeHtml(b.address || "N/A")}</div>
         ${b.assignedWorkerName ? `<div><strong>Assigned Staff:</strong> ${escapeHtml(b.assignedWorkerName)} (${escapeHtml(b.assignedWorkerPhone || "")})</div>` : ""}
-        ${b.partDetails ? `<div><strong>Samaan:</strong> ${escapeHtml(b.partDetails)} (₹${Number(b.partAmount) || 0})</div>` : ""}
+        ${b.partDetails ? `<div><strong>Kaam / Samaan:</strong> ${escapeHtml(b.partDetails)} (₹${Number(b.partAmount) || 0})</div>` : ""}
         ${(b.afterPhoto || b.partPhoto || b.customerSignature) ? `
           <div class="proof-grid">
             ${b.afterPhoto ? `<div class="proof-card"><strong>Kaam Photo</strong><img src="${escapeHtml(b.afterPhoto)}" alt="Kaam"/></div>` : ""}
@@ -2737,8 +2760,8 @@ window.openBillModal = function(docId) {
     <div class="bill-row"><span>Customer:</span><span>${escapeHtml(b.customerName || "N/A")} (${escapeHtml(b.customerPhone || "N/A")})</span></div>
     <div class="bill-row"><span>Service:</span><strong>${escapeHtml(b.service || "N/A")}</strong></div>
     <div class="bill-row"><span>Staff:</span><span>${escapeHtml(b.assignedWorkerName || "Not Assigned")}</span></div>
-    <div class="bill-row"><span>Visiting Charge:</span><span>₹${vFee}</span></div>
-    <div class="bill-row"><span>Samaan Charge:</span><span>₹${pAmt}${b.partDetails ? ` (${escapeHtml(b.partDetails)})` : ""}</span></div>
+    <div class="bill-row"><span>Visit Charge:</span><span>₹${vFee}</span></div>
+    <div class="bill-row"><span>Kaam / Samaan Charge:</span><span>₹${pAmt}${b.partDetails ? ` (${escapeHtml(b.partDetails)})` : ""}</span></div>
     <div class="bill-row" style="border:none; font-size:14px;"><strong>Total Bill:</strong><strong style="color:#16a34a;">₹${totalAmount}</strong></div>
     ${(b.afterPhoto || b.partPhoto || b.customerSignature) ? `
       <div class="proof-grid">
@@ -2757,7 +2780,6 @@ window.closeBillModal = function() {
   document.getElementById("billModal").classList.remove("open");
 };
 
-// ---------------- SIGNATURE PAD & JOB COMPLETION ----------------
 let sigCtx = null;
 let isDrawingSig = false;
 let sigEventsBound = false;
@@ -2975,7 +2997,7 @@ function renderAssignedJobs() {
             <span class="badge badge-pending">${escapeHtml(b.status || "Pending")}</span>
           </div>
           <div><strong>Customer:</strong> ${escapeHtml(b.customerName)} | <strong>Area:</strong> ${escapeHtml(b.address)}</div>
-          <div><strong>Date:</strong> ${escapeHtml(b.date)} | <strong>Fee:</strong> ₹${getBookingAmount(b)}</div>
+          <div><strong>Date:</strong> ${escapeHtml(b.date)} | <strong>Visit Charge:</strong> ₹${getBookingAmount(b)} (Kaam ke baad price fix)</div>
           <button type="button" class="btn btn-success btn-sm" onclick="acceptOpenJobByWorker('${docKey}')">✅ Job Accept Karein</button>
         </div>
       `;
@@ -3003,7 +3025,7 @@ function renderAssignedJobs() {
         </div>
         <div><strong>Customer:</strong> ${escapeHtml(b.customerName)} | 📞 <a href="tel:${escapeHtml(b.customerPhone)}">${escapeHtml(b.customerPhone)}</a></div>
         <div><strong>Address:</strong> ${escapeHtml(b.address)}</div>
-        <div><strong>Date:</strong> ${escapeHtml(b.date)} | <strong>Total Bill:</strong> ₹${getBookingAmount(b)}</div>
+        <div><strong>Date:</strong> ${escapeHtml(b.date)} | <strong>Amount:</strong> ₹${getBookingAmount(b)} (Kaam ke baad price fix)</div>
         ${mapBtn}
         ${waBtn}
         <button type="button" class="btn btn-success btn-sm" onclick="openJobReportModal('${docKey}')">
@@ -3014,7 +3036,6 @@ function renderAssignedJobs() {
   }).join("");
 }
 
-// ---------------- ROLE-SCOPED REALTIME LISTENERS ----------------
 function detachBookingsListener() {
   if (bookingsUnsub) {
     try { bookingsUnsub(); } catch (_) {}
