@@ -1016,13 +1016,12 @@ import {
 import { getStorage, ref, uploadString, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAmwCzMwAJ2Pl1ZEQtxZuhsI4zA56ukdDM",
-  authDomain: "apna-technical-services.firebaseapp.com",
-  projectId: "apna-technical-services",
-  storageBucket: "apna-technical-services.firebasestorage.app",
-  messagingSenderId: "806774256267",
-  appId: "1:806774256267:web:5857ef106b9f0e7ddf5a8e",
-  measurementId: "G-K4XTPL8GP2"
+  apiKey: "AIzaSyAJYk1Erwez8NqNz3CzHXHZRHkQtZ-iOG8",
+  authDomain: "ats-1-5bf41.firebaseapp.com",
+  projectId: "ats-1-5bf41",
+  storageBucket: "ats-1-5bf41.firebasestorage.app",
+  messagingSenderId: "799588192664",
+  appId: "1:799588192664:android:85fa9b30bbab6095d5dbed"
 };
 
 const BRANCH_CODES = {
@@ -2424,7 +2423,7 @@ function renderBmWorkersList() {
 window.unlockOwnerWithPin = async function(e) {
   e.preventDefault();
   if (!gmailPendingAuth || gmailPendingAuth.role !== "owner") {
-    return alert("⚠️ Pehle Owner Gmail se login karein, uske baad PIN daalein.");
+    return alert("⚠️ Pehle Gmail se login karein, uske baad PIN daalein.");
   }
   const pin = document.getElementById("ownerAccessPinInput").value.trim();
   if (pin !== PINS.owner) return alert("❌ Galat Owner PIN! Sahi PIN daalein.");
@@ -2511,7 +2510,7 @@ function renderOnlineWorkersForOwner() {
     const phone10 = normalizePhone10(w.phone);
     const safeKey = escapeHtml(key);
     const loc = workerLocations[key] || workerLocations[phone10];
-    const gpsLink = (online && loc && typeof loc.lat === "number" && typeof loc.lng === "number")
+    const gpsLink = (loc && typeof loc.lat === "number" && typeof loc.lng === "number")
       ? `<a href="https://maps.google.com/?q=${encodeURIComponent(loc.lat)},${encodeURIComponent(loc.lng)}" target="_blank" rel="noopener">📍 Live GPS</a>`
       : "Online";
     return `
