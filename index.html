@@ -1014,6 +1014,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth,
+  setPersistence,
+  browserLocalPersistence,
   signInAnonymously,
   onAuthStateChanged,
   GoogleAuthProvider,
@@ -1067,7 +1069,6 @@ function buildUpiPaymentLink(bookingId, amount) {
 }
 
 function triggerUpiIntent(upiUrl) {
-  // PhonePe / UPI apps ko direct open karne ke liye hidden anchor + location trigger
   const a = document.createElement("a");
   a.href = upiUrl;
   a.style.display = "none";
@@ -1094,6 +1095,46 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 const storage = getStorage(app);
+
+const SESSION_STORAGE_KEY = "ats_persisted_session_v1";
+
+function savePersistedSession() {
+  try {
+    const payload = {
+      portal: currentPortal,
+      customer: currentCustomer,
+      customerSubTab: currentCustomerSubTab,
+      worker: activeWorker,
+      bm: activeBm,
+      owner: currentOwner,
+      savedAt: Date.now()
+    };
+    const raw = JSON.stringify(payload);
+    localStorage.setItem(SESSION_STORAGE_KEY, raw);
+    sessionStorage.setItem(SESSION_STORAGE_KEY, raw);
+  } catch (_) {}
+}
+
+function clearPersistedSession() {
+  try {
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    sessionStorage.removeItem("ats_gmail_role");
+  } catch (_) {}
+}
+
+function readPersistedSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY) || sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+setPersistence(auth, browserLocalPersistence).catch(() => {});
 
 let gmailPendingAuth = null;
 
@@ -1135,6 +1176,7 @@ async function handleGmailLoginSuccess(user, role) {
     };
     document.getElementById("custName").value = custName;
     document.getElementById("fbName").value = custName;
+    savePersistedSession();
     await switchPortal("customer");
     openCustomerSubTab("book");
     return;
@@ -1191,15 +1233,6 @@ window.loginWithGoogleForRole = async function(role) {
     if (btn) btn.disabled = false;
   }
 };
-
-getRedirectResult(auth)
-  .then(async (result) => {
-    if (result && result.user) {
-      const role = sessionStorage.getItem("ats_gmail_role") || "customer";
-      await handleGmailLoginSuccess(result.user, role);
-    }
-  })
-  .catch(() => {});
 
 const DEFAULT_VISITING_FEE = 200;
 const MAX_RADIUS_KM = 25;
@@ -1491,6 +1524,7 @@ window.selectLoginRole = function(role) {
 
 window.logoutToLoginPage = async function() {
   stopAutoGpsLoop();
+  clearPersistedSession();
   currentCustomer = null;
   activeWorker = null;
   activeBm = null;
@@ -1540,6 +1574,9 @@ window.switchPortal = async function(portalName) {
 
   const target = allowed ? portalName : "login";
   currentPortal = target;
+  if (target !== "login") {
+    savePersistedSession();
+  }
 
   hideAllPortalsCompletely();
   const activeEl = document.getElementById("portal-" + target);
@@ -1568,6 +1605,12 @@ window.switchPortal = async function(portalName) {
   if (target === "customer") {
     document.getElementById("custWelcomeTitle").innerText = `Namaste, ${currentCustomer.name}!`;
     document.getElementById("custWelcomeMeta").innerText = `${currentCustomer.email ? `✉️ ${currentCustomer.email}` : "Gmail Account"} • Sirf Booking Option`;
+    if (currentCustomer.name && !document.getElementById("custName").value) {
+      document.getElementById("custName").value = currentCustomer.name;
+    }
+    if (currentCustomer.name && !document.getElementById("fbName").value) {
+      document.getElementById("fbName").value = currentCustomer.name;
+    }
     openCustomerSubTab(currentCustomerSubTab || "book");
   }
   if (target === "technician") syncWorkerUI();
@@ -1578,6 +1621,7 @@ window.switchPortal = async function(portalName) {
 window.openCustomerSubTab = function(subTab) {
   if (!currentCustomer) return switchPortal("login");
   currentCustomerSubTab = subTab;
+  savePersistedSession();
   const map = {
     services: "cust-sub-services",
     book: "cust-sub-book",
@@ -1936,6 +1980,7 @@ window.unlockWorkerWithPin = async function(e) {
   resetPostGmailPinSteps();
   seenAssignedKeys = new Set();
   assignedListenerReady = false;
+  savePersistedSession();
   await switchPortal("technician");
   updateNotifStatusLabel();
 };
@@ -2039,6 +2084,7 @@ window.submitWorkerRegistration = async function(e) {
 
     await setDoc(doc(db, "workerProfiles", docKey), updatedProfile, { merge: true });
     activeWorker = updatedProfile;
+    savePersistedSession();
     isEditingWorkerRegistration = false;
     seenAssignedKeys = new Set();
     assignedListenerReady = false;
@@ -2112,6 +2158,7 @@ window.toggleWorkerOnlineDuty = async function() {
   try {
     await setDoc(doc(db, "workerProfiles", key), { isOnline: nextOnline, onlineUpdatedAt: Date.now() }, { merge: true });
     activeWorker.isOnline = nextOnline;
+    savePersistedSession();
     if (nextOnline) {
       shareWorkerLocation(false);
       startAutoGpsLoop();
@@ -2177,6 +2224,7 @@ window.shareWorkerLocation = function(silent = false) {
     await setDoc(doc(db, "workerLocations", key), { lat, lng, updatedAt: nowTs }, { merge: true });
     await setDoc(doc(db, "workerProfiles", key), { isOnline: true, onlineUpdatedAt: nowTs }, { merge: true });
     activeWorker.isOnline = true;
+    savePersistedSession();
     syncWorkerOnlineDutyBadge();
     if (label) label.innerText = `✅ Live (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
   }, () => {
@@ -2219,6 +2267,7 @@ window.unlockBmWithPin = async function(e) {
   activeBm = baseBmSession;
   isEditingBmRegistration = !isBmRegistered(activeBm);
   resetPostGmailPinSteps();
+  savePersistedSession();
   await switchPortal("bm");
 };
 
@@ -2312,6 +2361,7 @@ window.submitBmRegistration = async function(e) {
 
     await setDoc(doc(db, "bmProfiles", docKey), updatedBm, { merge: true });
     activeBm = updatedBm;
+    savePersistedSession();
     isEditingBmRegistration = false;
     syncBookingsListenerScope();
     syncBmUI();
@@ -2482,6 +2532,7 @@ window.unlockOwnerWithPin = async function(e) {
   await ensureAnonAuth();
   currentOwner = { name, email, unlockedAt: Date.now() };
   resetPostGmailPinSteps();
+  savePersistedSession();
   await switchPortal("owner");
 };
 
@@ -3166,6 +3217,7 @@ function initListeners() {
       const k = getWorkerKey(activeWorker);
       if (map[k]) {
         activeWorker = { ...activeWorker, ...map[k] };
+        savePersistedSession();
         syncWorkerUI();
       }
     }
@@ -3178,13 +3230,89 @@ function initListeners() {
       const k = activeBm.docKey || makeProfileDocKey(activeBm.email, activeBm.phone);
       if (map[k]) {
         activeBm = { ...activeBm, ...map[k] };
+        savePersistedSession();
         syncBmUI();
       }
     }
   }, (err) => console.error("bmProfiles error:", err)));
 }
 
-onAuthStateChanged(auth, () => {});
+async function restoreSavedSessionIfAny() {
+  const saved = readPersistedSession();
+  if (saved) {
+    if (saved.customer) currentCustomer = saved.customer;
+    if (saved.customerSubTab) currentCustomerSubTab = saved.customerSubTab;
+    if (saved.worker) activeWorker = saved.worker;
+    if (saved.bm) activeBm = saved.bm;
+    if (saved.owner) currentOwner = saved.owner;
+
+    const preferredPortal = saved.portal;
+    if (preferredPortal === "customer" && currentCustomer) {
+      await switchPortal("customer");
+      return;
+    }
+    if (preferredPortal === "technician" && activeWorker) {
+      await switchPortal("technician");
+      return;
+    }
+    if (preferredPortal === "bm" && activeBm) {
+      await switchPortal("bm");
+      return;
+    }
+    if (preferredPortal === "owner" && currentOwner) {
+      await switchPortal("owner");
+      return;
+    }
+  }
+
+  try {
+    const result = await getRedirectResult(auth);
+    if (result && result.user) {
+      const role = sessionStorage.getItem("ats_gmail_role") || "customer";
+      await handleGmailLoginSuccess(result.user, role);
+      return;
+    }
+  } catch (_) {}
+
+  selectLoginRole("customer");
+  await switchPortal("login");
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    if (currentPortal === "login") {
+      restoreSavedSessionIfAny();
+    } else {
+      savePersistedSession();
+      syncBookingsListenerScope();
+      if (currentPortal === "technician" && activeWorker && isWorkerRegistered(activeWorker)) {
+        syncWorkerOnlineDutyBadge();
+        renderAssignedJobs();
+      } else if (currentPortal === "bm" && activeBm && isBmRegistered(activeBm)) {
+        renderBmBookings();
+      } else if (currentPortal === "owner" && currentOwner) {
+        renderOwnerAll();
+      }
+    }
+  }
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (user && !user.isAnonymous && currentPortal === "login" && !gmailPendingAuth) {
+    const saved = readPersistedSession();
+    if (!saved && user.email) {
+      currentCustomer = {
+        name: user.displayName || user.email.split("@")[0],
+        phone: "",
+        email: user.email,
+        uid: user.uid,
+        authProvider: "Gmail"
+      };
+      savePersistedSession();
+      switchPortal("customer");
+    }
+  }
+});
 
 document.getElementById("custDate").value = getLocalTodayString();
 toggleWorkerRegPayoutFields();
@@ -3194,8 +3322,7 @@ renderDocsPreview("bmRegDocsPreview", bmRegDocs);
 renderServiceTiles();
 updateNotifStatusLabel();
 initListeners();
-selectLoginRole("customer");
-switchPortal("login");
+restoreSavedSessionIfAny();
 </script>
 </body>
 </html>
