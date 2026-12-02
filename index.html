@@ -319,12 +319,12 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   <!-- Invisible reCAPTCHA container for Firebase Phone SMS OTP -->
   <div id="recaptcha-container"></div>
 
-  <!-- ==================== 0. PAHLA PAGE: LOGIN PAGE ==================== -->
+  <!-- ==================== 0. PAHLA PAGE: LOGIN PAGE (ONLY LOGIN) ==================== -->
   <div id="portal-login" class="container">
     <div class="card">
       <h3>🔐 ATS Login Karein</h3>
       <div class="info-box">
-        Apna role chunein aur login karein. Login ke baad aapko <strong>sirf aapke role ka hi option</strong> dikhega.
+        Apna role chunein aur login karein. Tech / Mistri / Lever aur BM ke liye <strong>pehle sirf Login</strong> hoga, uske baad Registration aur Kaam dikhega.
       </div>
 
       <label>Kaun Login Kar Raha Hai?</label>
@@ -335,7 +335,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         <button type="button" class="role-pick-btn" id="pick-owner" onclick="selectLoginRole('owner')">👑 Owner Login</button>
       </div>
 
-      <!-- 1. Customer Login (Mobile SMS OTP + Google/Gmail Login) -->
+      <!-- 1. Customer Login -->
       <div id="loginForm-customer">
         <button type="button" class="google-btn" id="custGoogleLoginBtn" onclick="loginCustomerWithGoogle()">
           <span style="font-size:18px;">🔵</span>
@@ -364,18 +364,23 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         </div>
       </div>
 
-      <!-- 2. Staff (Technician / Mistri / Lever) Login (Mobile SMS OTP + PIN) -->
+      <!-- 2. Staff (Technician / Mistri / Lever) SIRF LOGIN FORM -->
       <form id="loginForm-technician" style="display:none;" onsubmit="unlockWorkerWithPin(event)">
         <label>Staff Type Chunein</label>
-        <select id="wPinRole" onchange="onWorkerPinRoleChange()">
+        <select id="wPinRole">
           <option value="technician">Technician</option>
           <option value="mistri_lever">Mistri &amp; Lever</option>
         </select>
 
-        <label>Aapka Naam</label>
-        <input type="text" id="wPinName" placeholder="Apna naam likhein" required />
+        <label>Branch Chunein</label>
+        <select id="wPinBranch">
+          <option value="Khagaria Main Branch">1. Khagaria (Main Branch) - KGG</option>
+          <option value="Maheshkhunt Branch">2. Maheshkhunt Branch - MHT</option>
+          <option value="Beldaur Branch">3. Beldaur Branch - BDR</option>
+          <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch - ALM</option>
+        </select>
 
-        <label>Mobile Number (10-digit — Isi Number Par SMS OTP Aayega)</label>
+        <label>Mobile Number (10-digit — SMS OTP Se Verify Karein)</label>
         <div class="row-inline">
           <input type="tel" id="wPinPhone" placeholder="+91 98xxxxxxxx" maxlength="16" oninput="resetWorkerOtpState()" required />
           <button type="button" class="btn btn-sm" id="wSendOtpBtn" style="margin-top:0; white-space:nowrap;" onclick="sendStaffMobileOtp('worker')">📲 SMS OTP</button>
@@ -390,81 +395,23 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         </div>
         <div id="wOtpVerifiedBadge" style="display:none; font-size:12px; color:#15803d; font-weight:700; margin-bottom:10px;">✅ Mobile Number SMS OTP Verified</div>
 
-        <label>Branch Chunein</label>
-        <select id="wPinBranch">
+        <label>Access PIN Daalein (e.g. KGG-ATS@7788)</label>
+        <input type="password" id="wAccessPinInput" placeholder="Apni branch ka PIN daalein" required />
+
+        <button type="submit" class="btn btn-success" style="margin-top:4px;">🔓 Login Karein</button>
+      </form>
+
+      <!-- 3. BM SIRF LOGIN FORM -->
+      <form id="loginForm-bm" style="display:none;" onsubmit="unlockBmWithPin(event)">
+        <label>Apni Branch Chunein</label>
+        <select id="bmPinBranch">
           <option value="Khagaria Main Branch">1. Khagaria (Main Branch) - KGG</option>
           <option value="Maheshkhunt Branch">2. Maheshkhunt Branch - MHT</option>
           <option value="Beldaur Branch">3. Beldaur Branch - BDR</option>
           <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch - ALM</option>
         </select>
 
-        <label>Aapka Kaam / Service (Sirf Yahi Kaam Dikhega)</label>
-        <select id="wPinSubRole">
-          <option value="LED TV & Dish TV Technician">LED TV &amp; Dish TV Technician</option>
-          <option value="AC & Fridge Technician">AC &amp; Fridge Technician</option>
-          <option value="Fan & Appliance Technician">Fan &amp; Appliance Technician</option>
-          <option value="Bijli Mistri / Wiring">Bijli Mistri / Wiring</option>
-          <option value="Plumber Mistri">Plumber Mistri</option>
-          <option value="Tiles Mistri">Tiles Mistri</option>
-          <option value="Raj Mistri">Raj Mistri</option>
-          <option value="Putty & Painting Mistri">Putty &amp; Painting Mistri</option>
-          <option value="Labour (Lever)">Labour (Lever)</option>
-        </select>
-
-        <label>Aadhaar Card Number (12-digit)</label>
-        <input type="text" id="wPinAadhaar" placeholder="12-digit Aadhaar number" maxlength="16" required />
-
-        <label>PAN Card Number (10-character)</label>
-        <input type="text" id="wPinPan" placeholder="ABCDE1234F" maxlength="10" style="text-transform:uppercase;" required />
-
-        <label>Payout Mode (Bank Passbook ya UPI)</label>
-        <select id="wPinPayoutMode" onchange="toggleWorkerRegPayoutFields()">
-          <option value="Passbook">Bank Passbook (Account No. + IFSC)</option>
-          <option value="UPI">UPI ID</option>
-        </select>
-
-        <div id="wPinPassbookBox">
-          <label>Bank Account Number</label>
-          <input type="text" id="wPinBankAcc" placeholder="Bank account number daalein" maxlength="25" />
-
-          <label>IFSC Code</label>
-          <input type="text" id="wPinBankIfsc" placeholder="IFSC code daalein" maxlength="15" style="text-transform:uppercase;" />
-
-          <label>Account Holder Ka Naam</label>
-          <input type="text" id="wPinBankHolder" placeholder="Passbook ke mutabik naam" />
-
-          <label>Passbook Photo (Optional)</label>
-          <input type="file" id="wPinPassbookFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('worker', 'passbookPhotoUrl', this)" style="font-size:12px; padding:6px;" />
-        </div>
-
-        <div id="wPinUpiBox" style="display:none;">
-          <label>UPI ID</label>
-          <input type="text" id="wPinUpiId" placeholder="UPI ID daalein" />
-        </div>
-
-        <label>Aadhaar Card Photo</label>
-        <input type="file" id="wPinAadhaarFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('worker', 'aadhaarPhotoUrl', this)" style="font-size:12px; padding:6px;" />
-
-        <label>PAN Card Photo</label>
-        <input type="file" id="wPinPanFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('worker', 'panPhotoUrl', this)" style="font-size:12px; padding:6px;" />
-
-        <label>Selfie Photo</label>
-        <input type="file" id="wPinSelfieFile" accept="image/*" capture="user" onchange="handleStaffRegPhoto('worker', 'selfiePhotoUrl', this)" style="font-size:12px; padding:6px;" />
-
-        <div id="wPinDocsPreview" class="proof-grid"></div>
-
-        <label>Access PIN Daalein (e.g. KGG-ATS@7788)</label>
-        <input type="password" id="wAccessPinInput" placeholder="Apni branch ka PIN daalein" required />
-
-        <button type="submit" class="btn btn-success" style="margin-top:8px;">🔓 Login &amp; Mera Kaam Dekhein</button>
-      </form>
-
-      <!-- 3. BM Login (Mobile SMS OTP + PIN) -->
-      <form id="loginForm-bm" style="display:none;" onsubmit="unlockBmWithPin(event)">
-        <label>BM Ka Pura Naam</label>
-        <input type="text" id="bmPinName" placeholder="Branch Manager ka naam" required />
-
-        <label>Mobile Number (10-digit — Isi Number Par SMS OTP Aayega)</label>
+        <label>Mobile Number (10-digit — SMS OTP Se Verify Karein)</label>
         <div class="row-inline">
           <input type="tel" id="bmPinPhone" placeholder="+91 98xxxxxxxx" maxlength="16" oninput="resetBmOtpState()" required />
           <button type="button" class="btn btn-sm" id="bmSendOtpBtn" style="margin-top:0; white-space:nowrap;" onclick="sendStaffMobileOtp('bm')">📲 SMS OTP</button>
@@ -479,63 +426,13 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         </div>
         <div id="bmOtpVerifiedBadge" style="display:none; font-size:12px; color:#15803d; font-weight:700; margin-bottom:10px;">✅ BM Mobile Number SMS OTP Verified</div>
 
-        <label>Apni Branch Chunein (Sirf Is Branch Ka Kaam Dikhega)</label>
-        <select id="bmPinBranch">
-          <option value="Khagaria Main Branch">1. Khagaria (Main Branch) - KGG</option>
-          <option value="Maheshkhunt Branch">2. Maheshkhunt Branch - MHT</option>
-          <option value="Beldaur Branch">3. Beldaur Branch - BDR</option>
-          <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch - ALM</option>
-        </select>
-
-        <label>Aadhaar Card Number (12-digit)</label>
-        <input type="text" id="bmPinAadhaar" placeholder="12-digit Aadhaar number" maxlength="16" required />
-
-        <label>PAN Card Number (10-character)</label>
-        <input type="text" id="bmPinPan" placeholder="ABCDE1234F" maxlength="10" style="text-transform:uppercase;" required />
-
-        <label>Payout Mode (Bank Passbook ya UPI)</label>
-        <select id="bmPinPayoutMode" onchange="toggleBmRegPayoutFields()">
-          <option value="Passbook">Bank Passbook (Account No. + IFSC)</option>
-          <option value="UPI">UPI ID</option>
-        </select>
-
-        <div id="bmPinPassbookBox">
-          <label>Bank Account Number</label>
-          <input type="text" id="bmPinBankAcc" placeholder="Bank account number daalein" maxlength="25" />
-
-          <label>IFSC Code</label>
-          <input type="text" id="bmPinBankIfsc" placeholder="IFSC code daalein" maxlength="15" style="text-transform:uppercase;" />
-
-          <label>Account Holder Ka Naam</label>
-          <input type="text" id="bmPinBankHolder" placeholder="Passbook ke mutabik naam" />
-
-          <label>Passbook Photo (Optional)</label>
-          <input type="file" id="bmPinPassbookFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('bm', 'passbookPhotoUrl', this)" style="font-size:12px; padding:6px;" />
-        </div>
-
-        <div id="bmPinUpiBox" style="display:none;">
-          <label>UPI ID</label>
-          <input type="text" id="bmPinUpiId" placeholder="UPI ID daalein" />
-        </div>
-
-        <label>Aadhaar Card Photo</label>
-        <input type="file" id="bmPinAadhaarFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('bm', 'aadhaarPhotoUrl', this)" style="font-size:12px; padding:6px;" />
-
-        <label>PAN Card Photo</label>
-        <input type="file" id="bmPinPanFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('bm', 'panPhotoUrl', this)" style="font-size:12px; padding:6px;" />
-
-        <label>Selfie Photo</label>
-        <input type="file" id="bmPinSelfieFile" accept="image/*" capture="user" onchange="handleStaffRegPhoto('bm', 'selfiePhotoUrl', this)" style="font-size:12px; padding:6px;" />
-
-        <div id="bmPinDocsPreview" class="proof-grid"></div>
-
         <label>BM PIN Daalein</label>
-        <input type="password" id="bmAccessPinInput" placeholder="Apna PIN daalein" required />
+        <input type="password" id="bmAccessPinInput" placeholder="Apna BM PIN daalein" required />
 
-        <button type="submit" class="btn btn-success" style="margin-top:8px;">🔓 BM Login &amp; Branch Kaam Dekhein</button>
+        <button type="submit" class="btn btn-success" style="margin-top:4px;">🔓 BM Login Karein</button>
       </form>
 
-      <!-- 4. Owner Login (Google/Gmail + Owner PIN) -->
+      <!-- 4. Owner Login -->
       <form id="loginForm-owner" style="display:none;" onsubmit="unlockOwnerWithPin(event)">
         <div class="info-box">
           <strong>Owner WhatsApp Alert:</strong> <code>9693654168</code>
@@ -556,7 +453,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
     </div>
   </div>
 
-  <!-- ==================== 1. CUSTOMER PORTAL (ONLY BOOKING / SERVICES / MY BOOKING / REVIEW) ==================== -->
+  <!-- ==================== 1. CUSTOMER PORTAL ==================== -->
   <div id="portal-customer" style="display:none;">
     <div class="container" style="padding-bottom:0;">
       <div class="card" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -700,21 +597,96 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
     </nav>
   </div>
 
-  <!-- ==================== 2. TECHNICIAN / MISTRI / LEVER PORTAL (ONLY STAFF WORK) ==================== -->
+  <!-- ==================== 2. TECHNICIAN / MISTRI / LEVER PORTAL ==================== -->
   <div id="portal-technician" style="display:none;">
     <div class="container">
       <div id="workerPanel" style="display:none;">
+        <!-- Header Card -->
         <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <strong id="wWelcomeText">Namaste!</strong>
             <div id="wMetaText" style="font-size:11.5px; color:#64748b;"></div>
             <div id="wDocSummaryText" style="font-size:11px; color:#15803d; margin-top:2px;"></div>
-            <div style="margin-top:4px;"><span class="badge badge-paid" id="wAccessBadge">OTP + PIN Verified</span></div>
+            <div style="margin-top:4px;">
+              <span class="badge badge-paid" id="wAccessBadge">OTP + PIN Verified</span>
+              <button type="button" class="btn btn-dark btn-sm" id="wEditProfileBtn" style="display:none; margin-top:0; margin-left:4px; padding:2px 8px; font-size:11px;" onclick="toggleWorkerRegistrationForm(true)">✏️ Profile Update</button>
+            </div>
           </div>
           <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutToLoginPage()">Logout</button>
         </div>
 
-        <div id="workerActiveWorkArea">
+        <!-- STEP 1 AFTER LOGIN: STAFF REGISTRATION FORM -->
+        <div id="workerRegistrationSection" class="card" style="display:none;">
+          <h3>📝 Step 2: Staff Registration Complete Karein</h3>
+          <div class="info-box">
+            Login safal raha! Apna kaam dekhne ke liye pehle apna <strong>Naam, Kaam/Service, Aadhaar, PAN, Bank/UPI aur Photos</strong> bharkar register karein.
+          </div>
+          <form onsubmit="submitWorkerRegistration(event)">
+            <label>Aapka Pura Naam</label>
+            <input type="text" id="wRegName" placeholder="Apna naam likhein" required />
+
+            <label>Aapka Kaam / Service (Sirf Yahi Kaam Dikhega)</label>
+            <select id="wRegSubRole">
+              <option value="LED TV & Dish TV Technician">LED TV &amp; Dish TV Technician</option>
+              <option value="AC & Fridge Technician">AC &amp; Fridge Technician</option>
+              <option value="Fan & Appliance Technician">Fan &amp; Appliance Technician</option>
+              <option value="Bijli Mistri / Wiring">Bijli Mistri / Wiring</option>
+              <option value="Plumber Mistri">Plumber Mistri</option>
+              <option value="Tiles Mistri">Tiles Mistri</option>
+              <option value="Raj Mistri">Raj Mistri</option>
+              <option value="Putty & Painting Mistri">Putty &amp; Painting Mistri</option>
+              <option value="Labour (Lever)">Labour (Lever)</option>
+            </select>
+
+            <label>Aadhaar Card Number (12-digit)</label>
+            <input type="text" id="wRegAadhaar" placeholder="12-digit Aadhaar number" maxlength="16" required />
+
+            <label>PAN Card Number (10-character)</label>
+            <input type="text" id="wRegPan" placeholder="ABCDE1234F" maxlength="10" style="text-transform:uppercase;" required />
+
+            <label>Payout Mode (Bank Passbook ya UPI)</label>
+            <select id="wRegPayoutMode" onchange="toggleWorkerRegPayoutFields()">
+              <option value="Passbook">Bank Passbook (Account No. + IFSC)</option>
+              <option value="UPI">UPI ID</option>
+            </select>
+
+            <div id="wRegPassbookBox">
+              <label>Bank Account Number</label>
+              <input type="text" id="wRegBankAcc" placeholder="Bank account number daalein" maxlength="25" />
+
+              <label>IFSC Code</label>
+              <input type="text" id="wRegBankIfsc" placeholder="IFSC code daalein" maxlength="15" style="text-transform:uppercase;" />
+
+              <label>Account Holder Ka Naam</label>
+              <input type="text" id="wRegBankHolder" placeholder="Passbook ke mutabik naam" />
+
+              <label>Passbook Photo (Optional)</label>
+              <input type="file" id="wRegPassbookFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('worker', 'passbookPhotoUrl', this)" style="font-size:12px; padding:6px;" />
+            </div>
+
+            <div id="wRegUpiBox" style="display:none;">
+              <label>UPI ID</label>
+              <input type="text" id="wRegUpiId" placeholder="UPI ID daalein" />
+            </div>
+
+            <label>Aadhaar Card Photo</label>
+            <input type="file" id="wRegAadhaarFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('worker', 'aadhaarPhotoUrl', this)" style="font-size:12px; padding:6px;" />
+
+            <label>PAN Card Photo</label>
+            <input type="file" id="wRegPanFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('worker', 'panPhotoUrl', this)" style="font-size:12px; padding:6px;" />
+
+            <label>Selfie Photo</label>
+            <input type="file" id="wRegSelfieFile" accept="image/*" capture="user" onchange="handleStaffRegPhoto('worker', 'selfiePhotoUrl', this)" style="font-size:12px; padding:6px;" />
+
+            <div id="wRegDocsPreview" class="proof-grid"></div>
+
+            <button type="submit" class="btn btn-success" id="wRegSubmitBtn" style="margin-top:10px;">✅ Register Karein &amp; Mera Kaam Dekhein</button>
+            <button type="button" class="btn btn-dark" id="wRegCancelBtn" style="display:none; margin-top:6px;" onclick="toggleWorkerRegistrationForm(false)">❌ Cancel</button>
+          </form>
+        </div>
+
+        <!-- STEP 2 AFTER REGISTRATION: STAFF WORK AREA -->
+        <div id="workerActiveWorkArea" style="display:none;">
           <div class="card">
             <h3>🟢 Online Duty Status & Live GPS</h3>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
@@ -743,21 +715,83 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
     </div>
   </div>
 
-  <!-- ==================== 3. BM (BRANCH MANAGER) PORTAL (ONLY BM BRANCH WORK) ==================== -->
+  <!-- ==================== 3. BM (BRANCH MANAGER) PORTAL ==================== -->
   <div id="portal-bm" style="display:none;">
     <div class="container">
       <div id="bmPanel" style="display:none;">
+        <!-- BM Header Card -->
         <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <strong id="bmWelcomeText">Namaste BM!</strong>
             <div id="bmMetaText" style="font-size:11.5px; color:#64748b;"></div>
             <div id="bmDocSummaryText" style="font-size:11px; color:#15803d; margin-top:2px;"></div>
-            <div style="margin-top:4px;"><span class="badge badge-paid">BM OTP + PIN Active</span></div>
+            <div style="margin-top:4px;">
+              <span class="badge badge-paid">BM OTP + PIN Active</span>
+              <button type="button" class="btn btn-dark btn-sm" id="bmEditProfileBtn" style="display:none; margin-top:0; margin-left:4px; padding:2px 8px; font-size:11px;" onclick="toggleBmRegistrationForm(true)">✏️ Profile Update</button>
+            </div>
           </div>
           <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutToLoginPage()">Logout</button>
         </div>
 
-        <div id="bmActiveWorkspace">
+        <!-- STEP 1 AFTER LOGIN: BM REGISTRATION FORM -->
+        <div id="bmRegistrationSection" class="card" style="display:none;">
+          <h3>📝 Step 2: BM Registration Complete Karein</h3>
+          <div class="info-box">
+            BM Login safal raha! Apni branch ka kaam dekhne ke liye pehle apna <strong>Naam, Aadhaar, PAN, Bank/UPI aur Photos</strong> bharkar register karein.
+          </div>
+          <form onsubmit="submitBmRegistration(event)">
+            <label>BM Ka Pura Naam</label>
+            <input type="text" id="bmRegName" placeholder="Branch Manager ka naam" required />
+
+            <label>Aadhaar Card Number (12-digit)</label>
+            <input type="text" id="bmRegAadhaar" placeholder="12-digit Aadhaar number" maxlength="16" required />
+
+            <label>PAN Card Number (10-character)</label>
+            <input type="text" id="bmRegPan" placeholder="ABCDE1234F" maxlength="10" style="text-transform:uppercase;" required />
+
+            <label>Payout Mode (Bank Passbook ya UPI)</label>
+            <select id="bmRegPayoutMode" onchange="toggleBmRegPayoutFields()">
+              <option value="Passbook">Bank Passbook (Account No. + IFSC)</option>
+              <option value="UPI">UPI ID</option>
+            </select>
+
+            <div id="bmRegPassbookBox">
+              <label>Bank Account Number</label>
+              <input type="text" id="bmRegBankAcc" placeholder="Bank account number daalein" maxlength="25" />
+
+              <label>IFSC Code</label>
+              <input type="text" id="bmRegBankIfsc" placeholder="IFSC code daalein" maxlength="15" style="text-transform:uppercase;" />
+
+              <label>Account Holder Ka Naam</label>
+              <input type="text" id="bmRegBankHolder" placeholder="Passbook ke mutabik naam" />
+
+              <label>Passbook Photo (Optional)</label>
+              <input type="file" id="bmRegPassbookFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('bm', 'passbookPhotoUrl', this)" style="font-size:12px; padding:6px;" />
+            </div>
+
+            <div id="bmRegUpiBox" style="display:none;">
+              <label>UPI ID</label>
+              <input type="text" id="bmRegUpiId" placeholder="UPI ID daalein" />
+            </div>
+
+            <label>Aadhaar Card Photo</label>
+            <input type="file" id="bmRegAadhaarFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('bm', 'aadhaarPhotoUrl', this)" style="font-size:12px; padding:6px;" />
+
+            <label>PAN Card Photo</label>
+            <input type="file" id="bmRegPanFile" accept="image/*" capture="environment" onchange="handleStaffRegPhoto('bm', 'panPhotoUrl', this)" style="font-size:12px; padding:6px;" />
+
+            <label>Selfie Photo</label>
+            <input type="file" id="bmRegSelfieFile" accept="image/*" capture="user" onchange="handleStaffRegPhoto('bm', 'selfiePhotoUrl', this)" style="font-size:12px; padding:6px;" />
+
+            <div id="bmRegDocsPreview" class="proof-grid"></div>
+
+            <button type="submit" class="btn btn-success" id="bmRegSubmitBtn" style="margin-top:10px;">✅ Register Karein &amp; Branch Kaam Dekhein</button>
+            <button type="button" class="btn btn-dark" id="bmRegCancelBtn" style="display:none; margin-top:6px;" onclick="toggleBmRegistrationForm(false)">❌ Cancel</button>
+          </form>
+        </div>
+
+        <!-- STEP 2 AFTER REGISTRATION: BM ACTIVE WORKSPACE -->
+        <div id="bmActiveWorkspace" style="display:none;">
           <div class="card" id="bmBranchStaffPinCard">
             <h3>🔐 Meri Branch Staff PINs</h3>
             <div id="bmBranchStaffPinBox" class="info-box" style="margin-bottom:0;"></div>
@@ -794,7 +828,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
     </div>
   </div>
 
-  <!-- ==================== 4. OWNER PORTAL (ONLY OWNER CONTROL) ==================== -->
+  <!-- ==================== 4. OWNER PORTAL ==================== -->
   <div id="portal-owner" style="display:none;">
     <div class="container">
       <div id="dashboardArea" style="display:none;">
@@ -1011,7 +1045,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, doc, getDocs, setDoc, addDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth,
   signInAnonymously,
@@ -1143,7 +1177,7 @@ window.sendCustomerMobileOtp = async function() {
   }
 };
 
-// Customer Mobile SMS OTP Verify & Login -> Directly opens Customer Booking Portal
+// Customer Mobile SMS OTP Verify & Login
 window.verifyCustomerMobileOtp = async function() {
   if (!custOtpConfirmation) return alert("⚠️ Pehle SMS OTP bhejein.");
   const otpCode = (document.getElementById("custOtpCodeInput").value || "").replace(/\D/g, "").slice(0, 6);
@@ -1262,7 +1296,6 @@ function applyGoogleLoginSuccess(user, role) {
   openCustomerSubTab("book");
 }
 
-// Handle Google Redirect Login Result (mobile browsers)
 getRedirectResult(auth)
   .then((result) => {
     if (result && result.user) {
@@ -1410,6 +1443,8 @@ let selectedServiceCategory = "All";
 let currentOwner = null;
 let activeWorker = null;
 let activeBm = null;
+let isEditingWorkerRegistration = false;
+let isEditingBmRegistration = false;
 
 let bookings = [];
 let customerTrackedBookings = [];
@@ -1470,6 +1505,27 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   const dLon = toRad(lon2 - lon1);
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
   return Number((R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1));
+}
+
+function isWorkerRegistered(worker) {
+  return Boolean(
+    worker &&
+    worker.isRegistered === true &&
+    worker.name &&
+    worker.subRole &&
+    worker.aadhaarNumber &&
+    worker.panNumber
+  );
+}
+
+function isBmRegistered(bm) {
+  return Boolean(
+    bm &&
+    bm.isRegistered === true &&
+    bm.name &&
+    bm.aadhaarNumber &&
+    bm.panNumber
+  );
 }
 
 function buildWhatsappAlertLink() {
@@ -1606,6 +1662,8 @@ window.logoutToLoginPage = async function() {
   activeWorker = null;
   activeBm = null;
   currentOwner = null;
+  isEditingWorkerRegistration = false;
+  isEditingBmRegistration = false;
   currentCustomerSubTab = "book";
   custOtpConfirmation = null;
   workerOtpVerifiedPhone = "";
@@ -1921,15 +1979,15 @@ window.submitFeedback = async function(e) {
 
 // ---------------- STAFF REGISTRATION & PHOTO HELPERS ----------------
 window.toggleWorkerRegPayoutFields = function() {
-  const mode = document.getElementById("wPinPayoutMode").value;
-  document.getElementById("wPinPassbookBox").style.display = mode === "Passbook" ? "block" : "none";
-  document.getElementById("wPinUpiBox").style.display = mode === "UPI" ? "block" : "none";
+  const mode = document.getElementById("wRegPayoutMode").value;
+  document.getElementById("wRegPassbookBox").style.display = mode === "Passbook" ? "block" : "none";
+  document.getElementById("wRegUpiBox").style.display = mode === "UPI" ? "block" : "none";
 };
 
 window.toggleBmRegPayoutFields = function() {
-  const mode = document.getElementById("bmPinPayoutMode").value;
-  document.getElementById("bmPinPassbookBox").style.display = mode === "Passbook" ? "block" : "none";
-  document.getElementById("bmPinUpiBox").style.display = mode === "UPI" ? "block" : "none";
+  const mode = document.getElementById("bmRegPayoutMode").value;
+  document.getElementById("bmRegPassbookBox").style.display = mode === "Passbook" ? "block" : "none";
+  document.getElementById("bmRegUpiBox").style.display = mode === "UPI" ? "block" : "none";
 };
 
 function renderDocsPreview(containerId, docsObj) {
@@ -1949,8 +2007,9 @@ function renderDocsPreview(containerId, docsObj) {
 window.handleStaffRegPhoto = async function(targetType, fieldName, inputEl) {
   const file = inputEl.files && inputEl.files[0];
   if (!file) return;
-  const phoneEl = targetType === "bm" ? document.getElementById("bmPinPhone") : document.getElementById("wPinPhone");
-  const phoneKey = normalizePhone10(phoneEl?.value || "") || "temp";
+  const phoneKey = targetType === "bm"
+    ? (activeBm?.phone || normalizePhone10(document.getElementById("bmPinPhone")?.value || "") || "temp")
+    : (activeWorker?.phone || normalizePhone10(document.getElementById("wPinPhone")?.value || "") || "temp");
   try {
     inputEl.disabled = true;
     const compressed = await compressImageFile(file, 800, 0.65);
@@ -1960,10 +2019,10 @@ window.handleStaffRegPhoto = async function(targetType, fieldName, inputEl) {
     } catch (_) {}
     if (targetType === "bm") {
       bmRegDocs[fieldName] = finalUrl;
-      renderDocsPreview("bmPinDocsPreview", bmRegDocs);
+      renderDocsPreview("bmRegDocsPreview", bmRegDocs);
     } else {
       workerRegDocs[fieldName] = finalUrl;
-      renderDocsPreview("wPinDocsPreview", workerRegDocs);
+      renderDocsPreview("wRegDocsPreview", workerRegDocs);
     }
   } catch (err) {
     alert("❌ Photo Error: " + err.message);
@@ -1997,17 +2056,7 @@ function renderDocGalleryHtml(record) {
   return `<div class="proof-grid">${cards.map(c => `<div class="proof-card"><strong>${c.label}</strong><img src="${escapeHtml(c.url)}" alt="${c.label}"/></div>`).join("")}</div>`;
 }
 
-// ---------------- TECHNICIAN / MISTRI & LEVER LOGIN ----------------
-window.onWorkerPinRoleChange = function() {
-  const role = document.getElementById("wPinRole").value;
-  const subSel = document.getElementById("wPinSubRole");
-  if (role === "mistri_lever") {
-    subSel.value = "Plumber Mistri";
-  } else {
-    subSel.value = "LED TV & Dish TV Technician";
-  }
-};
-
+// ---------------- TECHNICIAN / MISTRI & LEVER LOGIN + POST-LOGIN REGISTRATION ----------------
 window.unlockWorkerWithPin = async function(e) {
   e.preventDefault();
   const roleKey = document.getElementById("wPinRole").value;
@@ -2026,16 +2075,92 @@ window.unlockWorkerWithPin = async function(e) {
     return alert(`❌ Galat PIN! ${branch} (${branchPins.code}) ke liye sahi PIN daalein.`);
   }
 
-  const name = document.getElementById("wPinName").value.trim();
-  const subRole = document.getElementById("wPinSubRole").value;
-  const aadhaarNumber = normalizeAadhaar12(document.getElementById("wPinAadhaar").value);
-  const panNumber = normalizePan10(document.getElementById("wPinPan").value);
-  const payoutMode = document.getElementById("wPinPayoutMode").value;
-  const bankAccountNumber = document.getElementById("wPinBankAcc").value.trim().replace(/\s+/g, "");
-  const bankIfsc = document.getElementById("wPinBankIfsc").value.trim().toUpperCase().replace(/\s+/g, "");
-  const bankHolderName = document.getElementById("wPinBankHolder").value.trim();
-  const upiId = document.getElementById("wPinUpiId").value.trim().toLowerCase();
+  await ensureAnonAuth();
+  let existing = workerProfiles[phone10] || null;
+  if (!existing) {
+    try {
+      const snap = await getDoc(doc(db, "workerProfiles", phone10));
+      if (snap.exists()) existing = snap.data();
+    } catch (_) {}
+  }
 
+  const baseSession = {
+    ...(existing || {}),
+    phone: phone10,
+    branch,
+    accessGroup: roleKey,
+    otpVerified: true,
+    pinVerified: true,
+    lastLoginAt: Date.now()
+  };
+
+  if (!baseSession.subRole) {
+    baseSession.subRole = roleKey === "mistri_lever" ? "Plumber Mistri" : "LED TV & Dish TV Technician";
+  }
+
+  await setDoc(doc(db, "workerProfiles", phone10), baseSession, { merge: true });
+  activeWorker = baseSession;
+  isEditingWorkerRegistration = !isWorkerRegistered(activeWorker);
+  seenAssignedKeys = new Set();
+  assignedListenerReady = false;
+  document.getElementById("wAccessPinInput").value = "";
+  switchPortal("technician");
+  updateNotifStatusLabel();
+};
+
+function prefillWorkerRegistrationForm(worker) {
+  if (!worker) return;
+  document.getElementById("wRegName").value = worker.name || "";
+  if (worker.subRole) {
+    document.getElementById("wRegSubRole").value = worker.subRole;
+  } else {
+    document.getElementById("wRegSubRole").value = worker.accessGroup === "mistri_lever"
+      ? "Plumber Mistri"
+      : "LED TV & Dish TV Technician";
+  }
+  document.getElementById("wRegAadhaar").value = worker.aadhaarNumber || "";
+  document.getElementById("wRegPan").value = worker.panNumber || "";
+  document.getElementById("wRegPayoutMode").value = worker.payoutMode || "Passbook";
+  toggleWorkerRegPayoutFields();
+  document.getElementById("wRegBankAcc").value = worker.bankAccountNumber || "";
+  document.getElementById("wRegBankIfsc").value = worker.bankIfsc || "";
+  document.getElementById("wRegBankHolder").value = worker.bankHolderName || "";
+  document.getElementById("wRegUpiId").value = worker.upiId || "";
+
+  workerRegDocs = {
+    aadhaarPhotoUrl: worker.aadhaarPhotoUrl || "",
+    panPhotoUrl: worker.panPhotoUrl || "",
+    selfiePhotoUrl: worker.selfiePhotoUrl || "",
+    passbookPhotoUrl: worker.passbookPhotoUrl || ""
+  };
+  renderDocsPreview("wRegDocsPreview", workerRegDocs);
+}
+
+window.toggleWorkerRegistrationForm = function(showForm) {
+  if (!activeWorker) return;
+  if (!showForm && !isWorkerRegistered(activeWorker)) {
+    return alert("⚠️ Kaam dekhne ke liye pehle registration complete karna zaroori hai.");
+  }
+  isEditingWorkerRegistration = Boolean(showForm);
+  if (isEditingWorkerRegistration) prefillWorkerRegistrationForm(activeWorker);
+  syncWorkerUI();
+};
+
+window.submitWorkerRegistration = async function(e) {
+  e.preventDefault();
+  if (!activeWorker) return;
+
+  const name = document.getElementById("wRegName").value.trim();
+  const subRole = document.getElementById("wRegSubRole").value;
+  const aadhaarNumber = normalizeAadhaar12(document.getElementById("wRegAadhaar").value);
+  const panNumber = normalizePan10(document.getElementById("wRegPan").value);
+  const payoutMode = document.getElementById("wRegPayoutMode").value;
+  const bankAccountNumber = document.getElementById("wRegBankAcc").value.trim().replace(/\s+/g, "");
+  const bankIfsc = document.getElementById("wRegBankIfsc").value.trim().toUpperCase().replace(/\s+/g, "");
+  const bankHolderName = document.getElementById("wRegBankHolder").value.trim();
+  const upiId = document.getElementById("wRegUpiId").value.trim().toLowerCase();
+
+  if (!name) return alert("⚠️ Apna naam likhein.");
   if (aadhaarNumber.length !== 12) return alert("⚠️ Sahi 12-digit Aadhaar Card Number daalein.");
   if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panNumber)) return alert("⚠️ Sahi 10-character PAN Card Number daalein.");
   if (payoutMode === "Passbook") {
@@ -2048,37 +2173,46 @@ window.unlockWorkerWithPin = async function(e) {
     return alert("⚠️ Kripya Aadhaar Card, PAN Card aur Selfie teeno photo upload karein.");
   }
 
-  await ensureAnonAuth();
-  const existing = workerProfiles[phone10] || {};
-  const payload = {
-    ...existing,
-    name,
-    phone: phone10,
-    branch,
-    subRole,
-    accessGroup: roleKey,
-    aadhaarNumber,
-    panNumber,
-    payoutMode,
-    bankAccountNumber: payoutMode === "Passbook" ? bankAccountNumber : "",
-    bankIfsc: payoutMode === "Passbook" ? bankIfsc : "",
-    bankHolderName: payoutMode === "Passbook" ? bankHolderName : "",
-    upiId: payoutMode === "UPI" ? upiId : "",
-    aadhaarPhotoUrl: workerRegDocs.aadhaarPhotoUrl,
-    panPhotoUrl: workerRegDocs.panPhotoUrl,
-    selfiePhotoUrl: workerRegDocs.selfiePhotoUrl,
-    passbookPhotoUrl: payoutMode === "Passbook" ? (workerRegDocs.passbookPhotoUrl || "") : "",
-    otpVerified: true,
-    pinVerified: true,
-    updatedAt: Date.now()
-  };
-  await setDoc(doc(db, "workerProfiles", phone10), payload, { merge: true });
-  activeWorker = payload;
-  seenAssignedKeys = new Set();
-  assignedListenerReady = false;
-  document.getElementById("wAccessPinInput").value = "";
-  switchPortal("technician");
-  updateNotifStatusLabel();
+  const btn = document.getElementById("wRegSubmitBtn");
+  btn.disabled = true;
+  btn.innerText = "⏳ Registration save ho rahi hai...";
+
+  try {
+    await ensureAnonAuth();
+    const updatedProfile = {
+      ...activeWorker,
+      name,
+      subRole,
+      aadhaarNumber,
+      panNumber,
+      payoutMode,
+      bankAccountNumber: payoutMode === "Passbook" ? bankAccountNumber : "",
+      bankIfsc: payoutMode === "Passbook" ? bankIfsc : "",
+      bankHolderName: payoutMode === "Passbook" ? bankHolderName : "",
+      upiId: payoutMode === "UPI" ? upiId : "",
+      aadhaarPhotoUrl: workerRegDocs.aadhaarPhotoUrl,
+      panPhotoUrl: workerRegDocs.panPhotoUrl,
+      selfiePhotoUrl: workerRegDocs.selfiePhotoUrl,
+      passbookPhotoUrl: payoutMode === "Passbook" ? (workerRegDocs.passbookPhotoUrl || "") : "",
+      isRegistered: true,
+      registeredAt: activeWorker.registeredAt || Date.now(),
+      updatedAt: Date.now()
+    };
+
+    await setDoc(doc(db, "workerProfiles", activeWorker.phone), updatedProfile, { merge: true });
+    activeWorker = updatedProfile;
+    isEditingWorkerRegistration = false;
+    seenAssignedKeys = new Set();
+    assignedListenerReady = false;
+    syncBookingsListenerScope();
+    syncWorkerUI();
+    alert("✅ Registration Complete! Ab aapko aapka kaam dikh raha hai.");
+  } catch (err) {
+    alert("❌ Registration Error: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "✅ Register Karein & Mera Kaam Dekhein";
+  }
 };
 
 function stopAutoGpsLoop() {
@@ -2090,7 +2224,7 @@ function stopAutoGpsLoop() {
 
 function startAutoGpsLoop() {
   stopAutoGpsLoop();
-  if (!activeWorker) return;
+  if (!activeWorker || !isWorkerRegistered(activeWorker)) return;
   autoGpsTimer = setInterval(() => {
     if (activeWorker && isWorkerCurrentlyOnline(activeWorker.phone)) {
       shareWorkerLocation(true);
@@ -2128,7 +2262,7 @@ function syncWorkerOnlineDutyBadge() {
 }
 
 window.toggleWorkerOnlineDuty = async function() {
-  if (!activeWorker) return;
+  if (!activeWorker || !isWorkerRegistered(activeWorker)) return;
   const nextOnline = !isWorkerCurrentlyOnline(activeWorker.phone);
   try {
     await setDoc(doc(db, "workerProfiles", activeWorker.phone), { isOnline: nextOnline, onlineUpdatedAt: Date.now() }, { merge: true });
@@ -2152,19 +2286,42 @@ function syncWorkerUI() {
     return;
   }
   document.getElementById("workerPanel").style.display = "block";
-  document.getElementById("wWelcomeText").innerText = `Namaste, ${activeWorker.name}!`;
-  document.getElementById("wMetaText").innerText = `${activeWorker.subRole} • ${activeWorker.branch} • 📞 ${activeWorker.phone}`;
-  document.getElementById("wDocSummaryText").innerText = formatPayoutAndDocsText(activeWorker);
-  document.getElementById("wAccessBadge").innerText = activeWorker.accessGroup === "mistri_lever"
-    ? "Mistri & Lever OTP + PIN Verified"
-    : "Technician OTP + PIN Verified";
-  updateNotifStatusLabel();
-  syncWorkerOnlineDutyBadge();
-  renderAssignedJobs();
+  const registered = isWorkerRegistered(activeWorker);
+  const showRegForm = !registered || isEditingWorkerRegistration;
+
+  document.getElementById("wWelcomeText").innerText = registered
+    ? `Namaste, ${activeWorker.name}!`
+    : `Namaste! (Registration Pending)`;
+  document.getElementById("wMetaText").innerText = registered
+    ? `${activeWorker.subRole} • ${activeWorker.branch} • 📞 ${activeWorker.phone}`
+    : `${activeWorker.branch} • 📞 ${activeWorker.phone} • Pehle Register Karein`;
+  document.getElementById("wDocSummaryText").innerText = registered ? formatPayoutAndDocsText(activeWorker) : "";
+  document.getElementById("wAccessBadge").innerText = registered
+    ? (activeWorker.accessGroup === "mistri_lever" ? "Mistri & Lever Registered" : "Technician Registered")
+    : "Step 1 Login Done • Step 2 Register Karein";
+
+  document.getElementById("wEditProfileBtn").style.display = registered && !showRegForm ? "inline-block" : "none";
+  document.getElementById("wRegCancelBtn").style.display = registered && showRegForm ? "block" : "none";
+
+  const regSec = document.getElementById("workerRegistrationSection");
+  const workArea = document.getElementById("workerActiveWorkArea");
+
+  if (showRegForm) {
+    prefillWorkerRegistrationForm(activeWorker);
+    regSec.style.display = "block";
+    workArea.style.display = "none";
+    stopAutoGpsLoop();
+  } else {
+    regSec.style.display = "none";
+    workArea.style.display = "block";
+    updateNotifStatusLabel();
+    syncWorkerOnlineDutyBadge();
+    renderAssignedJobs();
+  }
 }
 
 window.shareWorkerLocation = function(silent = false) {
-  if (!activeWorker || !navigator.geolocation) return;
+  if (!activeWorker || !isWorkerRegistered(activeWorker) || !navigator.geolocation) return;
   const label = document.getElementById("gpsStatusLabel");
   if (!silent && label) label.innerText = "⏳ GPS fetch ho raha hai...";
   navigator.geolocation.getCurrentPosition(async (pos) => {
@@ -2181,7 +2338,7 @@ window.shareWorkerLocation = function(silent = false) {
   });
 };
 
-// ---------------- BM LOGIN ----------------
+// ---------------- BM LOGIN + POST-LOGIN REGISTRATION ----------------
 window.unlockBmWithPin = async function(e) {
   e.preventDefault();
   const phone10 = normalizePhone10(document.getElementById("bmPinPhone").value);
@@ -2193,16 +2350,78 @@ window.unlockBmWithPin = async function(e) {
   const pin = document.getElementById("bmAccessPinInput").value.trim();
   if (pin !== PINS.bm) return alert("❌ Galat BM PIN! Sahi PIN daalein.");
 
-  const name = document.getElementById("bmPinName").value.trim();
   const branch = document.getElementById("bmPinBranch").value;
-  const aadhaarNumber = normalizeAadhaar12(document.getElementById("bmPinAadhaar").value);
-  const panNumber = normalizePan10(document.getElementById("bmPinPan").value);
-  const payoutMode = document.getElementById("bmPinPayoutMode").value;
-  const bankAccountNumber = document.getElementById("bmPinBankAcc").value.trim().replace(/\s+/g, "");
-  const bankIfsc = document.getElementById("bmPinBankIfsc").value.trim().toUpperCase().replace(/\s+/g, "");
-  const bankHolderName = document.getElementById("bmPinBankHolder").value.trim();
-  const upiId = document.getElementById("bmPinUpiId").value.trim().toLowerCase();
+  await ensureAnonAuth();
+  let existing = bmProfiles[phone10] || null;
+  if (!existing) {
+    try {
+      const snap = await getDoc(doc(db, "bmProfiles", phone10));
+      if (snap.exists()) existing = snap.data();
+    } catch (_) {}
+  }
 
+  const baseBmSession = {
+    ...(existing || {}),
+    phone: phone10,
+    branch,
+    role: "BM",
+    otpVerified: true,
+    pinVerified: true,
+    lastLoginAt: Date.now()
+  };
+
+  await setDoc(doc(db, "bmProfiles", phone10), baseBmSession, { merge: true });
+  activeBm = baseBmSession;
+  isEditingBmRegistration = !isBmRegistered(activeBm);
+  document.getElementById("bmAccessPinInput").value = "";
+  switchPortal("bm");
+};
+
+function prefillBmRegistrationForm(bm) {
+  if (!bm) return;
+  document.getElementById("bmRegName").value = bm.name || "";
+  document.getElementById("bmRegAadhaar").value = bm.aadhaarNumber || "";
+  document.getElementById("bmRegPan").value = bm.panNumber || "";
+  document.getElementById("bmRegPayoutMode").value = bm.payoutMode || "Passbook";
+  toggleBmRegPayoutFields();
+  document.getElementById("bmRegBankAcc").value = bm.bankAccountNumber || "";
+  document.getElementById("bmRegBankIfsc").value = bm.bankIfsc || "";
+  document.getElementById("bmRegBankHolder").value = bm.bankHolderName || "";
+  document.getElementById("bmRegUpiId").value = bm.upiId || "";
+
+  bmRegDocs = {
+    aadhaarPhotoUrl: bm.aadhaarPhotoUrl || "",
+    panPhotoUrl: bm.panPhotoUrl || "",
+    selfiePhotoUrl: bm.selfiePhotoUrl || "",
+    passbookPhotoUrl: bm.passbookPhotoUrl || ""
+  };
+  renderDocsPreview("bmRegDocsPreview", bmRegDocs);
+}
+
+window.toggleBmRegistrationForm = function(showForm) {
+  if (!activeBm) return;
+  if (!showForm && !isBmRegistered(activeBm)) {
+    return alert("⚠️ Branch kaam dekhne ke liye pehle BM registration complete karna zaroori hai.");
+  }
+  isEditingBmRegistration = Boolean(showForm);
+  if (isEditingBmRegistration) prefillBmRegistrationForm(activeBm);
+  syncBmUI();
+};
+
+window.submitBmRegistration = async function(e) {
+  e.preventDefault();
+  if (!activeBm) return;
+
+  const name = document.getElementById("bmRegName").value.trim();
+  const aadhaarNumber = normalizeAadhaar12(document.getElementById("bmRegAadhaar").value);
+  const panNumber = normalizePan10(document.getElementById("bmRegPan").value);
+  const payoutMode = document.getElementById("bmRegPayoutMode").value;
+  const bankAccountNumber = document.getElementById("bmRegBankAcc").value.trim().replace(/\s+/g, "");
+  const bankIfsc = document.getElementById("bmRegBankIfsc").value.trim().toUpperCase().replace(/\s+/g, "");
+  const bankHolderName = document.getElementById("bmRegBankHolder").value.trim();
+  const upiId = document.getElementById("bmRegUpiId").value.trim().toLowerCase();
+
+  if (!name) return alert("⚠️ BM ka pura naam likhein.");
   if (aadhaarNumber.length !== 12) return alert("⚠️ Sahi 12-digit Aadhaar Card Number daalein.");
   if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panNumber)) return alert("⚠️ Sahi 10-character PAN Card Number daalein.");
   if (payoutMode === "Passbook") {
@@ -2215,31 +2434,43 @@ window.unlockBmWithPin = async function(e) {
     return alert("⚠️ Kripya Aadhaar Card, PAN Card aur Selfie teeno photo upload karein.");
   }
 
-  await ensureAnonAuth();
-  const payload = {
-    name,
-    phone: phone10,
-    branch,
-    role: "BM",
-    aadhaarNumber,
-    panNumber,
-    payoutMode,
-    bankAccountNumber: payoutMode === "Passbook" ? bankAccountNumber : "",
-    bankIfsc: payoutMode === "Passbook" ? bankIfsc : "",
-    bankHolderName: payoutMode === "Passbook" ? bankHolderName : "",
-    upiId: payoutMode === "UPI" ? upiId : "",
-    aadhaarPhotoUrl: bmRegDocs.aadhaarPhotoUrl,
-    panPhotoUrl: bmRegDocs.panPhotoUrl,
-    selfiePhotoUrl: bmRegDocs.selfiePhotoUrl,
-    passbookPhotoUrl: payoutMode === "Passbook" ? (bmRegDocs.passbookPhotoUrl || "") : "",
-    otpVerified: true,
-    pinVerified: true,
-    updatedAt: Date.now()
-  };
-  await setDoc(doc(db, "bmProfiles", phone10), payload, { merge: true });
-  activeBm = payload;
-  document.getElementById("bmAccessPinInput").value = "";
-  switchPortal("bm");
+  const btn = document.getElementById("bmRegSubmitBtn");
+  btn.disabled = true;
+  btn.innerText = "⏳ Registration save ho rahi hai...";
+
+  try {
+    await ensureAnonAuth();
+    const updatedBm = {
+      ...activeBm,
+      name,
+      aadhaarNumber,
+      panNumber,
+      payoutMode,
+      bankAccountNumber: payoutMode === "Passbook" ? bankAccountNumber : "",
+      bankIfsc: payoutMode === "Passbook" ? bankIfsc : "",
+      bankHolderName: payoutMode === "Passbook" ? bankHolderName : "",
+      upiId: payoutMode === "UPI" ? upiId : "",
+      aadhaarPhotoUrl: bmRegDocs.aadhaarPhotoUrl,
+      panPhotoUrl: bmRegDocs.panPhotoUrl,
+      selfiePhotoUrl: bmRegDocs.selfiePhotoUrl,
+      passbookPhotoUrl: payoutMode === "Passbook" ? (bmRegDocs.passbookPhotoUrl || "") : "",
+      isRegistered: true,
+      registeredAt: activeBm.registeredAt || Date.now(),
+      updatedAt: Date.now()
+    };
+
+    await setDoc(doc(db, "bmProfiles", activeBm.phone), updatedBm, { merge: true });
+    activeBm = updatedBm;
+    isEditingBmRegistration = false;
+    syncBookingsListenerScope();
+    syncBmUI();
+    alert("✅ BM Registration Complete! Ab aapko aapki branch ka kaam dikh raha hai.");
+  } catch (err) {
+    alert("❌ BM Registration Error: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "✅ Register Karein & Branch Kaam Dekhein";
+  }
 };
 
 function renderBmBranchStaffPins() {
@@ -2259,16 +2490,38 @@ function syncBmUI() {
     return;
   }
   document.getElementById("bmPanel").style.display = "block";
-  document.getElementById("bmWelcomeText").innerText = `Namaste, ${activeBm.name}!`;
-  document.getElementById("bmMetaText").innerText = `Branch Manager • ${activeBm.branch} • 📞 ${activeBm.phone}`;
-  document.getElementById("bmDocSummaryText").innerText = formatPayoutAndDocsText(activeBm);
-  renderBmBranchStaffPins();
-  renderBmBookings();
-  renderBmWorkersList();
+  const registered = isBmRegistered(activeBm);
+  const showRegForm = !registered || isEditingBmRegistration;
+
+  document.getElementById("bmWelcomeText").innerText = registered
+    ? `Namaste, ${activeBm.name}!`
+    : `Namaste BM! (Registration Pending)`;
+  document.getElementById("bmMetaText").innerText = registered
+    ? `Branch Manager • ${activeBm.branch} • 📞 ${activeBm.phone}`
+    : `${activeBm.branch} • 📞 ${activeBm.phone} • Pehle Register Karein`;
+  document.getElementById("bmDocSummaryText").innerText = registered ? formatPayoutAndDocsText(activeBm) : "";
+
+  document.getElementById("bmEditProfileBtn").style.display = registered && !showRegForm ? "inline-block" : "none";
+  document.getElementById("bmRegCancelBtn").style.display = registered && showRegForm ? "block" : "none";
+
+  const regSec = document.getElementById("bmRegistrationSection");
+  const workSec = document.getElementById("bmActiveWorkspace");
+
+  if (showRegForm) {
+    prefillBmRegistrationForm(activeBm);
+    regSec.style.display = "block";
+    workSec.style.display = "none";
+  } else {
+    regSec.style.display = "none";
+    workSec.style.display = "block";
+    renderBmBranchStaffPins();
+    renderBmBookings();
+    renderBmWorkersList();
+  }
 }
 
 window.confirmOrderByBm = async function(docId) {
-  if (!activeBm || currentPortal !== "bm") return;
+  if (!activeBm || currentPortal !== "bm" || !isBmRegistered(activeBm)) return;
   const updateData = {
     status: "Confirmed",
     confirmedByBm: `${activeBm.name} (${activeBm.phone})`,
@@ -2279,7 +2532,7 @@ window.confirmOrderByBm = async function(docId) {
 };
 
 window.renderBmBookings = function() {
-  if (!activeBm || currentPortal !== "bm") return;
+  if (!activeBm || currentPortal !== "bm" || !isBmRegistered(activeBm)) return;
   const listEl = document.getElementById("bmBookingsList");
   if (!listEl) return;
   const statusFilter = document.getElementById("bmStatusFilter").value;
@@ -2337,7 +2590,7 @@ window.renderBmBookings = function() {
 };
 
 function renderBmWorkersList() {
-  if (!activeBm || currentPortal !== "bm") return;
+  if (!activeBm || currentPortal !== "bm" || !isBmRegistered(activeBm)) return;
   const el = document.getElementById("bmWorkersList");
   if (!el) return;
   const workers = getStaffList().filter(w => w.branch === activeBm.branch);
@@ -2390,7 +2643,7 @@ function syncOwnerUI() {
 }
 
 function getStaffList() {
-  return Object.values(workerProfiles).filter(w => w && w.name);
+  return Object.values(workerProfiles).filter(w => w && w.name && isWorkerRegistered(w));
 }
 
 function getCompletedJobsByWorker() {
@@ -2418,7 +2671,7 @@ function renderRevenueSummary() {
 function renderOwnerBmSection() {
   const el = document.getElementById("ownerBmList");
   if (!el) return;
-  const list = Object.values(bmProfiles).filter(b => b && b.name);
+  const list = Object.values(bmProfiles).filter(b => b && b.name && isBmRegistered(b));
   if (!list.length) {
     el.innerHTML = `<p style="font-size:12px; color:#64748b;">Abhi koi BM registered nahi hai.</p>`;
     return;
@@ -2796,7 +3049,7 @@ function renderJobReportPhotoPreviews() {
 }
 
 window.openJobReportModal = function(docId) {
-  if (!activeWorker || currentPortal !== "technician") return;
+  if (!activeWorker || currentPortal !== "technician" || !isWorkerRegistered(activeWorker)) return;
   const b = bookings.find(item => (item.docId || item.id) === docId);
   if (!b) return;
   jobReportDraft = { docId, afterPhoto: b.afterPhoto || "", partPhoto: b.partPhoto || "", hasSignature: Boolean(b.customerSignature) };
@@ -2884,7 +3137,7 @@ window.submitJobCompletionReport = async function(e) {
 };
 
 window.acceptOpenJobByWorker = async function(docId) {
-  if (!activeWorker || currentPortal !== "technician") return;
+  if (!activeWorker || currentPortal !== "technician" || !isWorkerRegistered(activeWorker)) return;
   try {
     await updateDoc(doc(db, "bookings", docId), {
       status: "Assigned",
@@ -2899,7 +3152,7 @@ window.acceptOpenJobByWorker = async function(docId) {
 };
 
 function renderAssignedJobs() {
-  if (!activeWorker || currentPortal !== "technician") return;
+  if (!activeWorker || currentPortal !== "technician" || !isWorkerRegistered(activeWorker)) return;
 
   const relevantBookings = bookings.filter(b =>
     b.branch === activeWorker.branch && doesBookingMatchWorkerService(b, activeWorker)
@@ -2983,14 +3236,14 @@ function syncBookingsListenerScope() {
     return;
   }
 
-  if (currentPortal === "bm" && activeBm) {
+  if (currentPortal === "bm" && activeBm && isBmRegistered(activeBm)) {
     bookingsUnsub = onSnapshot(
       query(collection(db, "bookings"), where("branch", "==", activeBm.branch)),
       (snap) => {
         bookings = snap.docs
           .map(d => ({ docId: d.id, ...d.data() }))
           .sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a));
-        if (currentPortal === "bm" && activeBm) renderBmBookings();
+        if (currentPortal === "bm" && activeBm && isBmRegistered(activeBm)) renderBmBookings();
       },
       (err) => {
         console.error("BM Live Sync Error:", err);
@@ -3000,7 +3253,7 @@ function syncBookingsListenerScope() {
     return;
   }
 
-  if (currentPortal === "technician" && activeWorker) {
+  if (currentPortal === "technician" && activeWorker && isWorkerRegistered(activeWorker)) {
     bookingsUnsub = onSnapshot(
       query(collection(db, "bookings"), where("branch", "==", activeWorker.branch)),
       (snap) => {
@@ -3025,7 +3278,7 @@ function syncBookingsListenerScope() {
           });
         }
 
-        if (currentPortal === "technician" && activeWorker) renderAssignedJobs();
+        if (currentPortal === "technician" && activeWorker && isWorkerRegistered(activeWorker)) renderAssignedJobs();
       },
       (err) => {
         console.error("Tech Sync Error:", err);
@@ -3046,14 +3299,14 @@ function initListeners() {
   unsubListeners.push(onSnapshot(collection(db, "workerLocations"), (snap) => {
     const map = {}; snap.forEach(d => { map[d.id] = d.data(); }); workerLocations = map;
     if (currentPortal === "owner" && currentOwner) { renderOnlineWorkersForOwner(); renderWorkersDirectory(); }
-    if (currentPortal === "bm" && activeBm) renderBmWorkersList();
-    if (currentPortal === "technician" && activeWorker) syncWorkerOnlineDutyBadge();
+    if (currentPortal === "bm" && activeBm && isBmRegistered(activeBm)) renderBmWorkersList();
+    if (currentPortal === "technician" && activeWorker && isWorkerRegistered(activeWorker)) syncWorkerOnlineDutyBadge();
   }, (err) => console.error("workerLocations error:", err)));
 
   unsubListeners.push(onSnapshot(collection(db, "workerProfiles"), (snap) => {
     const map = {}; snap.forEach(d => { map[d.id] = d.data(); }); workerProfiles = map;
     if (currentPortal === "owner" && currentOwner) { renderOnlineWorkersForOwner(); renderWorkersDirectory(); }
-    if (currentPortal === "bm" && activeBm) renderBmWorkersList();
+    if (currentPortal === "bm" && activeBm && isBmRegistered(activeBm)) renderBmWorkersList();
     if (currentPortal === "technician" && activeWorker && map[activeWorker.phone]) {
       activeWorker = { ...activeWorker, ...map[activeWorker.phone] };
       syncWorkerUI();
@@ -3076,8 +3329,8 @@ document.getElementById("custDate").value = getLocalTodayString();
 toggleTxnField();
 toggleWorkerRegPayoutFields();
 toggleBmRegPayoutFields();
-renderDocsPreview("wPinDocsPreview", workerRegDocs);
-renderDocsPreview("bmPinDocsPreview", bmRegDocs);
+renderDocsPreview("wRegDocsPreview", workerRegDocs);
+renderDocsPreview("bmRegDocsPreview", bmRegDocs);
 renderServiceTiles();
 updateNotifStatusLabel();
 initListeners();
