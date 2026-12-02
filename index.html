@@ -250,6 +250,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 .btn-danger { background: var(--danger); }
 .btn-loc { background: #0284c7; color: #fff; }
 .btn-dark { background: #334155; color: #fff; }
+.btn-phonepe { background: #5f259f; color: #fff; }
 .btn-sm { padding: 6px 10px; font-size: 12px; width: auto; margin-right: 5px; margin-top: 6px; }
 .row-inline { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
 .row-inline input { margin-bottom: 0; }
@@ -500,15 +501,10 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           <input type="date" id="custDate" required />
 
           <label>Payment Mode</label>
-          <select id="custPaymentMode" onchange="toggleTxnField()">
-            <option value="UPI">UPI (manishkumarkgg181@ybl)</option>
+          <select id="custPaymentMode">
+            <option value="Online Payment (UPI)">Online Payment (UPI: manishkumarkgg181@ybl)</option>
             <option value="Cash After Visit">Cash After Visit (₹200 Visit Charge)</option>
           </select>
-
-          <div id="txnBox">
-            <label>UPI Transaction / UTR ID</label>
-            <input type="text" id="custTxnId" placeholder="12-digit UTR / Txn ID daalein" />
-          </div>
 
           <button type="submit" class="btn btn-success" id="bookBtn">✅ Booking Confirm Karein (₹200 Visit)</button>
         </form>
@@ -1061,6 +1057,38 @@ function getBranchStaffPins(branchName) {
 }
 
 const WHATSAPP_BUSINESS_LINK = "https://wa.me/message/6ZACIQSTRIXWK1";
+const UPI_ID_PAYEE = "manishkumarkgg181@ybl";
+
+function buildUpiPaymentLink(bookingId, amount) {
+  const amt = Number(amount) || DEFAULT_VISITING_FEE;
+  const note = encodeURIComponent(`ATS Booking #${bookingId}`);
+  const payeeName = encodeURIComponent("Apna Technical Services");
+  return `upi://pay?pa=${encodeURIComponent(UPI_ID_PAYEE)}&pn=${payeeName}&am=${amt}&cu=INR&tn=${note}`;
+}
+
+function triggerUpiIntent(upiUrl) {
+  // PhonePe / UPI apps ko direct open karne ke liye hidden anchor + location trigger
+  const a = document.createElement("a");
+  a.href = upiUrl;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    try { document.body.removeChild(a); } catch (_) {}
+  }, 150);
+  try {
+    window.location.href = upiUrl;
+  } catch (_) {}
+}
+
+window.openOnlinePaymentForBooking = function(bookingId, amount) {
+  const amt = Number(amount) || DEFAULT_VISITING_FEE;
+  const upiUrl = buildUpiPaymentLink(bookingId, amt);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(UPI_ID_PAYEE).catch(() => {});
+  }
+  triggerUpiIntent(upiUrl);
+};
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -1605,11 +1633,6 @@ window.selectServiceAndBook = function(serviceName) {
   openCustomerSubTab("book");
 };
 
-window.toggleTxnField = function() {
-  const mode = document.getElementById("custPaymentMode").value;
-  document.getElementById("txnBox").style.display = mode === "UPI" ? "block" : "none";
-};
-
 window.updateDistancePreview = function() {
   const el = document.getElementById("distInfoText");
   if (!coordsObj) {
@@ -1648,9 +1671,7 @@ window.submitBooking = async function(e) {
   const address = document.getElementById("custAddress").value.trim();
   const date = document.getElementById("custDate").value;
   const paymentMode = document.getElementById("custPaymentMode").value;
-  const txnId = paymentMode === "UPI"
-    ? (document.getElementById("custTxnId").value.trim() || "UPI-PENDING")
-    : "CASH-ON-VISIT";
+  const txnId = paymentMode.includes("Online") ? "ONLINE-UPI" : "CASH-AFTER-VISIT";
 
   if (phone10.length !== 10) return alert("⚠️ Sahi 10-digit mobile number daalein.");
   if (calculatedDistKm !== null && calculatedDistKm > MAX_RADIUS_KM) {
@@ -1709,10 +1730,14 @@ window.submitBooking = async function(e) {
       waBanner.innerHTML = `
         <strong>✅ Booking #${escapeHtml(bookingId)} Confirm!</strong><br/>
         Visit charge ₹200 hai; baaki kaam jaanne ke baad price fix hoga.<br/>
-        <a href="${escapeHtml(buildWhatsappAlertLink())}" target="_blank" rel="noopener" class="btn btn-success btn-sm" style="margin-top:8px;">📲 WhatsApp Alert Kholein</a>
+        <button type="button" class="btn btn-phonepe btn-sm" style="margin-top:8px;" onclick="openOnlinePaymentForBooking('${escapeHtml(bookingId)}', ${DEFAULT_VISITING_FEE})">📲 PhonePe / UPI Se Pay Karein</button>
+        <a href="${escapeHtml(buildWhatsappAlertLink())}" target="_blank" rel="noopener" class="btn btn-success btn-sm" style="margin-top:8px;">📲 WhatsApp Alert</a>
       `;
     }
-    alert(`✅ Booking Confirm! ID: #${bookingId}\nVisit Charge: ₹200 (Baaki kaam jaanne ke baad price fix hoga)`);
+
+    if (paymentMode.includes("Online")) {
+      triggerUpiIntent(buildUpiPaymentLink(bookingId, DEFAULT_VISITING_FEE));
+    }
   } catch (err) {
     alert("❌ Booking Error: " + err.message);
   } finally {
@@ -1750,6 +1775,7 @@ window.renderCustomerBookings = async function() {
   }
 
   listEl.innerHTML = sourceList.map(b => {
+    const amount = getBookingAmount(b);
     const payBadge = b.upiVerified
       ? `<span class="badge badge-paid">UPI Verified</span>`
       : `<span class="badge badge-pending">${escapeHtml(b.paymentMode || "Pending")}</span>`;
@@ -1759,9 +1785,10 @@ window.renderCustomerBookings = async function() {
           <strong>#${escapeHtml(b.id)} - ${escapeHtml(b.service)}</strong>
           <span class="badge">${escapeHtml(b.status || "Pending")}</span>
         </div>
-        <div><strong>Branch:</strong> ${escapeHtml(b.branch)} | <strong>Amount:</strong> ₹${getBookingAmount(b)} (Kaam ke baad price fix)</div>
+        <div><strong>Branch:</strong> ${escapeHtml(b.branch)} | <strong>Amount:</strong> ₹${amount} (Kaam ke baad price fix)</div>
         <div><strong>Date:</strong> ${escapeHtml(b.date)} | ${payBadge}</div>
         ${b.assignedWorkerName ? `<div><strong>Staff:</strong> ${escapeHtml(b.assignedWorkerName)} (${escapeHtml(b.assignedWorkerPhone || "")})</div>` : `<div><strong>Staff:</strong> Jaldi assign kiya jayega</div>`}
+        <button type="button" class="btn btn-phonepe btn-sm" onclick="openOnlinePaymentForBooking('${escapeHtml(b.id)}', ${amount})">📲 PhonePe / UPI Pay</button>
         <a href="${escapeHtml(buildWhatsappAlertLink())}" target="_blank" rel="noopener" class="btn btn-success btn-sm">📲 WhatsApp Alert</a>
       </div>
     `;
@@ -3160,7 +3187,6 @@ function initListeners() {
 onAuthStateChanged(auth, () => {});
 
 document.getElementById("custDate").value = getLocalTodayString();
-toggleTxnField();
 toggleWorkerRegPayoutFields();
 toggleBmRegPayoutFields();
 renderDocsPreview("wRegDocsPreview", workerRegDocs);
