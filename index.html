@@ -384,10 +384,38 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 .stat-box { background: white; padding: 12px; border-radius: 10px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-top: 3px solid var(--accent); }
 .stat-box.green { border-top-color: var(--success); }
 .stat-box.amber { border-top-color: var(--secondary); }
+.stat-box.purple { border-top-color: #7c3aed; }
 .stat-num { font-size: 20px; font-weight: bold; color: #1e3a8a; }
 .stat-box.green .stat-num { color: #15803d; }
 .stat-box.amber .stat-num { color: #b45309; }
+.stat-box.purple .stat-num { color: #6d28d9; }
 .stat-label { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+.hisab-tab-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.hisab-tab-btn {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hisab-tab-btn.active {
+  background: #1d4ed8;
+  color: #fff;
+  border-color: #1d4ed8;
+}
+.hisab-table-wrap { width: 100%; overflow-x: auto; }
+.hisab-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.hisab-table th, .hisab-table td {
+  border: 1px solid #e2e8f0;
+  padding: 7px 6px;
+  text-align: left;
+}
+.hisab-table th { background: #eff6ff; color: #1e3a8a; font-weight: 700; }
+
 .order-item { border-left: 4px solid var(--accent); background: #f8fafc; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 12.5px; line-height: 1.45; }
 .order-item.online-worker { border-left-color: var(--success); background: #f0fdf4; }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; background: #e2e8f0; color: #1e293b; }
@@ -1046,6 +1074,40 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           </div>
         </div>
 
+        <!-- OWNER SAB HISAB (COMPLETE ACCOUNTS & LEDGER SECTION) -->
+        <div class="card" id="ownerSabHisabCard">
+          <h3>📊 Sab Hisab (Complete Accounts &amp; Ledger)</h3>
+          <div class="stats-grid">
+            <div class="stat-box purple">
+              <div class="stat-num" id="hisabGrossTotal">₹0</div>
+              <div class="stat-label">Total Booking Value</div>
+            </div>
+            <div class="stat-box green">
+              <div class="stat-num" id="hisabCompletedTotal">₹0</div>
+              <div class="stat-label">Completed Jobs Bill</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-num" id="hisabVisitTotal">₹0</div>
+              <div class="stat-label">Total Visit Charges</div>
+            </div>
+            <div class="stat-box amber">
+              <div class="stat-num" id="hisabPartTotal">₹0</div>
+              <div class="stat-label">Kaam / Samaan Charges</div>
+            </div>
+          </div>
+
+          <div class="hisab-tab-bar">
+            <button type="button" class="hisab-tab-btn active" id="htab-branch" onclick="switchHisabTab('branch')">🏢 Branch Hisab</button>
+            <button type="button" class="hisab-tab-btn" id="htab-staff" onclick="switchHisabTab('staff')">👷 Staff / BM Hisab</button>
+            <button type="button" class="hisab-tab-btn" id="htab-ledger" onclick="switchHisabTab('ledger')">🧾 Booking Ledger</button>
+            <button type="button" class="btn btn-dark btn-sm" style="margin-top:0; margin-left:auto;" onclick="exportHisabCsv()">📥 CSV</button>
+          </div>
+
+          <div id="hisabView-branch"></div>
+          <div id="hisabView-staff" style="display:none;"></div>
+          <div id="hisabView-ledger" style="display:none;"></div>
+        </div>
+
         <div class="card">
           <h3>👔 Registered BM List &amp; Documents</h3>
           <div id="ownerBmList"></div>
@@ -1270,6 +1332,8 @@ const BRANCH_CODES = {
   "Alamnagar - Khurhan Branch": "ALM"
 };
 
+const ALL_BRANCH_NAMES = Object.keys(BRANCH_CODES);
+
 const PINS = {
   owner: "manishRM@3344",
   bm: "ATS@3344",
@@ -1378,7 +1442,7 @@ const rtdb = getDatabase(app);
 const auth = getAuth(app);
 const storage = getStorage(app);
 
-const SESSION_STORAGE_KEY = "ats_persisted_session_rtdb_v3";
+const SESSION_STORAGE_KEY = "ats_persisted_session_rtdb_v4";
 
 function savePersistedSession() {
   try {
@@ -1401,6 +1465,8 @@ function clearPersistedSession() {
   try {
     localStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    localStorage.removeItem("ats_persisted_session_rtdb_v3");
+    sessionStorage.removeItem("ats_persisted_session_rtdb_v3");
     localStorage.removeItem("ats_persisted_session_rtdb_v2");
     sessionStorage.removeItem("ats_persisted_session_rtdb_v2");
     localStorage.removeItem("ats_persisted_session_rtdb_v1");
@@ -1426,6 +1492,7 @@ let pendingRoleAuth = null;
 let otpConfirmationResult = null;
 let pendingOtpContext = null;
 let recaptchaVerifierInstance = null;
+let activeHisabTab = "branch";
 
 function ensureRecaptchaVerifier() {
   if (recaptchaVerifierInstance) {
@@ -1881,6 +1948,9 @@ function escapeHtml(str) {
 function getBookingAmount(b) {
   const amt = Number(b.finalAmount);
   return Number.isFinite(amt) && amt > 0 ? amt : DEFAULT_VISITING_FEE;
+}
+function formatRupee(num) {
+  return `₹${(Number(num) || 0).toLocaleString("en-IN")}`;
 }
 function getCreatedAtMs(b) {
   if (typeof b.createdAt === "number") return b.createdAt;
@@ -3296,6 +3366,188 @@ function renderRevenueSummary() {
   document.getElementById("statPendingRevenue").innerText = `₹${pendingTotal.toLocaleString("en-IN")}`;
 }
 
+window.switchHisabTab = function(tabName) {
+  activeHisabTab = tabName;
+  ["branch", "staff", "ledger"].forEach(t => {
+    const btn = document.getElementById("htab-" + t);
+    const view = document.getElementById("hisabView-" + t);
+    if (btn) btn.classList.toggle("active", t === tabName);
+    if (view) view.style.display = t === tabName ? "block" : "none";
+  });
+  renderOwnerSabHisab();
+};
+
+window.exportHisabCsv = function() {
+  if (!isOwnerEmailValid(currentOwner)) return;
+  const headers = ["Booking ID", "Date", "Branch", "Service", "Customer", "Phone", "Status", "Visit Fee", "Part Fee", "Total Amount", "UPI Verified", "Assigned Staff"];
+  const rows = bookings.map(b => {
+    const vFee = Number(b.visitingFee ?? DEFAULT_VISITING_FEE) || 0;
+    const pAmt = Number(b.partAmount ?? 0) || 0;
+    const total = getBookingAmount(b);
+    return [
+      b.id || "",
+      b.date || "",
+      b.branch || "",
+      b.service || "",
+      b.customerName || "",
+      b.customerPhone || "",
+      b.status || "Pending",
+      vFee,
+      pAmt,
+      total,
+      b.upiVerified ? "Yes" : "No",
+      b.assignedWorkerName || ""
+    ].map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",");
+  });
+  const csvContent = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `ATS_Sab_Hisab_${getLocalTodayString()}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  setTimeout(() => {
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }, 200);
+};
+
+function renderOwnerSabHisab() {
+  if (!isOwnerEmailValid(currentOwner)) return;
+
+  let grossTotal = 0;
+  let completedTotal = 0;
+  let visitTotal = 0;
+  let partTotal = 0;
+
+  bookings.forEach(b => {
+    if (b.status === "Cancelled") return;
+    const vFee = Number(b.visitingFee ?? DEFAULT_VISITING_FEE) || 0;
+    const pAmt = Number(b.partAmount ?? 0) || 0;
+    const amt = getBookingAmount(b);
+    grossTotal += amt;
+    visitTotal += vFee;
+    partTotal += pAmt;
+    if (b.status === "Completed") completedTotal += amt;
+  });
+
+  document.getElementById("hisabGrossTotal").innerText = formatRupee(grossTotal);
+  document.getElementById("hisabCompletedTotal").innerText = formatRupee(completedTotal);
+  document.getElementById("hisabVisitTotal").innerText = formatRupee(visitTotal);
+  document.getElementById("hisabPartTotal").innerText = formatRupee(partTotal);
+
+  const branchView = document.getElementById("hisabView-branch");
+  if (branchView) {
+    const branchRows = ALL_BRANCH_NAMES.map(branchName => {
+      const bOrders = bookings.filter(b => b.branch === branchName && b.status !== "Cancelled");
+      const doneOrders = bOrders.filter(b => b.status === "Completed");
+      const totalAmt = bOrders.reduce((s, o) => s + getBookingAmount(o), 0);
+      const paidAmt = bOrders.filter(o => o.upiVerified).reduce((s, o) => s + getBookingAmount(o), 0);
+      return `
+        <tr>
+          <td><strong>${escapeHtml(branchName)}</strong></td>
+          <td>${bOrders.length} (${doneOrders.length} Done)</td>
+          <td><strong>${formatRupee(totalAmt)}</strong></td>
+          <td style="color:#15803d; font-weight:700;">${formatRupee(paidAmt)}</td>
+        </tr>
+      `;
+    }).join("");
+    branchView.innerHTML = `
+      <div class="hisab-table-wrap">
+        <table class="hisab-table">
+          <thead>
+            <tr>
+              <th>Branch</th>
+              <th>Orders</th>
+              <th>Total Hisab</th>
+              <th>UPI Verified</th>
+            </tr>
+          </thead>
+          <tbody>${branchRows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  const staffView = document.getElementById("hisabView-staff");
+  if (staffView) {
+    const staffList = getStaffList();
+    if (!staffList.length) {
+      staffView.innerHTML = `<p style="font-size:12px; color:#64748b;">Abhi koi staff registered nahi hai.</p>`;
+    } else {
+      const staffRows = staffList.map(w => {
+        const p10 = normalizePhone10(w.phone);
+        const wOrders = bookings.filter(b => b.status !== "Cancelled" && p10 && normalizePhone10(b.assignedWorkerPhone) === p10);
+        const doneCount = wOrders.filter(b => b.status === "Completed").length;
+        const billedSum = wOrders.reduce((s, o) => s + getBookingAmount(o), 0);
+        const payoutInfo = w.payoutMode === "UPI" && w.upiId
+          ? `UPI: ${w.upiId}`
+          : (w.bankAccountNumber ? `A/c: ${w.bankAccountNumber}` : "—");
+        return `
+          <tr>
+            <td><strong>${escapeHtml(w.name)}</strong><br/><span style="color:#64748b;">${escapeHtml(w.subRole || "Staff")}</span></td>
+            <td>${wOrders.length} (${doneCount} Done)</td>
+            <td><strong>${formatRupee(billedSum)}</strong></td>
+            <td>${escapeHtml(payoutInfo)}</td>
+          </tr>
+        `;
+      }).join("");
+      staffView.innerHTML = `
+        <div class="hisab-table-wrap">
+          <table class="hisab-table">
+            <thead>
+              <tr>
+                <th>Staff</th>
+                <th>Jobs</th>
+                <th>Kaam Hisab</th>
+                <th>Payout</th>
+              </tr>
+            </thead>
+            <tbody>${staffRows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+  }
+
+  const ledgerView = document.getElementById("hisabView-ledger");
+  if (ledgerView) {
+    const recent = bookings.slice(0, 15);
+    if (!recent.length) {
+      ledgerView.innerHTML = `<p style="font-size:12px; color:#64748b;">Abhi koi booking ledger entry nahi hai.</p>`;
+    } else {
+      const ledgerRows = recent.map(b => {
+        const amt = getBookingAmount(b);
+        const tag = b.upiVerified ? "✅ Verified" : `⏳ ${escapeHtml(b.status || "Pending")}`;
+        return `
+          <tr>
+            <td><strong>#${escapeHtml(b.id)}</strong><br/><span>${escapeHtml(b.customerName || "")}</span></td>
+            <td>${escapeHtml(b.service || "")}<br/><span style="color:#64748b;">${escapeHtml(b.branch || "")}</span></td>
+            <td><strong>${formatRupee(amt)}</strong></td>
+            <td>${tag}</td>
+          </tr>
+        `;
+      }).join("");
+      ledgerView.innerHTML = `
+        <div class="hisab-table-wrap">
+          <table class="hisab-table">
+            <thead>
+              <tr>
+                <th>ID / Customer</th>
+                <th>Service / Branch</th>
+                <th>Hisab</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>${ledgerRows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+  }
+}
+
 function renderOwnerBmSection() {
   const el = document.getElementById("ownerBmList");
   if (!el) return;
@@ -3403,9 +3655,10 @@ function renderOwnerAll() {
   document.getElementById("statTotalOrders").innerText = bookings.length;
   document.getElementById("statPaidOrders").innerText = bookings.filter(b => b.upiVerified).length;
   document.getElementById("statCompleted").innerText = bookings.filter(b => b.status === "Completed").length;
+  renderRevenueSummary();
+  renderOwnerSabHisab();
   renderOwnerBmSection();
   renderOnlineWorkersForOwner();
-  renderRevenueSummary();
   renderWorkersDirectory();
   renderBookings();
 }
@@ -3920,7 +4173,7 @@ function initListeners() {
 
   unsubListeners.push(onValue(dbRef(rtdb, "workerProfiles"), (snap) => {
     workerProfiles = snap.exists() ? snap.val() : {};
-    if (currentPortal === "owner" && isOwnerEmailValid(currentOwner)) { renderOnlineWorkersForOwner(); renderWorkersDirectory(); renderBookings(); }
+    if (currentPortal === "owner" && isOwnerEmailValid(currentOwner)) { renderOnlineWorkersForOwner(); renderWorkersDirectory(); renderBookings(); renderOwnerSabHisab(); }
     if (currentPortal === "bm" && activeBm && isBmRegistered(activeBm)) { renderBmWorkersList(); renderBmBookings(); }
     if (currentPortal === "technician" && activeWorker) {
       const k = getWorkerKey(activeWorker);
