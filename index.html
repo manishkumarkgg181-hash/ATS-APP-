@@ -171,9 +171,17 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
   padding: 11px;
   font-size: 12px;
   color: #14532d;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 .helpline-info-card.open { display: block; }
+
+.rules-list {
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: #1e293b;
+  line-height: 1.55;
+}
+.rules-list li { margin-bottom: 6px; }
 
 .brand-banner {
   background: linear-gradient(135deg, #0f172a, #1e3a8a);
@@ -457,20 +465,28 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
       <button type="button" class="drawer-close-btn" onclick="closeSideDrawer()">✕</button>
     </div>
     <div class="drawer-list">
-      <button type="button" class="drawer-item-btn" onclick="openMyBookingFromMenu()">
+      <button type="button" id="drawerMyBookingBtn" class="drawer-item-btn" onclick="openMyBookingFromMenu()">
         <span>📦</span>
         <span>My Booking</span>
       </button>
 
-      <button type="button" class="drawer-item-btn helpline" onclick="toggleHelplineBoxInMenu()">
-        <span>📞</span>
-        <span>Helpline (WhatsApp &amp; Number)</span>
+      <button type="button" class="drawer-item-btn" onclick="openAppRulesModal()">
+        <span>📜</span>
+        <span>5 Rules / Niyam</span>
       </button>
 
+      <button type="button" class="drawer-item-btn helpline" onclick="toggleHelplineBoxInMenu()">
+        <span>📞</span>
+        <span>Helpline (Email, Phone, WhatsApp, Website)</span>
+      </button>
+
+      <!-- HELPLINE ONLY: Email, Phone Number, WhatsApp, Website -->
       <div id="helplineDetailsBox" class="helpline-info-card">
-        <div><strong>WhatsApp Number:</strong> <a href="tel:9693654168">9693654168</a></div>
+        <div><strong>Email:</strong> <a href="mailto:apnatechnicalservice181@gmail.com">apnatechnicalservice181@gmail.com</a></div>
+        <div style="margin-top:4px;"><strong>Phone Number:</strong> <a href="tel:9693654168">9693654168</a> / <a href="tel:7488778228">7488778228</a></div>
+        <div style="margin-top:4px;"><strong>WhatsApp Number:</strong> <a href="https://wa.me/919693654168" target="_blank" rel="noopener">9693654168</a></div>
         <div style="margin-top:4px; word-break:break-all;">
-          <strong>WhatsApp Website:</strong><br/>
+          <strong>Website:</strong><br/>
           <a href="https://wa.me/message/6ZACIQSTRIXWK1" target="_blank" rel="noopener">https://wa.me/message/6ZACIQSTRIXWK1</a>
         </div>
         <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">
@@ -479,7 +495,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         </div>
       </div>
 
-      <button type="button" class="drawer-item-btn logout" onclick="logoutFromMenu()">
+      <button type="button" id="drawerLogoutBtn" class="drawer-item-btn logout" onclick="logoutFromMenu()">
         <span>🚪</span>
         <span>Logout</span>
       </button>
@@ -495,10 +511,10 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
     <div id="topRoleIcons" class="role-mini-icons" title="Staff / BM / Owner Login">
       <button type="button" class="mini-role-btn" id="mini-technician" onclick="selectLoginRole('technician')" title="Technician / Mistri / Lever">👷</button>
       <button type="button" class="mini-role-btn" id="mini-bm" onclick="selectLoginRole('bm')" title="Branch Manager (BM)">👔</button>
-      <button type="button" class="mini-role-btn" id="mini-owner" onclick="selectLoginRole('owner')" title="Owner (apnatechnicalservice181@gmail.com)">👑</button>
+      <button type="button" class="mini-role-btn" id="mini-owner" onclick="selectLoginRole('owner')" title="Owner">👑</button>
     </div>
 
-    <button type="button" class="logout-top-btn" id="topLogoutBtn" style="display:none;" onclick="logoutToLoginPage()">🚪 Login Page</button>
+    <button type="button" class="logout-top-btn" id="topLogoutBtn" style="display:none;" onclick="logoutToLoginPage()">🚪 Logout</button>
   </div>
 
   <div class="brand-banner">
@@ -506,7 +522,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
       <h1>🛠️ Apna Technical Services</h1>
       <span class="badge-pill" id="headerModeBadge">Customer Login</span>
     </div>
-    <div class="banner-sub">WhatsApp Alert: 9693654168 | UPI: manishkumarkgg181@ybl | Visit Charge: ₹200 (Kaam ke baad price fix) | 20–25 KM Range</div>
+    <div class="banner-sub">Visit Charge: ₹200 (Kaam ke baad price fix) • 20–25 KM Range • Contact &amp; Support ke liye ☰ Helpline dekhein</div>
   </div>
 
   <!-- ==================== 0. CLEAN LOGIN PAGE ==================== -->
@@ -642,17 +658,16 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         <button type="button" class="back-cust-link" onclick="selectLoginRole('customer')">← Customer Login par wapas jayein</button>
       </div>
 
-      <!-- OWNER LOGIN (STRICTLY ONLY apnatechnicalservice181@gmail.com) -->
+      <!-- OWNER LOGIN -->
       <div id="loginForm-owner" style="display:none;">
         <h3>👑 Owner Control Panel Login</h3>
         <div class="info-box">
-          Owner Panel sirf <strong>apnatechnicalservice181@gmail.com</strong> Gmail account aur Owner PIN se hi khulega.<br/>
-          <strong>Owner WhatsApp Alert:</strong> <code>9693654168</code>
+          Owner Panel sirf authorized Owner Gmail account aur Owner PIN se hi khulega.
         </div>
 
         <button type="button" class="google-btn" id="ownerGoogleLoginBtn" onclick="loginWithGoogleForRole('owner')">
           <span style="font-size:18px;">🔵</span>
-          <span>Step 1: apnatechnicalservice181@gmail.com Se Login Karein</span>
+          <span>Step 1: Owner Gmail Se Login Karein</span>
         </button>
 
         <form id="ownerPostGmailPinBox" class="pin-step-box" style="display:none;" onsubmit="unlockOwnerWithPin(event)">
@@ -670,6 +685,17 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
       </div>
 
       <div id="recaptcha-container" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card">
+      <h3>📜 App Chalanay Ke 5 Rules (Niyam)</h3>
+      <ol class="rules-list">
+        <li><strong>Role &amp; Access Security:</strong> Owner panel sirf authorized Owner Gmail + PIN se, BM apni branch ke liye, aur Staff apni branch + apne kaam ke hisab se kaam karega.</li>
+        <li><strong>Booking &amp; 25 KM Limit:</strong> Branch, service, address aur date sahi bharein; service radius 20–25 KM tak rahega.</li>
+        <li><strong>₹200 Visit Charge Rule:</strong> Visit charge ₹200 rahega; baaki kaam/samaan ka price kaam jaanne ke baad fix hoga.</li>
+        <li><strong>Online Duty &amp; Live GPS:</strong> Duty ke dauran staff Online aakar Live GPS share karega taaki tracking aur assignment clear rahe.</li>
+        <li><strong>Proof, Signature &amp; Hisab:</strong> Kaam ke baad Kaam Photo + Customer Signature zaroori hai, aur Sab Hisab / Helpline se record clear rahega.</li>
+      </ol>
     </div>
   </div>
 
@@ -700,7 +726,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         <h3>📝 Service Book Karein</h3>
         <div class="info-box">
           <strong>Branches:</strong> Khagaria (Main), Maheshkhunt, Beldaur, Alamnagar - Khurhan<br/>
-          <strong>Visit Charge:</strong> ₹200 (Baaki kaam jaanne ke baad price fix hoga) | <strong>WhatsApp Alert:</strong> 9693654168
+          <strong>Visit Charge:</strong> ₹200 (Baaki kaam jaanne ke baad price fix hoga)
         </div>
         <div id="lastBookingWaBanner" style="display:none;" class="wa-alert-box"></div>
         <form id="bookingForm" onsubmit="submitBooking(event)">
@@ -753,7 +779,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 
           <label>Payment Mode</label>
           <select id="custPaymentMode">
-            <option value="Online Payment (UPI)">Online Payment (UPI: manishkumarkgg181@ybl)</option>
+            <option value="Online Payment (UPI)">Online Payment (UPI)</option>
             <option value="Cash After Visit">Cash After Visit (₹200 Visit Charge)</option>
           </select>
 
@@ -1052,7 +1078,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           <div>
             <strong id="dashWelcome">Welcome, Owner!</strong>
             <div id="dashOwnerEmail" style="font-size:11.5px; color:#15803d;"></div>
-            <div style="font-size:12px; color:#64748b;">All 4 Branches Live Control • WhatsApp: 9693654168</div>
+            <div style="font-size:12px; color:#64748b;">All 4 Branches Live Control</div>
           </div>
           <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutToLoginPage()">Logout</button>
         </div>
@@ -1154,6 +1180,26 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           <div id="ordersList"></div>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 5 RULES MODAL -->
+<div id="appRulesModal" class="modal-backdrop">
+  <div class="bill-sheet" onclick="event.stopPropagation()">
+    <div class="bill-header">
+      <h3 style="color:#1e3a8a;">📜 App Chalanay Ke 5 Rules (Niyam)</h3>
+      <div style="font-size:11px; color:#475569;">Apna Technical Services (ATS)</div>
+    </div>
+    <ol class="rules-list">
+      <li><strong>Role &amp; Access Security:</strong> Owner panel sirf authorized Owner Gmail + PIN se, BM apni branch ke liye, aur Staff apni branch + apne kaam ke hisab se kaam karega.</li>
+      <li><strong>Booking &amp; 25 KM Limit:</strong> Branch, service, address aur date sahi bharein; service radius 20–25 KM tak rahega.</li>
+      <li><strong>₹200 Visit Charge Rule:</strong> Visit charge ₹200 rahega; baaki kaam/samaan ka price kaam jaanne ke baad fix hoga.</li>
+      <li><strong>Online Duty &amp; Live GPS:</strong> Duty ke dauran staff Online aakar Live GPS share karega taaki tracking aur assignment clear rahe.</li>
+      <li><strong>Proof, Signature &amp; Hisab:</strong> Kaam ke baad Kaam Photo + Customer Signature zaroori hai, aur Sab Hisab / Helpline se record clear rahega.</li>
+    </ol>
+    <div style="margin-top:12px;">
+      <button type="button" class="btn btn-success btn-sm" style="width:100%; margin-top:0;" onclick="closeAppRulesModal()">✅ Samajh Gaya</button>
     </div>
   </div>
 </div>
@@ -1267,7 +1313,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   <div class="bill-sheet" onclick="event.stopPropagation()">
     <div class="bill-header">
       <h3 style="color:#1e3a8a;">🧾 Apna Technical Services</h3>
-      <div style="font-size:11px; color:#475569;">Official Service Receipt | WhatsApp: 9693654168</div>
+      <div style="font-size:11px; color:#475569;">Official Service Receipt</div>
     </div>
     <div id="billContent"></div>
     <div id="billWhatsappBtnWrap" style="margin-top:10px;"></div>
@@ -1352,7 +1398,8 @@ function getBranchStaffPins(branchName) {
 
 const WHATSAPP_BUSINESS_LINK = "https://wa.me/message/6ZACIQSTRIXWK1";
 const WHATSAPP_HELPLINE_NUMBER = "9693654168";
-const UPI_ID_PAYEE = "manishkumarkgg181@ybl";
+const ALT_HELPLINE_NUMBER = "7488778228";
+const UPI_ID_PAYEE = "apnatechnicalservice181@ybl";
 
 window.openSideDrawer = function() {
   document.getElementById("drawerBackdrop")?.classList.add("open");
@@ -1364,42 +1411,44 @@ window.closeSideDrawer = function() {
   document.getElementById("sideDrawer")?.classList.remove("open");
 };
 
+window.openAppRulesModal = function() {
+  closeSideDrawer();
+  document.getElementById("appRulesModal")?.classList.add("open");
+};
+
+window.closeAppRulesModal = function() {
+  document.getElementById("appRulesModal")?.classList.remove("open");
+};
+
 window.toggleHelplineBoxInMenu = function() {
   document.getElementById("helplineDetailsBox")?.classList.toggle("open");
 };
 
 window.copyHelplineInfo = function() {
-  const txt = `WhatsApp Number: ${WHATSAPP_HELPLINE_NUMBER}\nWhatsApp Website: ${WHATSAPP_BUSINESS_LINK}`;
+  const txt = `Email: ${ALLOWED_OWNER_EMAIL}\nPhone: ${WHATSAPP_HELPLINE_NUMBER} / ${ALT_HELPLINE_NUMBER}\nWhatsApp: ${WHATSAPP_HELPLINE_NUMBER}\nWebsite: ${WHATSAPP_BUSINESS_LINK}`;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(txt).then(() => {
-      alert("✅ Helpline number aur WhatsApp website copy ho gayi!");
+      alert("✅ Helpline details copy ho gayi!");
     }).catch(() => {
-      alert(`Number: ${WHATSAPP_HELPLINE_NUMBER}\nLink: ${WHATSAPP_BUSINESS_LINK}`);
+      alert(txt);
     });
   } else {
-    alert(`Number: ${WHATSAPP_HELPLINE_NUMBER}\nLink: ${WHATSAPP_BUSINESS_LINK}`);
+    alert(txt);
   }
 };
 
 window.openMyBookingFromMenu = async function() {
   closeSideDrawer();
+  if (lockedRoleMode && lockedRoleMode !== "customer") {
+    return alert("⚠️ Aapka role lock hai. Dusra panel kholne ke liye pehle Logout karein.");
+  }
   if (currentPortal === "customer" && currentCustomer) {
     openCustomerSubTab("bookings");
     return;
   }
-  if (!currentCustomer) {
-    currentCustomer = {
-      name: "Customer",
-      phone: "",
-      email: "",
-      uid: auth.currentUser?.uid || "",
-      authProvider: "Guest"
-    };
-  }
-  currentCustomerSubTab = "bookings";
-  savePersistedSession();
-  await switchPortal("customer");
-  openCustomerSubTab("bookings");
+  alert("⚠️ Kripya pehle Customer login karein.");
+  selectLoginRole("customer");
+  await switchPortal("login");
 };
 
 window.logoutFromMenu = async function() {
@@ -1442,17 +1491,28 @@ const rtdb = getDatabase(app);
 const auth = getAuth(app);
 const storage = getStorage(app);
 
-const SESSION_STORAGE_KEY = "ats_persisted_session_rtdb_v4";
+const SESSION_STORAGE_KEY = "ats_persisted_session_rtdb_v5";
+
+let lockedRoleMode = null;
 
 function savePersistedSession() {
   try {
+    const activeRole =
+      (isOwnerEmailValid(currentOwner) ? "owner" : null) ||
+      (activeBm ? "bm" : null) ||
+      (activeWorker ? "technician" : null) ||
+      (currentCustomer ? "customer" : null);
+
+    lockedRoleMode = activeRole;
+
     const payload = {
-      portal: currentPortal,
-      customer: currentCustomer,
+      lockedRole: activeRole,
+      portal: activeRole || currentPortal,
+      customer: activeRole === "customer" ? currentCustomer : null,
       customerSubTab: currentCustomerSubTab,
-      worker: activeWorker,
-      bm: activeBm,
-      owner: currentOwner,
+      worker: activeRole === "technician" ? activeWorker : null,
+      bm: activeRole === "bm" ? activeBm : null,
+      owner: activeRole === "owner" ? currentOwner : null,
       savedAt: Date.now()
     };
     const raw = JSON.stringify(payload);
@@ -1462,22 +1522,21 @@ function savePersistedSession() {
 }
 
 function clearPersistedSession() {
+  lockedRoleMode = null;
   try {
     localStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    localStorage.removeItem("ats_persisted_session_rtdb_v3");
-    sessionStorage.removeItem("ats_persisted_session_rtdb_v3");
-    localStorage.removeItem("ats_persisted_session_rtdb_v2");
-    sessionStorage.removeItem("ats_persisted_session_rtdb_v2");
-    localStorage.removeItem("ats_persisted_session_rtdb_v1");
-    sessionStorage.removeItem("ats_persisted_session_rtdb_v1");
+    ["v4", "v3", "v2", "v1"].forEach(v => {
+      localStorage.removeItem(`ats_persisted_session_rtdb_${v}`);
+      sessionStorage.removeItem(`ats_persisted_session_rtdb_${v}`);
+    });
     sessionStorage.removeItem("ats_gmail_role");
   } catch (_) {}
 }
 
 function readPersistedSession() {
   try {
-    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY) || localStorage.getItem(SESSION_STORAGE_KEY);
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY) || sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" ? parsed : null;
@@ -1540,8 +1599,9 @@ function explainPhoneAuthError(err) {
 }
 
 window.sendSmsOtpForRole = async function(role) {
+  if (lockedRoleMode) return enforceLockedRolePortal();
   if (role === "owner") {
-    return alert(`❌ Owner login sirf ${ALLOWED_OWNER_EMAIL} se hi hoga.`);
+    return alert("❌ Owner login sirf authorized Owner Gmail se hi hoga.");
   }
 
   const phoneInputMap = {
@@ -1610,6 +1670,7 @@ window.sendSmsOtpForRole = async function(role) {
 };
 
 window.verifySmsOtpForRole = async function(role) {
+  if (lockedRoleMode) return enforceLockedRolePortal();
   if (!otpConfirmationResult || !pendingOtpContext || pendingOtpContext.role !== role) {
     return alert("⚠️ Pehle 'SMS OTP Bhejein' par click karke OTP mangwayein.");
   }
@@ -1713,7 +1774,7 @@ function openPinStepForRole(role, infoObj) {
   selectLoginRole(role);
 
   const badgeText = infoObj.email
-    ? `✅ Verified (${infoObj.email}) — Ab apna PIN daalein`
+    ? `✅ Gmail Verified — Ab apna PIN daalein`
     : `✅ Mobile OTP Verified (${infoObj.phone}) — Ab apna PIN daalein`;
 
   if (role === "technician") {
@@ -1734,6 +1795,7 @@ function openPinStepForRole(role, infoObj) {
 
 async function handleGmailLoginSuccess(user, role) {
   if (!user) return;
+  if (lockedRoleMode) return enforceLockedRolePortal();
   sessionStorage.removeItem("ats_gmail_role");
   const email = (user.email || "").trim().toLowerCase();
   const displayName = user.displayName || (email ? email.split("@")[0] : "");
@@ -1742,9 +1804,8 @@ async function handleGmailLoginSuccess(user, role) {
     if (email !== ALLOWED_OWNER_EMAIL) {
       resetPostAuthPinSteps();
       currentOwner = null;
-      savePersistedSession();
       try { await signOut(auth); } catch (_) {}
-      alert(`❌ Access Denied! Owner panel sirf ${ALLOWED_OWNER_EMAIL} se hi khulega.`);
+      alert("❌ Access Denied! Owner panel sirf authorized Owner Gmail se hi khulega.");
       selectLoginRole("owner");
       await switchPortal("login");
       return;
@@ -1793,6 +1854,7 @@ async function handleGmailLoginSuccess(user, role) {
 }
 
 window.loginWithGoogleForRole = async function(role) {
+  if (lockedRoleMode) return enforceLockedRolePortal();
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
 
@@ -2218,6 +2280,10 @@ async function ensureAnonAuth() {
 }
 
 window.selectLoginRole = function(role) {
+  if (lockedRoleMode) {
+    enforceLockedRolePortal();
+    return;
+  }
   selectedLoginRole = role;
   ["customer", "technician", "bm", "owner"].forEach(r => {
     const form = document.getElementById("loginForm-" + r);
@@ -2274,6 +2340,12 @@ function isOwnerEmailValid(ownerObj) {
 }
 
 function getAuthorizedRolePortal(portalName) {
+  // Strict Role Lock: Ek baar role login hone ke baad logout tak sirf wahi role khulega
+  if (lockedRoleMode === "owner" && isOwnerEmailValid(currentOwner)) return "owner";
+  if (lockedRoleMode === "bm" && activeBm) return "bm";
+  if (lockedRoleMode === "technician" && activeWorker) return "technician";
+  if (lockedRoleMode === "customer" && currentCustomer) return "customer";
+
   if (portalName === "owner" && isOwnerEmailValid(currentOwner)) return "owner";
   if (portalName === "bm" && activeBm) return "bm";
   if (portalName === "technician" && activeWorker) return "technician";
@@ -2285,6 +2357,14 @@ function getAuthorizedRolePortal(portalName) {
   if (activeWorker) return "technician";
   if (currentCustomer) return "customer";
   return "login";
+}
+
+async function enforceLockedRolePortal() {
+  if (!lockedRoleMode) return;
+  const target = getAuthorizedRolePortal(lockedRoleMode);
+  if (currentPortal !== target) {
+    await switchPortal(target);
+  }
 }
 
 window.switchPortal = async function(portalName) {
@@ -2309,12 +2389,17 @@ window.switchPortal = async function(portalName) {
   const roleIconsBox = document.getElementById("topRoleIcons");
   if (roleIconsBox) roleIconsBox.style.display = target === "login" ? "flex" : "none";
 
+  const myBookingMenuBtn = document.getElementById("drawerMyBookingBtn");
+  if (myBookingMenuBtn) {
+    myBookingMenuBtn.style.display = target === "customer" ? "flex" : "none";
+  }
+
   const labelMap = {
     login: "Customer Login",
-    customer: "Customer Booking",
-    technician: "Tech / Mistri / Lever",
-    bm: "BM",
-    owner: "Owner"
+    customer: "Customer Role (Locked)",
+    technician: "Staff Role (Locked)",
+    bm: "BM Role (Locked)",
+    owner: "Owner Role (Locked)"
   };
   document.getElementById("headerModeBadge").innerText = labelMap[target] || "ATS";
 
@@ -2326,10 +2411,7 @@ window.switchPortal = async function(portalName) {
 
   if (target === "customer") {
     document.getElementById("custWelcomeTitle").innerText = `Namaste, ${currentCustomer.name}!`;
-    const contactLine = currentCustomer.email
-      ? `✉️ ${currentCustomer.email}`
-      : (currentCustomer.phone ? `📞 ${currentCustomer.phone}` : "Customer Portal");
-    document.getElementById("custWelcomeMeta").innerText = `${contactLine} • Booking & My Booking`;
+    document.getElementById("custWelcomeMeta").innerText = "Customer Portal • Booking & My Booking";
     if (currentCustomer.name && !document.getElementById("custName").value) {
       document.getElementById("custName").value = currentCustomer.name;
     }
@@ -2352,7 +2434,7 @@ window.switchPortal = async function(portalName) {
 };
 
 window.openCustomerSubTab = function(subTab) {
-  if (!currentCustomer) return switchPortal("login");
+  if (!currentCustomer || lockedRoleMode !== "customer") return enforceLockedRolePortal();
   currentCustomerSubTab = subTab;
   savePersistedSession();
   const map = {
@@ -2663,7 +2745,6 @@ window.handleStaffRegPhoto = async function(targetType, fieldName, inputEl) {
 
 function formatPayoutAndDocsText(record) {
   const parts = [];
-  if (record.email) parts.push(`Gmail: ${record.email}`);
   if (record.panNumber) parts.push(`PAN: ${record.panNumber}`);
   if (record.aadhaarNumber) parts.push(`Aadhaar: [Aadhaar Redacted]`);
   if (record.payoutMode === "UPI" && record.upiId) {
@@ -2689,6 +2770,7 @@ function renderDocGalleryHtml(record) {
 
 window.unlockWorkerWithPin = async function(e) {
   e.preventDefault();
+  if (lockedRoleMode) return enforceLockedRolePortal();
   if (!pendingRoleAuth || pendingRoleAuth.role !== "technician") {
     return alert("⚠️ Pehle Gmail ya Mobile Number SMS OTP se verify karein, uske baad PIN daalein.");
   }
@@ -2949,7 +3031,7 @@ function syncWorkerUI() {
     : `Namaste! (Registration Pending)`;
   document.getElementById("wMetaText").innerText = registered
     ? `${activeWorker.subRole} • ${activeWorker.branch}${activeWorker.phone ? ` • 📞 ${activeWorker.phone}` : ""}`
-    : `${activeWorker.branch} • ${activeWorker.email || activeWorker.phone || ""} • Pehle Register Karein`;
+    : `${activeWorker.branch} • Pehle Register Karein`;
   document.getElementById("wDocSummaryText").innerText = registered ? formatPayoutAndDocsText(activeWorker) : "";
   document.getElementById("wAccessBadge").innerText = registered
     ? (activeWorker.accessGroup === "mistri_lever" ? "Mistri & Lever Registered" : "Technician Registered")
@@ -3004,6 +3086,7 @@ window.shareWorkerLocation = function(silent = false) {
 
 window.unlockBmWithPin = async function(e) {
   e.preventDefault();
+  if (lockedRoleMode) return enforceLockedRolePortal();
   if (!pendingRoleAuth || pendingRoleAuth.role !== "bm") {
     return alert("⚠️ Pehle Gmail ya Mobile Number SMS OTP se verify karein, uske baad BM PIN daalein.");
   }
@@ -3178,7 +3261,7 @@ function syncBmUI() {
     : `Namaste BM! (Registration Pending)`;
   document.getElementById("bmMetaText").innerText = registered
     ? `Branch Manager • ${activeBm.branch}${activeBm.phone ? ` • 📞 ${activeBm.phone}` : ""}`
-    : `${activeBm.branch} • ${activeBm.email || activeBm.phone || ""} • Pehle Register Karein`;
+    : `${activeBm.branch} • Pehle Register Karein`;
   document.getElementById("bmDocSummaryText").innerText = registered ? formatPayoutAndDocsText(activeBm) : "";
 
   document.getElementById("bmEditProfileBtn").style.display = registered && !showRegForm ? "inline-block" : "none";
@@ -3204,7 +3287,7 @@ window.confirmOrderByBm = async function(docId) {
   if (!activeBm || currentPortal !== "bm" || !isBmRegistered(activeBm)) return;
   const updateData = {
     status: "Confirmed",
-    confirmedByBm: `${activeBm.name} (${activeBm.email || activeBm.phone || "BM"})`,
+    confirmedByBm: `${activeBm.name}`,
     confirmedAt: Date.now()
   };
   await dbUpdate(dbRef(rtdb, `bookings/${docId}`), updateData);
@@ -3302,8 +3385,9 @@ function renderBmWorkersList() {
 
 window.unlockOwnerWithPin = async function(e) {
   e.preventDefault();
+  if (lockedRoleMode) return enforceLockedRolePortal();
   if (!pendingRoleAuth || pendingRoleAuth.role !== "owner" || (pendingRoleAuth.email || "").trim().toLowerCase() !== ALLOWED_OWNER_EMAIL) {
-    return alert(`❌ Owner login sirf ${ALLOWED_OWNER_EMAIL} se hi hoga.`);
+    return alert("❌ Owner login sirf authorized Owner Gmail se hi hoga.");
   }
   const pin = document.getElementById("ownerAccessPinInput").value.trim();
   if (pin !== PINS.owner) return alert("❌ Galat Owner PIN! Sahi PIN daalein.");
@@ -3335,7 +3419,7 @@ function syncOwnerUI() {
   document.getElementById("dashWelcome").innerText = `Namaste, ${currentOwner.name}!`;
   const emailEl = document.getElementById("dashOwnerEmail");
   if (emailEl) {
-    emailEl.innerText = `✉️ ${currentOwner.email}`;
+    emailEl.innerText = "Owner Control Verified";
   }
   renderOwnerAll();
 }
@@ -3606,7 +3690,7 @@ window.openDirectOrderModal = function(workerKey) {
   const worker = getStaffList().find(w => getWorkerKey(w) === workerKey || normalizePhone10(w.phone) === workerKey);
   if (!worker) return alert("⚠️ Staff profile nahi mila.");
   activeDirectOrderWorkerPhone = normalizePhone10(worker.phone) || getWorkerKey(worker);
-  document.getElementById("directOrderWorkerMeta").innerText = `Online Staff: ${worker.name} (${worker.subRole || "Staff"}) • ${worker.phone || worker.email || ""}`;
+  document.getElementById("directOrderWorkerMeta").innerText = `Online Staff: ${worker.name} (${worker.subRole || "Staff"}) • ${worker.phone || ""}`;
   document.getElementById("doDate").value = getLocalTodayString();
   document.getElementById("doAmount").value = DEFAULT_VISITING_FEE;
   document.getElementById("directOrderModal").classList.add("open");
@@ -3791,7 +3875,7 @@ window.confirmAssignWorker = async function() {
   const worker = getStaffList().find(w => (normalizePhone10(w.phone) || getWorkerKey(w)) === selectedPhone);
   if (!worker) return alert("⚠️ Staff profile nahi mila.");
   const updateData = { status: "Assigned", assignedWorkerName: worker.name, assignedWorkerPhone: normalizePhone10(worker.phone) || "" };
-  if (currentPortal === "bm" && activeBm) updateData.updatedByBm = `${activeBm.name} (${activeBm.email || activeBm.phone || "BM"})`;
+  if (currentPortal === "bm" && activeBm) updateData.updatedByBm = `${activeBm.name}`;
   await dbUpdate(dbRef(rtdb, `bookings/${activeAssignBookingId}`), updateData);
   const waUrl = buildStaffAssignWhatsappUrl({ ...existing, ...updateData }, worker.phone);
   closeAssignModal();
@@ -4209,20 +4293,24 @@ async function restoreSavedSessionIfAny() {
     currentCustomer = saved.customer || null;
     if (saved.customerSubTab) currentCustomerSubTab = saved.customerSubTab;
 
-    const preferredPortal = saved.portal;
-    if (preferredPortal === "owner" && isOwnerEmailValid(currentOwner)) {
+    const locked = saved.lockedRole || saved.portal;
+    if (locked === "owner" && isOwnerEmailValid(currentOwner)) {
+      lockedRoleMode = "owner";
       await switchPortal("owner");
       return;
     }
-    if (preferredPortal === "bm" && activeBm) {
+    if (locked === "bm" && activeBm) {
+      lockedRoleMode = "bm";
       await switchPortal("bm");
       return;
     }
-    if (preferredPortal === "technician" && activeWorker) {
+    if (locked === "technician" && activeWorker) {
+      lockedRoleMode = "technician";
       await switchPortal("technician");
       return;
     }
-    if (preferredPortal === "customer" && currentCustomer) {
+    if (locked === "customer" && currentCustomer) {
+      lockedRoleMode = "customer";
       await switchPortal("customer");
       return;
     }
@@ -4237,12 +4325,16 @@ async function restoreSavedSessionIfAny() {
     }
   } catch (_) {}
 
+  lockedRoleMode = null;
   selectLoginRole("customer");
   await switchPortal("login");
 }
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
+    if (lockedRoleMode) {
+      enforceLockedRolePortal();
+    }
     if (currentPortal === "login") {
       restoreSavedSessionIfAny();
     } else {
@@ -4263,6 +4355,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 onAuthStateChanged(auth, (user) => {
+  if (lockedRoleMode) return;
   const intendedRole = sessionStorage.getItem("ats_gmail_role");
   if (user && !user.isAnonymous && currentPortal === "login" && !pendingRoleAuth && intendedRole === "customer") {
     const saved = readPersistedSession();
