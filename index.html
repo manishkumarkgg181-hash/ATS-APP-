@@ -194,12 +194,12 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
 
 .google-btn {
   width: 100%;
-  padding: 13px;
+  padding: 12px;
   border: 1.5px solid #cbd5e1;
   border-radius: 10px;
   background: #ffffff;
   color: #0f172a;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   display: flex;
@@ -207,13 +207,45 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
   justify-content: center;
   gap: 8px;
   box-shadow: 0 2px 6px rgba(0,0,0,0.07);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 .google-btn:hover { background: #f8fafc; border-color: #2563eb; }
 
-.pin-step-box {
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 11.5px;
+  font-weight: 700;
+  margin: 8px 0 10px;
+}
+.auth-divider::before, .auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #cbd5e1;
+}
+
+.mobile-login-box {
   background: #f8fafc;
-  border: 1.5px solid #bfdbfe;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 11px;
+  margin-bottom: 8px;
+}
+
+.otp-verify-box {
+  background: #eff6ff;
+  border: 1.5px solid #93c5fd;
+  border-radius: 9px;
+  padding: 10px;
+  margin-top: 8px;
+}
+
+.pin-step-box {
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
   border-radius: 10px;
   padding: 12px;
   margin-top: 10px;
@@ -380,7 +412,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   .app-container { box-shadow: none; max-width: 100%; }
   .modal-backdrop { position: static; background: none; display: block !important; padding: 0; }
   .bill-sheet { max-width: 100%; box-shadow: none; }
-  .bill-sheet button, .bottom-nav, .logout-top-btn, .role-mini-icons, .drawer-backdrop, .side-drawer { display: none; }
+  .bill-sheet button, .bottom-nav, .logout-top-btn, .role-mini-icons, .drawer-backdrop, .side-drawer, #recaptcha-container { display: none; }
 }
 </style>
 </head>
@@ -435,7 +467,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
     <div id="topRoleIcons" class="role-mini-icons" title="Staff / BM / Owner Login">
       <button type="button" class="mini-role-btn" id="mini-technician" onclick="selectLoginRole('technician')" title="Technician / Mistri / Lever">👷</button>
       <button type="button" class="mini-role-btn" id="mini-bm" onclick="selectLoginRole('bm')" title="Branch Manager (BM)">👔</button>
-      <button type="button" class="mini-role-btn" id="mini-owner" onclick="selectLoginRole('owner')" title="Owner">👑</button>
+      <button type="button" class="mini-role-btn" id="mini-owner" onclick="selectLoginRole('owner')" title="Owner (apnatechnicalservice181@gmail.com)">👑</button>
     </div>
 
     <button type="button" class="logout-top-btn" id="topLogoutBtn" style="display:none;" onclick="logoutToLoginPage()">🚪 Login Page</button>
@@ -452,26 +484,64 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   <!-- ==================== 0. CLEAN LOGIN PAGE ==================== -->
   <div id="portal-login" class="container">
     <div class="card">
+      <!-- CUSTOMER LOGIN -->
       <div id="loginForm-customer">
         <h3>🙋 Customer Login</h3>
         <div class="info-box">
-          Apne <strong>Gmail</strong> account se login karke ghar baithe Technician, Mistri, Lever ya Repair service book karein. Visit charge <strong>₹200</strong> hai, baaki kaam jaanne ke baad price fix hoga.
+          Apne <strong>Gmail</strong> ya <strong>Mobile Number (SMS OTP)</strong> se login karke ghar baithe Technician, Mistri, Lever ya Repair service book karein. Visit charge <strong>₹200</strong> hai.
         </div>
+
         <button type="button" class="google-btn" id="custGoogleLoginBtn" onclick="loginWithGoogleForRole('customer')">
           <span style="font-size:18px;">🔵</span>
           <span>Continue with Gmail</span>
         </button>
+
+        <div class="auth-divider">YA MOBILE NUMBER SMS OTP SE LOGIN KAREIN</div>
+
+        <div class="mobile-login-box">
+          <label>Aapka Naam</label>
+          <input type="text" id="custMobName" placeholder="Apna naam likhein" />
+
+          <label>Mobile Number (10-digit — Isi par SMS OTP aayega)</label>
+          <input type="tel" id="custMobPhone" placeholder="10-digit mobile number" maxlength="15" />
+
+          <button type="button" class="btn btn-success" id="custSendOtpBtn" onclick="sendSmsOtpForRole('customer')">📩 SMS OTP Bhejein</button>
+
+          <div id="custOtpVerifyBox" class="otp-verify-box" style="display:none;">
+            <div id="custOtpSentInfo" style="font-size:12px; color:#1e3a8a; font-weight:700; margin-bottom:6px;"></div>
+            <label>SMS Mein Aaya 6-Digit OTP Daalein</label>
+            <input type="text" id="custOtpCodeInput" placeholder="6-digit OTP" maxlength="6" inputmode="numeric" />
+            <button type="button" class="btn btn-success" id="custVerifyOtpBtn" onclick="verifySmsOtpForRole('customer')">✅ OTP Verify &amp; Login Karein</button>
+          </div>
+        </div>
       </div>
 
+      <!-- TECHNICIAN / MISTRI / LEVER LOGIN -->
       <div id="loginForm-technician" style="display:none;">
         <h3>👷 Technician / Mistri / Lever Login</h3>
         <div class="info-box">
-          Pehle apne <strong>Gmail</strong> se login karein, uske baad apna Branch PIN daalein.
+          <strong>Gmail</strong> ya <strong>Mobile Number (SMS OTP)</strong> se verify karein, uske baad apna Branch PIN daalein.
         </div>
+
         <button type="button" class="google-btn" id="workerGoogleLoginBtn" onclick="loginWithGoogleForRole('technician')">
           <span style="font-size:18px;">🔵</span>
-          <span>Step 1: Gmail Se Login Karein</span>
+          <span>Step 1: Gmail Se Verify Karein</span>
         </button>
+
+        <div class="auth-divider">YA MOBILE NUMBER SMS OTP SE STEP 1 KAREIN</div>
+
+        <div class="mobile-login-box">
+          <label>Staff Mobile Number (10-digit — Isi par SMS OTP aayega)</label>
+          <input type="tel" id="workerMobPhone" placeholder="10-digit mobile number" maxlength="15" />
+          <button type="button" class="btn" id="workerSendOtpBtn" onclick="sendSmsOtpForRole('technician')">📩 Mobile Par SMS OTP Bhejein</button>
+
+          <div id="workerOtpVerifyBox" class="otp-verify-box" style="display:none;">
+            <div id="workerOtpSentInfo" style="font-size:12px; color:#1e3a8a; font-weight:700; margin-bottom:6px;"></div>
+            <label>SMS OTP Daalein</label>
+            <input type="text" id="workerOtpCodeInput" placeholder="6-digit OTP" maxlength="6" inputmode="numeric" />
+            <button type="button" class="btn btn-success" id="workerVerifyOtpBtn" onclick="verifySmsOtpForRole('technician')">✅ OTP Verify Karein</button>
+          </div>
+        </div>
 
         <form id="workerPostGmailPinBox" class="pin-step-box" style="display:none;" onsubmit="unlockWorkerWithPin(event)">
           <div id="workerGmailSignedInfo" style="font-size:12px; color:#15803d; font-weight:700; margin-bottom:8px;"></div>
@@ -491,22 +561,39 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           </select>
 
           <label>Step 2: Access PIN Daalein</label>
-          <input type="password" id="wAccessPinInput" placeholder="Gmail login ke baad PIN daalein" required />
+          <input type="password" id="wAccessPinInput" placeholder="PIN daalein" required />
 
-          <button type="submit" class="btn btn-success">🔓 PIN Verify &amp; Aage Badhein</button>
+          <button type="submit" class="btn btn-success">🔓 PIN Verify &amp; Staff Panel Kholein</button>
         </form>
         <button type="button" class="back-cust-link" onclick="selectLoginRole('customer')">← Customer Login par wapas jayein</button>
       </div>
 
+      <!-- BM LOGIN -->
       <div id="loginForm-bm" style="display:none;">
         <h3>👔 Branch Manager (BM) Login</h3>
         <div class="info-box">
-          Pehle BM <strong>Gmail</strong> se login karein, uske baad BM PIN daalein.
+          <strong>Gmail</strong> ya <strong>Mobile Number (SMS OTP)</strong> se verify karein, uske baad BM PIN daalein.
         </div>
+
         <button type="button" class="google-btn" id="bmGoogleLoginBtn" onclick="loginWithGoogleForRole('bm')">
           <span style="font-size:18px;">🔵</span>
-          <span>Step 1: BM Gmail Se Login Karein</span>
+          <span>Step 1: BM Gmail Se Verify Karein</span>
         </button>
+
+        <div class="auth-divider">YA MOBILE NUMBER SMS OTP SE STEP 1 KAREIN</div>
+
+        <div class="mobile-login-box">
+          <label>BM Mobile Number (10-digit — Isi par SMS OTP aayega)</label>
+          <input type="tel" id="bmMobPhone" placeholder="10-digit mobile number" maxlength="15" />
+          <button type="button" class="btn" id="bmSendOtpBtn" onclick="sendSmsOtpForRole('bm')">📩 Mobile Par SMS OTP Bhejein</button>
+
+          <div id="bmOtpVerifyBox" class="otp-verify-box" style="display:none;">
+            <div id="bmOtpSentInfo" style="font-size:12px; color:#1e3a8a; font-weight:700; margin-bottom:6px;"></div>
+            <label>SMS OTP Daalein</label>
+            <input type="text" id="bmOtpCodeInput" placeholder="6-digit OTP" maxlength="6" inputmode="numeric" />
+            <button type="button" class="btn btn-success" id="bmVerifyOtpBtn" onclick="verifySmsOtpForRole('bm')">✅ OTP Verify Karein</button>
+          </div>
+        </div>
 
         <form id="bmPostGmailPinBox" class="pin-step-box" style="display:none;" onsubmit="unlockBmWithPin(event)">
           <div id="bmGmailSignedInfo" style="font-size:12px; color:#15803d; font-weight:700; margin-bottom:8px;"></div>
@@ -520,21 +607,24 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           </select>
 
           <label>Step 2: BM PIN Daalein</label>
-          <input type="password" id="bmAccessPinInput" placeholder="Gmail login ke baad BM PIN daalein" required />
+          <input type="password" id="bmAccessPinInput" placeholder="BM PIN daalein" required />
 
-          <button type="submit" class="btn btn-success">🔓 BM PIN Verify Karein</button>
+          <button type="submit" class="btn btn-success">🔓 BM PIN Verify &amp; BM Panel Kholein</button>
         </form>
         <button type="button" class="back-cust-link" onclick="selectLoginRole('customer')">← Customer Login par wapas jayein</button>
       </div>
 
+      <!-- OWNER LOGIN (STRICTLY ONLY apnatechnicalservice181@gmail.com) -->
       <div id="loginForm-owner" style="display:none;">
         <h3>👑 Owner Control Panel Login</h3>
         <div class="info-box">
+          Owner Panel sirf <strong>apnatechnicalservice181@gmail.com</strong> Gmail account aur Owner PIN se hi khulega.<br/>
           <strong>Owner WhatsApp Alert:</strong> <code>9693654168</code>
         </div>
+
         <button type="button" class="google-btn" id="ownerGoogleLoginBtn" onclick="loginWithGoogleForRole('owner')">
           <span style="font-size:18px;">🔵</span>
-          <span>Step 1: Owner Gmail Se Login Karein</span>
+          <span>Step 1: apnatechnicalservice181@gmail.com Se Login Karein</span>
         </button>
 
         <form id="ownerPostGmailPinBox" class="pin-step-box" style="display:none;" onsubmit="unlockOwnerWithPin(event)">
@@ -544,12 +634,14 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           <input type="text" id="ownerPinName" value="Manish Kumar" required />
 
           <label>Step 2: Owner PIN Daalein</label>
-          <input type="password" id="ownerAccessPinInput" placeholder="Gmail login ke baad Owner PIN daalein" required />
+          <input type="password" id="ownerAccessPinInput" placeholder="Owner PIN daalein" required />
 
-          <button type="submit" class="btn">🔓 Owner PIN Verify &amp; Panel Kholein</button>
+          <button type="submit" class="btn">🔓 Owner PIN Verify &amp; Owner Panel Kholein</button>
         </form>
         <button type="button" class="back-cust-link" onclick="selectLoginRole('customer')">← Customer Login par wapas jayein</button>
       </div>
+
+      <div id="recaptcha-container" style="margin-top:8px;"></div>
     </div>
   </div>
 
@@ -703,7 +795,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
             <div id="wMetaText" style="font-size:11.5px; color:#64748b;"></div>
             <div id="wDocSummaryText" style="font-size:11px; color:#15803d; margin-top:2px;"></div>
             <div style="margin-top:4px;">
-              <span class="badge badge-paid" id="wAccessBadge">Gmail + PIN Verified</span>
+              <span class="badge badge-paid" id="wAccessBadge">Verified</span>
               <button type="button" class="btn btn-dark btn-sm" id="wEditProfileBtn" style="display:none; margin-top:0; margin-left:4px; padding:2px 8px; font-size:11px;" onclick="toggleWorkerRegistrationForm(true)">✏️ Profile Update</button>
             </div>
           </div>
@@ -713,7 +805,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         <div id="workerRegistrationSection" class="card" style="display:none;">
           <h3>📝 Staff Registration Complete Karein</h3>
           <div class="info-box">
-            Gmail aur PIN verify ho chuka hai! Apna kaam dekhne ke liye apna <strong>Naam, Mobile, Kaam/Service, Aadhaar, PAN, Bank/UPI aur Photos</strong> bharkar register karein.
+            Login aur PIN verify ho chuka hai! Apna kaam dekhne ke liye apna <strong>Naam, Mobile, Kaam/Service, Aadhaar, PAN, Bank/UPI aur Photos</strong> bharkar register karein.
           </div>
           <form onsubmit="submitWorkerRegistration(event)">
             <label>Aapka Pura Naam</label>
@@ -821,7 +913,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
             <div id="bmMetaText" style="font-size:11.5px; color:#64748b;"></div>
             <div id="bmDocSummaryText" style="font-size:11px; color:#15803d; margin-top:2px;"></div>
             <div style="margin-top:4px;">
-              <span class="badge badge-paid">BM Gmail + PIN Active</span>
+              <span class="badge badge-paid">BM Active</span>
               <button type="button" class="btn btn-dark btn-sm" id="bmEditProfileBtn" style="display:none; margin-top:0; margin-left:4px; padding:2px 8px; font-size:11px;" onclick="toggleBmRegistrationForm(true)">✏️ Profile Update</button>
             </div>
           </div>
@@ -831,7 +923,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         <div id="bmRegistrationSection" class="card" style="display:none;">
           <h3>📝 BM Registration Complete Karein</h3>
           <div class="info-box">
-            BM Gmail aur PIN verify ho chuka hai! Apni branch ka kaam dekhne ke liye apna <strong>Naam, Mobile, Aadhaar, PAN, Bank/UPI aur Photos</strong> bharkar register karein.
+            BM login aur PIN verify ho chuka hai! Apni branch ka kaam dekhne ke liye apna <strong>Naam, Mobile, Aadhaar, PAN, Bank/UPI aur Photos</strong> bharkar register karein.
           </div>
           <form onsubmit="submitBmRegistration(event)">
             <label>BM Ka Pura Naam</label>
@@ -1150,6 +1242,8 @@ import {
   signInAnonymously,
   onAuthStateChanged,
   GoogleAuthProvider,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -1166,6 +1260,8 @@ const firebaseConfig = {
   messagingSenderId: "799588192664",
   appId: "1:799588192664:android:85fa9b30bbab6095d5dbed"
 };
+
+const ALLOWED_OWNER_EMAIL = "apnatechnicalservice181@gmail.com";
 
 const BRANCH_CODES = {
   "Khagaria Main Branch": "KGG",
@@ -1235,9 +1331,9 @@ window.openMyBookingFromMenu = async function() {
       uid: auth.currentUser?.uid || "",
       authProvider: "Guest"
     };
-    savePersistedSession();
   }
   currentCustomerSubTab = "bookings";
+  savePersistedSession();
   await switchPortal("customer");
   openCustomerSubTab("bookings");
 };
@@ -1282,7 +1378,7 @@ const rtdb = getDatabase(app);
 const auth = getAuth(app);
 const storage = getStorage(app);
 
-const SESSION_STORAGE_KEY = "ats_persisted_session_rtdb_v1";
+const SESSION_STORAGE_KEY = "ats_persisted_session_rtdb_v3";
 
 function savePersistedSession() {
   try {
@@ -1305,13 +1401,17 @@ function clearPersistedSession() {
   try {
     localStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    localStorage.removeItem("ats_persisted_session_rtdb_v2");
+    sessionStorage.removeItem("ats_persisted_session_rtdb_v2");
+    localStorage.removeItem("ats_persisted_session_rtdb_v1");
+    sessionStorage.removeItem("ats_persisted_session_rtdb_v1");
     sessionStorage.removeItem("ats_gmail_role");
   } catch (_) {}
 }
 
 function readPersistedSession() {
   try {
-    const raw = localStorage.getItem(SESSION_STORAGE_KEY) || sessionStorage.getItem(SESSION_STORAGE_KEY);
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY) || localStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === "object" ? parsed : null;
@@ -1322,7 +1422,196 @@ function readPersistedSession() {
 
 setPersistence(auth, browserLocalPersistence).catch(() => {});
 
-let gmailPendingAuth = null;
+let pendingRoleAuth = null;
+let otpConfirmationResult = null;
+let pendingOtpContext = null;
+let recaptchaVerifierInstance = null;
+
+function ensureRecaptchaVerifier() {
+  if (recaptchaVerifierInstance) {
+    try { recaptchaVerifierInstance.render(); } catch (_) {}
+    return recaptchaVerifierInstance;
+  }
+  recaptchaVerifierInstance = new RecaptchaVerifier(auth, "recaptcha-container", {
+    size: "invisible",
+    callback: () => {}
+  });
+  return recaptchaVerifierInstance;
+}
+
+function hideAllOtpBoxes() {
+  ["custOtpVerifyBox", "workerOtpVerifyBox", "bmOtpVerifyBox"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = "none";
+  });
+  ["custOtpCodeInput", "workerOtpCodeInput", "bmOtpCodeInput"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  otpConfirmationResult = null;
+  pendingOtpContext = null;
+}
+
+function explainPhoneAuthError(err) {
+  const code = err?.code || "";
+  if (code === "auth/operation-not-allowed") {
+    return "Firebase Console > Authentication > Sign-in method me Phone authentication enable karein.";
+  }
+  if (code === "auth/invalid-phone-number") {
+    return "Mobile number ka format sahi nahi hai. 10-digit number daalein.";
+  }
+  if (code === "auth/too-many-requests") {
+    return "Bahut zyada OTP requests ho gayi hain. Thodi der baad try karein.";
+  }
+  if (code === "auth/invalid-verification-code") {
+    return "Galat SMS OTP daala gaya hai. Kripya sahi OTP daalein.";
+  }
+  if (code === "auth/code-expired") {
+    return "SMS OTP expire ho gaya hai. Kripya naya OTP bhejein.";
+  }
+  return err?.message || "SMS OTP bhejne mein dikkat aayi.";
+}
+
+window.sendSmsOtpForRole = async function(role) {
+  if (role === "owner") {
+    return alert(`❌ Owner login sirf ${ALLOWED_OWNER_EMAIL} se hi hoga.`);
+  }
+
+  const phoneInputMap = {
+    customer: "custMobPhone",
+    technician: "workerMobPhone",
+    bm: "bmMobPhone"
+  };
+  const sendBtnMap = {
+    customer: "custSendOtpBtn",
+    technician: "workerSendOtpBtn",
+    bm: "bmSendOtpBtn"
+  };
+  const otpBoxMap = {
+    customer: "custOtpVerifyBox",
+    technician: "workerOtpVerifyBox",
+    bm: "bmOtpVerifyBox"
+  };
+  const otpInfoMap = {
+    customer: "custOtpSentInfo",
+    technician: "workerOtpSentInfo",
+    bm: "bmOtpSentInfo"
+  };
+  const otpCodeMap = {
+    customer: "custOtpCodeInput",
+    technician: "workerOtpCodeInput",
+    bm: "bmOtpCodeInput"
+  };
+
+  const phone10 = normalizePhone10(document.getElementById(phoneInputMap[role])?.value || "");
+  if (phone10.length !== 10) {
+    return alert("⚠️ Kripya sahi 10-digit mobile number daalein.");
+  }
+
+  let custName = "";
+  if (role === "customer") {
+    custName = document.getElementById("custMobName")?.value.trim() || "";
+    if (!custName) return alert("⚠️ Kripya apna naam likhein.");
+  }
+
+  const sendBtn = document.getElementById(sendBtnMap[role]);
+  if (sendBtn) {
+    sendBtn.disabled = true;
+    sendBtn.innerText = "⏳ SMS OTP bheja ja raha hai...";
+  }
+
+  try {
+    const verifier = ensureRecaptchaVerifier();
+    const e164Phone = `+91${phone10}`;
+    otpConfirmationResult = await signInWithPhoneNumber(auth, e164Phone, verifier);
+    pendingOtpContext = { role, phone10, e164Phone, name: custName };
+
+    const box = document.getElementById(otpBoxMap[role]);
+    const info = document.getElementById(otpInfoMap[role]);
+    if (box) box.style.display = "block";
+    if (info) info.innerText = `📩 ${e164Phone} par SMS OTP bhej diya gaya hai.`;
+    document.getElementById(otpCodeMap[role])?.focus();
+    alert(`✅ ${e164Phone} par SMS OTP bhej diya gaya hai.`);
+  } catch (err) {
+    alert("❌ SMS OTP Error: " + explainPhoneAuthError(err));
+  } finally {
+    if (sendBtn) {
+      sendBtn.disabled = false;
+      sendBtn.innerText = role === "customer" ? "📩 SMS OTP Bhejein" : "📩 Mobile Par SMS OTP Bhejein";
+    }
+  }
+};
+
+window.verifySmsOtpForRole = async function(role) {
+  if (!otpConfirmationResult || !pendingOtpContext || pendingOtpContext.role !== role) {
+    return alert("⚠️ Pehle 'SMS OTP Bhejein' par click karke OTP mangwayein.");
+  }
+
+  const codeInputMap = {
+    customer: "custOtpCodeInput",
+    technician: "workerOtpCodeInput",
+    bm: "bmOtpCodeInput"
+  };
+  const verifyBtnMap = {
+    customer: "custVerifyOtpBtn",
+    technician: "workerVerifyOtpBtn",
+    bm: "bmVerifyOtpBtn"
+  };
+
+  const code = (document.getElementById(codeInputMap[role])?.value || "").trim();
+  if (!/^\d{6}$/.test(code)) {
+    return alert("⚠️ Kripya 6-digit SMS OTP daalein.");
+  }
+
+  const verifyBtn = document.getElementById(verifyBtnMap[role]);
+  if (verifyBtn) {
+    verifyBtn.disabled = true;
+    verifyBtn.innerText = "⏳ OTP verify ho raha hai...";
+  }
+
+  try {
+    const cred = await otpConfirmationResult.confirm(code);
+    const verifiedPhone = pendingOtpContext.phone10;
+    const verifiedName = pendingOtpContext.name;
+    const uid = cred?.user?.uid || auth.currentUser?.uid || "";
+
+    hideAllOtpBoxes();
+
+    if (role === "customer") {
+      currentOwner = null;
+      activeBm = null;
+      activeWorker = null;
+      currentCustomer = {
+        name: verifiedName || "Customer",
+        phone: verifiedPhone,
+        email: "",
+        uid,
+        authProvider: "Mobile OTP"
+      };
+      document.getElementById("custName").value = currentCustomer.name;
+      document.getElementById("custPhone").value = verifiedPhone;
+      document.getElementById("trackPhoneInput").value = verifiedPhone;
+      document.getElementById("fbName").value = currentCustomer.name;
+      savePersistedSession();
+      await switchPortal("customer");
+      openCustomerSubTab("book");
+      return;
+    }
+
+    openPinStepForRole(role, {
+      method: "Mobile OTP",
+      phone: verifiedPhone,
+      uid
+    });
+  } catch (err) {
+    alert("❌ OTP Verification Error: " + explainPhoneAuthError(err));
+  } finally {
+    if (verifyBtn) {
+      verifyBtn.disabled = false;
+      verifyBtn.innerText = role === "customer" ? "✅ OTP Verify & Login Karein" : "✅ OTP Verify Karein";
+    }
+  }
+};
 
 function explainGoogleAuthError(err) {
   const code = err?.code || "";
@@ -1332,8 +1621,8 @@ function explainGoogleAuthError(err) {
   return err?.message || "Gmail login error";
 }
 
-function resetPostGmailPinSteps() {
-  gmailPendingAuth = null;
+function resetPostAuthPinSteps() {
+  pendingRoleAuth = null;
   const wBox = document.getElementById("workerPostGmailPinBox");
   const bmBox = document.getElementById("bmPostGmailPinBox");
   const ownBox = document.getElementById("ownerPostGmailPinBox");
@@ -1345,15 +1634,70 @@ function resetPostGmailPinSteps() {
   if (document.getElementById("ownerAccessPinInput")) document.getElementById("ownerAccessPinInput").value = "";
 }
 
+function openPinStepForRole(role, infoObj) {
+  pendingRoleAuth = {
+    role,
+    method: infoObj.method || "Gmail",
+    email: infoObj.email || "",
+    phone: infoObj.phone || "",
+    displayName: infoObj.displayName || "",
+    uid: infoObj.uid || ""
+  };
+  selectLoginRole(role);
+
+  const badgeText = infoObj.email
+    ? `✅ Verified (${infoObj.email}) — Ab apna PIN daalein`
+    : `✅ Mobile OTP Verified (${infoObj.phone}) — Ab apna PIN daalein`;
+
+  if (role === "technician") {
+    document.getElementById("workerGmailSignedInfo").innerText = badgeText;
+    document.getElementById("workerPostGmailPinBox").style.display = "block";
+    document.getElementById("wAccessPinInput").focus();
+  } else if (role === "bm") {
+    document.getElementById("bmGmailSignedInfo").innerText = badgeText;
+    document.getElementById("bmPostGmailPinBox").style.display = "block";
+    document.getElementById("bmAccessPinInput").focus();
+  } else if (role === "owner") {
+    document.getElementById("ownerGmailSignedInfo").innerText = badgeText;
+    if (infoObj.displayName) document.getElementById("ownerPinName").value = infoObj.displayName;
+    document.getElementById("ownerPostGmailPinBox").style.display = "block";
+    document.getElementById("ownerAccessPinInput").focus();
+  }
+}
+
 async function handleGmailLoginSuccess(user, role) {
   if (!user) return;
   sessionStorage.removeItem("ats_gmail_role");
-  const email = user.email || "";
+  const email = (user.email || "").trim().toLowerCase();
   const displayName = user.displayName || (email ? email.split("@")[0] : "");
+
+  if (role === "owner") {
+    if (email !== ALLOWED_OWNER_EMAIL) {
+      resetPostAuthPinSteps();
+      currentOwner = null;
+      savePersistedSession();
+      try { await signOut(auth); } catch (_) {}
+      alert(`❌ Access Denied! Owner panel sirf ${ALLOWED_OWNER_EMAIL} se hi khulega.`);
+      selectLoginRole("owner");
+      await switchPortal("login");
+      return;
+    }
+
+    openPinStepForRole("owner", {
+      method: "Gmail",
+      email: ALLOWED_OWNER_EMAIL,
+      displayName: displayName || "Manish Kumar",
+      uid: user.uid
+    });
+    return;
+  }
 
   if (role === "customer") {
     const prevPhone = currentCustomer?.phone || "";
     const custName = displayName || "Customer";
+    currentOwner = null;
+    activeBm = null;
+    activeWorker = null;
     currentCustomer = {
       name: custName,
       phone: prevPhone,
@@ -1373,23 +1717,12 @@ async function handleGmailLoginSuccess(user, role) {
     return;
   }
 
-  gmailPendingAuth = { role, email, displayName, uid: user.uid };
-  selectLoginRole(role);
-
-  if (role === "technician") {
-    document.getElementById("workerGmailSignedInfo").innerText = `✅ Gmail Verified: ${email} — Ab apna PIN daalein`;
-    document.getElementById("workerPostGmailPinBox").style.display = "block";
-    document.getElementById("wAccessPinInput").focus();
-  } else if (role === "bm") {
-    document.getElementById("bmGmailSignedInfo").innerText = `✅ Gmail Verified: ${email} — Ab BM PIN daalein`;
-    document.getElementById("bmPostGmailPinBox").style.display = "block";
-    document.getElementById("bmAccessPinInput").focus();
-  } else if (role === "owner") {
-    document.getElementById("ownerGmailSignedInfo").innerText = `✅ Gmail Verified: ${email} — Ab Owner PIN daalein`;
-    if (displayName) document.getElementById("ownerPinName").value = displayName;
-    document.getElementById("ownerPostGmailPinBox").style.display = "block";
-    document.getElementById("ownerAccessPinInput").focus();
-  }
+  openPinStepForRole(role, {
+    method: "Gmail",
+    email,
+    displayName,
+    uid: user.uid
+  });
 }
 
 window.loginWithGoogleForRole = async function(role) {
@@ -1533,7 +1866,9 @@ function sanitizeRtdbKey(raw) {
 function makeProfileDocKey(email, phone10) {
   const cleanEmail = sanitizeRtdbKey(email);
   if (cleanEmail) return cleanEmail;
-  return normalizePhone10(phone10) || ("user_" + Date.now());
+  const cleanPhone = normalizePhone10(phone10);
+  if (cleanPhone) return cleanPhone;
+  return "user_" + Date.now();
 }
 function escapeHtml(str) {
   return String(str ?? "")
@@ -1828,13 +2163,14 @@ window.selectLoginRole = function(role) {
   };
   const badge = document.getElementById("headerModeBadge");
   if (badge && currentPortal === "login") {
-    badge.innerText = badgeMap[role] || "Gmail Login";
+    badge.innerText = badgeMap[role] || "Login";
   }
 };
 
 window.logoutToLoginPage = async function() {
   stopAutoGpsLoop();
   clearPersistedSession();
+  hideAllOtpBoxes();
   currentCustomer = null;
   activeWorker = null;
   activeBm = null;
@@ -1842,10 +2178,9 @@ window.logoutToLoginPage = async function() {
   isEditingWorkerRegistration = false;
   isEditingBmRegistration = false;
   currentCustomerSubTab = "book";
-  resetPostGmailPinSteps();
+  resetPostAuthPinSteps();
   seenAssignedKeys = new Set();
   assignedListenerReady = false;
-  detachBookingsListener();
   try { await signOut(auth); } catch (_) {}
   selectLoginRole("customer");
   await switchPortal("login");
@@ -1864,15 +2199,31 @@ function hideAllPortalsCompletely() {
   if (dashArea) dashArea.style.display = "none";
 }
 
-window.switchPortal = async function(portalName) {
-  const allowed =
-    portalName === "login" ||
-    (portalName === "customer" && Boolean(currentCustomer)) ||
-    (portalName === "technician" && Boolean(activeWorker)) ||
-    (portalName === "bm" && Boolean(activeBm)) ||
-    (portalName === "owner" && Boolean(currentOwner));
+function isOwnerEmailValid(ownerObj) {
+  return Boolean(ownerObj && (ownerObj.email || "").trim().toLowerCase() === ALLOWED_OWNER_EMAIL);
+}
 
-  const target = allowed ? portalName : "login";
+function getAuthorizedRolePortal(portalName) {
+  if (portalName === "owner" && isOwnerEmailValid(currentOwner)) return "owner";
+  if (portalName === "bm" && activeBm) return "bm";
+  if (portalName === "technician" && activeWorker) return "technician";
+  if (portalName === "customer" && currentCustomer) return "customer";
+  if (portalName === "login") return "login";
+
+  if (isOwnerEmailValid(currentOwner)) return "owner";
+  if (activeBm) return "bm";
+  if (activeWorker) return "technician";
+  if (currentCustomer) return "customer";
+  return "login";
+}
+
+window.switchPortal = async function(portalName) {
+  if (portalName === "owner" && !isOwnerEmailValid(currentOwner)) {
+    currentOwner = null;
+    portalName = "login";
+  }
+
+  const target = getAuthorizedRolePortal(portalName);
   currentPortal = target;
   if (target !== "login") {
     savePersistedSession();
@@ -1902,9 +2253,13 @@ window.switchPortal = async function(portalName) {
   }
 
   syncBookingsListenerScope();
+
   if (target === "customer") {
     document.getElementById("custWelcomeTitle").innerText = `Namaste, ${currentCustomer.name}!`;
-    document.getElementById("custWelcomeMeta").innerText = `${currentCustomer.email ? `✉️ ${currentCustomer.email}` : "Customer Portal"} • Booking & My Booking`;
+    const contactLine = currentCustomer.email
+      ? `✉️ ${currentCustomer.email}`
+      : (currentCustomer.phone ? `📞 ${currentCustomer.phone}` : "Customer Portal");
+    document.getElementById("custWelcomeMeta").innerText = `${contactLine} • Booking & My Booking`;
     if (currentCustomer.name && !document.getElementById("custName").value) {
       document.getElementById("custName").value = currentCustomer.name;
     }
@@ -2264,8 +2619,8 @@ function renderDocGalleryHtml(record) {
 
 window.unlockWorkerWithPin = async function(e) {
   e.preventDefault();
-  if (!gmailPendingAuth || gmailPendingAuth.role !== "technician") {
-    return alert("⚠️ Pehle Gmail se login karein, uske baad PIN daalein.");
+  if (!pendingRoleAuth || pendingRoleAuth.role !== "technician") {
+    return alert("⚠️ Pehle Gmail ya Mobile Number SMS OTP se verify karein, uske baad PIN daalein.");
   }
   const roleKey = document.getElementById("wPinRole").value;
   const enteredPin = document.getElementById("wAccessPinInput").value.trim();
@@ -2278,8 +2633,12 @@ window.unlockWorkerWithPin = async function(e) {
   }
 
   if (!auth.currentUser) await ensureAnonAuth();
-  const docKey = makeProfileDocKey(gmailPendingAuth.email, "");
-  let existing = workerProfiles[docKey] || Object.values(workerProfiles).find(w => w.email && w.email.toLowerCase() === gmailPendingAuth.email.toLowerCase()) || null;
+  const docKey = makeProfileDocKey(pendingRoleAuth.email, pendingRoleAuth.phone);
+  let existing = workerProfiles[docKey] || Object.values(workerProfiles).find(w =>
+    (pendingRoleAuth.email && w.email && w.email.toLowerCase() === pendingRoleAuth.email.toLowerCase()) ||
+    (pendingRoleAuth.phone && normalizePhone10(w.phone) === pendingRoleAuth.phone)
+  ) || null;
+
   if (!existing) {
     try {
       const snap = await dbGet(dbRef(rtdb, `workerProfiles/${docKey}`));
@@ -2290,11 +2649,12 @@ window.unlockWorkerWithPin = async function(e) {
   const baseSession = {
     ...(existing || {}),
     docKey,
-    email: gmailPendingAuth.email,
-    name: (existing && existing.name) || gmailPendingAuth.displayName || "",
+    email: pendingRoleAuth.email || (existing && existing.email) || "",
+    phone: pendingRoleAuth.phone || (existing && existing.phone) || "",
+    name: (existing && existing.name) || pendingRoleAuth.displayName || "",
     branch,
     accessGroup: roleKey,
-    gmailVerified: true,
+    loginMethod: pendingRoleAuth.method,
     pinVerified: true,
     lastLoginAt: Date.now()
   };
@@ -2304,9 +2664,13 @@ window.unlockWorkerWithPin = async function(e) {
   }
 
   await dbUpdate(dbRef(rtdb, `workerProfiles/${docKey}`), baseSession);
+
+  currentOwner = null;
+  activeBm = null;
+  currentCustomer = null;
   activeWorker = baseSession;
   isEditingWorkerRegistration = !isWorkerRegistered(activeWorker);
-  resetPostGmailPinSteps();
+  resetPostAuthPinSteps();
   seenAssignedKeys = new Set();
   assignedListenerReady = false;
   savePersistedSession();
@@ -2515,11 +2879,11 @@ function syncWorkerUI() {
     : `Namaste! (Registration Pending)`;
   document.getElementById("wMetaText").innerText = registered
     ? `${activeWorker.subRole} • ${activeWorker.branch}${activeWorker.phone ? ` • 📞 ${activeWorker.phone}` : ""}`
-    : `${activeWorker.branch} • ${activeWorker.email || ""} • Pehle Register Karein`;
+    : `${activeWorker.branch} • ${activeWorker.email || activeWorker.phone || ""} • Pehle Register Karein`;
   document.getElementById("wDocSummaryText").innerText = registered ? formatPayoutAndDocsText(activeWorker) : "";
   document.getElementById("wAccessBadge").innerText = registered
     ? (activeWorker.accessGroup === "mistri_lever" ? "Mistri & Lever Registered" : "Technician Registered")
-    : "Gmail + PIN Done • Register Karein";
+    : "PIN Verified • Register Karein";
 
   document.getElementById("wEditProfileBtn").style.display = registered && !showRegForm ? "inline-block" : "none";
   document.getElementById("wRegCancelBtn").style.display = registered && showRegForm ? "block" : "none";
@@ -2570,16 +2934,20 @@ window.shareWorkerLocation = function(silent = false) {
 
 window.unlockBmWithPin = async function(e) {
   e.preventDefault();
-  if (!gmailPendingAuth || gmailPendingAuth.role !== "bm") {
-    return alert("⚠️ Pehle Gmail se login karein, uske baad BM PIN daalein.");
+  if (!pendingRoleAuth || pendingRoleAuth.role !== "bm") {
+    return alert("⚠️ Pehle Gmail ya Mobile Number SMS OTP se verify karein, uske baad BM PIN daalein.");
   }
   const pin = document.getElementById("bmAccessPinInput").value.trim();
   if (pin !== PINS.bm) return alert("❌ Galat BM PIN! Sahi PIN daalein.");
 
   const branch = document.getElementById("bmPinBranch").value;
   if (!auth.currentUser) await ensureAnonAuth();
-  const docKey = makeProfileDocKey(gmailPendingAuth.email, "");
-  let existing = bmProfiles[docKey] || Object.values(bmProfiles).find(b => b.email && b.email.toLowerCase() === gmailPendingAuth.email.toLowerCase()) || null;
+  const docKey = makeProfileDocKey(pendingRoleAuth.email, pendingRoleAuth.phone);
+  let existing = bmProfiles[docKey] || Object.values(bmProfiles).find(b =>
+    (pendingRoleAuth.email && b.email && b.email.toLowerCase() === pendingRoleAuth.email.toLowerCase()) ||
+    (pendingRoleAuth.phone && normalizePhone10(b.phone) === pendingRoleAuth.phone)
+  ) || null;
+
   if (!existing) {
     try {
       const snap = await dbGet(dbRef(rtdb, `bmProfiles/${docKey}`));
@@ -2590,19 +2958,24 @@ window.unlockBmWithPin = async function(e) {
   const baseBmSession = {
     ...(existing || {}),
     docKey,
-    email: gmailPendingAuth.email,
-    name: (existing && existing.name) || gmailPendingAuth.displayName || "",
+    email: pendingRoleAuth.email || (existing && existing.email) || "",
+    phone: pendingRoleAuth.phone || (existing && existing.phone) || "",
+    name: (existing && existing.name) || pendingRoleAuth.displayName || "",
     branch,
     role: "BM",
-    gmailVerified: true,
+    loginMethod: pendingRoleAuth.method,
     pinVerified: true,
     lastLoginAt: Date.now()
   };
 
   await dbUpdate(dbRef(rtdb, `bmProfiles/${docKey}`), baseBmSession);
+
+  currentOwner = null;
+  activeWorker = null;
+  currentCustomer = null;
   activeBm = baseBmSession;
   isEditingBmRegistration = !isBmRegistered(activeBm);
-  resetPostGmailPinSteps();
+  resetPostAuthPinSteps();
   savePersistedSession();
   await switchPortal("bm");
 };
@@ -2735,7 +3108,7 @@ function syncBmUI() {
     : `Namaste BM! (Registration Pending)`;
   document.getElementById("bmMetaText").innerText = registered
     ? `Branch Manager • ${activeBm.branch}${activeBm.phone ? ` • 📞 ${activeBm.phone}` : ""}`
-    : `${activeBm.branch} • ${activeBm.email || ""} • Pehle Register Karein`;
+    : `${activeBm.branch} • ${activeBm.email || activeBm.phone || ""} • Pehle Register Karein`;
   document.getElementById("bmDocSummaryText").innerText = registered ? formatPayoutAndDocsText(activeBm) : "";
 
   document.getElementById("bmEditProfileBtn").style.display = registered && !showRegForm ? "inline-block" : "none";
@@ -2859,30 +3232,41 @@ function renderBmWorkersList() {
 
 window.unlockOwnerWithPin = async function(e) {
   e.preventDefault();
-  if (!gmailPendingAuth || gmailPendingAuth.role !== "owner") {
-    return alert("⚠️ Pehle Gmail se login karein, uske baad PIN daalein.");
+  if (!pendingRoleAuth || pendingRoleAuth.role !== "owner" || (pendingRoleAuth.email || "").trim().toLowerCase() !== ALLOWED_OWNER_EMAIL) {
+    return alert(`❌ Owner login sirf ${ALLOWED_OWNER_EMAIL} se hi hoga.`);
   }
   const pin = document.getElementById("ownerAccessPinInput").value.trim();
   if (pin !== PINS.owner) return alert("❌ Galat Owner PIN! Sahi PIN daalein.");
 
-  const name = document.getElementById("ownerPinName").value.trim() || gmailPendingAuth.displayName || "Manish Kumar";
-  const email = gmailPendingAuth.email || "";
+  const name = document.getElementById("ownerPinName").value.trim() || pendingRoleAuth.displayName || "Manish Kumar";
   if (!auth.currentUser) await ensureAnonAuth();
-  currentOwner = { name, email, unlockedAt: Date.now() };
-  resetPostGmailPinSteps();
+
+  activeWorker = null;
+  activeBm = null;
+  currentCustomer = null;
+  currentOwner = {
+    name,
+    email: ALLOWED_OWNER_EMAIL,
+    phone: "",
+    loginMethod: "Gmail",
+    unlockedAt: Date.now()
+  };
+  resetPostAuthPinSteps();
   savePersistedSession();
   await switchPortal("owner");
 };
 
 function syncOwnerUI() {
-  if (!currentOwner || currentPortal !== "owner") {
+  if (!isOwnerEmailValid(currentOwner) || currentPortal !== "owner") {
     document.getElementById("dashboardArea").style.display = "none";
     return;
   }
   document.getElementById("dashboardArea").style.display = "block";
   document.getElementById("dashWelcome").innerText = `Namaste, ${currentOwner.name}!`;
   const emailEl = document.getElementById("dashOwnerEmail");
-  if (emailEl) emailEl.innerText = currentOwner.email ? `✉️ ${currentOwner.email}` : "";
+  if (emailEl) {
+    emailEl.innerText = `✉️ ${currentOwner.email}`;
+  }
   renderOwnerAll();
 }
 
@@ -2966,7 +3350,7 @@ function renderOnlineWorkersForOwner() {
 }
 
 window.openDirectOrderModal = function(workerKey) {
-  if (!currentOwner || currentPortal !== "owner") return;
+  if (!isOwnerEmailValid(currentOwner) || currentPortal !== "owner") return;
   const worker = getStaffList().find(w => getWorkerKey(w) === workerKey || normalizePhone10(w.phone) === workerKey);
   if (!worker) return alert("⚠️ Staff profile nahi mila.");
   activeDirectOrderWorkerPhone = normalizePhone10(worker.phone) || getWorkerKey(worker);
@@ -2983,7 +3367,7 @@ window.closeDirectOrderModal = function() {
 
 window.submitOwnerDirectOrder = async function(e) {
   e.preventDefault();
-  if (!currentOwner || currentPortal !== "owner" || !activeDirectOrderWorkerPhone) return;
+  if (!isOwnerEmailValid(currentOwner) || currentPortal !== "owner" || !activeDirectOrderWorkerPhone) return;
   const worker = getStaffList().find(w => (normalizePhone10(w.phone) || getWorkerKey(w)) === activeDirectOrderWorkerPhone);
   if (!worker) return alert("⚠️ Staff nahi mila.");
   const custPhone = normalizePhone10(document.getElementById("doCustPhone").value);
@@ -3015,7 +3399,7 @@ window.submitOwnerDirectOrder = async function(e) {
 };
 
 function renderOwnerAll() {
-  if (!currentOwner || currentPortal !== "owner") return;
+  if (!isOwnerEmailValid(currentOwner) || currentPortal !== "owner") return;
   document.getElementById("statTotalOrders").innerText = bookings.length;
   document.getElementById("statPaidOrders").innerText = bookings.filter(b => b.upiVerified).length;
   document.getElementById("statCompleted").innerText = bookings.filter(b => b.status === "Completed").length;
@@ -3057,7 +3441,7 @@ function renderWorkersDirectory() {
 }
 
 window.renderBookings = function() {
-  if (!currentOwner || currentPortal !== "owner") return;
+  if (!isOwnerEmailValid(currentOwner) || currentPortal !== "owner") return;
   const branchFilter = document.getElementById("dashBranchFilter").value;
   const statusFilter = document.getElementById("dashStatusFilter").value;
   const searchTerm = (document.getElementById("bookingSearchInput").value || "").trim().toLowerCase();
@@ -3118,18 +3502,18 @@ window.renderBookings = function() {
 };
 
 window.verifyUpi = async function(docId) {
-  if (!currentOwner && !activeBm) return;
+  if (!isOwnerEmailValid(currentOwner) && !activeBm) return;
   await dbUpdate(dbRef(rtdb, `bookings/${docId}`), { upiVerified: true });
   alert("✅ UPI Payment Verified!");
 };
 window.updateStatus = async function(docId, status) {
-  if (!currentOwner && !activeBm) return;
+  if (!isOwnerEmailValid(currentOwner) && !activeBm) return;
   await dbUpdate(dbRef(rtdb, `bookings/${docId}`), { status });
   alert(`✅ Status updated: ${status}`);
 };
 
 window.openAssignModal = function(docId) {
-  if (!currentOwner && !activeBm) return;
+  if (!isOwnerEmailValid(currentOwner) && !activeBm) return;
   const b = bookings.find(item => (item.docId || item.id) === docId);
   if (!b) return;
   activeAssignBookingId = docId;
@@ -3147,7 +3531,7 @@ window.openAssignModal = function(docId) {
 };
 
 window.confirmAssignWorker = async function() {
-  if (!activeAssignBookingId || (!currentOwner && !activeBm)) return;
+  if (!activeAssignBookingId || (!isOwnerEmailValid(currentOwner) && !activeBm)) return;
   const existing = bookings.find(item => (item.docId || item.id) === activeAssignBookingId) || {};
   const selectedPhone = document.getElementById("assignWorkerSelect").value;
   if (!selectedPhone) return alert("⚠️ Kripya staff select karein.");
@@ -3456,10 +3840,6 @@ function renderAssignedJobs() {
   }).join("");
 }
 
-function detachBookingsListener() {
-  // Handled centrally via RTDB onValue listeners
-}
-
 function applyScopedBookingsFromAll() {
   if (currentPortal === "customer" && currentCustomer) {
     const p10 = normalizePhone10(document.getElementById("trackPhoneInput")?.value || currentCustomer.phone || "");
@@ -3469,7 +3849,7 @@ function applyScopedBookingsFromAll() {
     return;
   }
 
-  if (currentPortal === "owner" && currentOwner) {
+  if (currentPortal === "owner" && isOwnerEmailValid(currentOwner)) {
     bookings = [...allBookings].sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a));
     updateOwnerSyncStatus(`✅ Realtime DB Connected • Total Bookings: ${bookings.length}`);
     renderOwnerAll();
@@ -3532,7 +3912,7 @@ function initListeners() {
 
   unsubListeners.push(onValue(dbRef(rtdb, "workerLocations"), (snap) => {
     workerLocations = snap.exists() ? snap.val() : {};
-    if (currentPortal === "owner" && currentOwner) { renderOnlineWorkersForOwner(); renderWorkersDirectory(); renderBookings(); }
+    if (currentPortal === "owner" && isOwnerEmailValid(currentOwner)) { renderOnlineWorkersForOwner(); renderWorkersDirectory(); renderBookings(); }
     if (currentPortal === "bm" && activeBm && isBmRegistered(activeBm)) { renderBmWorkersList(); renderBmBookings(); }
     if (currentPortal === "technician" && activeWorker && isWorkerRegistered(activeWorker)) syncWorkerOnlineDutyBadge();
     if (currentPortal === "customer" && currentCustomer && currentCustomerSubTab === "bookings") renderCustomerBookings(false);
@@ -3540,7 +3920,7 @@ function initListeners() {
 
   unsubListeners.push(onValue(dbRef(rtdb, "workerProfiles"), (snap) => {
     workerProfiles = snap.exists() ? snap.val() : {};
-    if (currentPortal === "owner" && currentOwner) { renderOnlineWorkersForOwner(); renderWorkersDirectory(); renderBookings(); }
+    if (currentPortal === "owner" && isOwnerEmailValid(currentOwner)) { renderOnlineWorkersForOwner(); renderWorkersDirectory(); renderBookings(); }
     if (currentPortal === "bm" && activeBm && isBmRegistered(activeBm)) { renderBmWorkersList(); renderBmBookings(); }
     if (currentPortal === "technician" && activeWorker) {
       const k = getWorkerKey(activeWorker);
@@ -3555,7 +3935,7 @@ function initListeners() {
 
   unsubListeners.push(onValue(dbRef(rtdb, "bmProfiles"), (snap) => {
     bmProfiles = snap.exists() ? snap.val() : {};
-    if (currentPortal === "owner" && currentOwner) renderOwnerBmSection();
+    if (currentPortal === "owner" && isOwnerEmailValid(currentOwner)) renderOwnerBmSection();
     if (currentPortal === "bm" && activeBm) {
       const k = sanitizeRtdbKey(activeBm.docKey || makeProfileDocKey(activeBm.email, activeBm.phone));
       if (bmProfiles[k]) {
@@ -3570,27 +3950,27 @@ function initListeners() {
 async function restoreSavedSessionIfAny() {
   const saved = readPersistedSession();
   if (saved) {
-    if (saved.customer) currentCustomer = saved.customer;
+    currentOwner = isOwnerEmailValid(saved.owner) ? saved.owner : null;
+    activeBm = saved.bm || null;
+    activeWorker = saved.worker || null;
+    currentCustomer = saved.customer || null;
     if (saved.customerSubTab) currentCustomerSubTab = saved.customerSubTab;
-    if (saved.worker) activeWorker = saved.worker;
-    if (saved.bm) activeBm = saved.bm;
-    if (saved.owner) currentOwner = saved.owner;
 
     const preferredPortal = saved.portal;
-    if (preferredPortal === "customer" && currentCustomer) {
-      await switchPortal("customer");
-      return;
-    }
-    if (preferredPortal === "technician" && activeWorker) {
-      await switchPortal("technician");
+    if (preferredPortal === "owner" && isOwnerEmailValid(currentOwner)) {
+      await switchPortal("owner");
       return;
     }
     if (preferredPortal === "bm" && activeBm) {
       await switchPortal("bm");
       return;
     }
-    if (preferredPortal === "owner" && currentOwner) {
-      await switchPortal("owner");
+    if (preferredPortal === "technician" && activeWorker) {
+      await switchPortal("technician");
+      return;
+    }
+    if (preferredPortal === "customer" && currentCustomer) {
+      await switchPortal("customer");
       return;
     }
   }
@@ -3620,7 +4000,7 @@ document.addEventListener("visibilitychange", () => {
         renderAssignedJobs();
       } else if (currentPortal === "bm" && activeBm && isBmRegistered(activeBm)) {
         renderBmBookings();
-      } else if (currentPortal === "owner" && currentOwner) {
+      } else if (currentPortal === "owner" && isOwnerEmailValid(currentOwner)) {
         renderOwnerAll();
       } else if (currentPortal === "customer" && currentCustomer && currentCustomerSubTab === "bookings") {
         renderCustomerBookings(true);
@@ -3631,10 +4011,13 @@ document.addEventListener("visibilitychange", () => {
 
 onAuthStateChanged(auth, (user) => {
   const intendedRole = sessionStorage.getItem("ats_gmail_role");
-  if (user && !user.isAnonymous && currentPortal === "login" && !gmailPendingAuth && intendedRole === "customer") {
+  if (user && !user.isAnonymous && currentPortal === "login" && !pendingRoleAuth && intendedRole === "customer") {
     const saved = readPersistedSession();
     if (!saved && user.email) {
       sessionStorage.removeItem("ats_gmail_role");
+      currentOwner = null;
+      activeBm = null;
+      activeWorker = null;
       currentCustomer = {
         name: user.displayName || user.email.split("@")[0],
         phone: "",
