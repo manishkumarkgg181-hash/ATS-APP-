@@ -91,7 +91,6 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
   cursor: pointer;
 }
 
-/* 3-Line Side Drawer Menu */
 .drawer-backdrop {
   display: none;
   position: fixed;
@@ -454,7 +453,6 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 </head>
 <body>
 <div class="app-container">
-  <!-- 3-LINE SIDE MENU DRAWER -->
   <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeSideDrawer()"></div>
   <aside id="sideDrawer" class="side-drawer" aria-label="Main Menu">
     <div class="drawer-header">
@@ -480,9 +478,8 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         <span>Helpline (Email, Phone, WhatsApp, Website)</span>
       </button>
 
-      <!-- HELPLINE ONLY: Email, Phone Number, WhatsApp, Website -->
       <div id="helplineDetailsBox" class="helpline-info-card">
-        <div><strong>Email:</strong> <a href="mailto:apnatechnicalservice181@gmail.com">apnatechnicalservice181@gmail.com</a></div>
+        <div><strong>Email:</strong> <a href="mailto:apnatechnicalservice@gmail.com">apnatechnicalservice@gmail.com</a></div>
         <div style="margin-top:4px;"><strong>Phone Number:</strong> <a href="tel:9693654168">9693654168</a> / <a href="tel:7488778228">7488778228</a></div>
         <div style="margin-top:4px;"><strong>WhatsApp Number:</strong> <a href="https://wa.me/919693654168" target="_blank" rel="noopener">9693654168</a></div>
         <div style="margin-top:4px; word-break:break-all;">
@@ -662,7 +659,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
       <div id="loginForm-owner" style="display:none;">
         <h3>👑 Owner Control Panel Login</h3>
         <div class="info-box">
-          Owner Panel sirf authorized Owner Gmail account aur Owner PIN se hi khulega.
+          Owner Panel sirf authorized Owner Gmail (<code>apnatechnicalservice@gmail.com</code>) aur Owner PIN se hi khulega.
         </div>
 
         <button type="button" class="google-btn" id="ownerGoogleLoginBtn" onclick="loginWithGoogleForRole('owner')">
@@ -679,7 +676,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           <label>Step 2: Owner PIN Daalein</label>
           <input type="password" id="ownerAccessPinInput" placeholder="Owner PIN daalein" required />
 
-          <button type="submit" class="btn">🔓 Owner PIN Verify &amp; Owner Panel Kholein</button>
+          <button type="submit" class="btn" id="ownerPinSubmitBtn">🔓 Owner PIN Verify &amp; Owner Panel Kholein</button>
         </form>
         <button type="button" class="back-cust-link" onclick="selectLoginRole('customer')">← Customer Login par wapas jayein</button>
       </div>
@@ -769,7 +766,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 
           <label>GPS Location & Distance (Max 25 KM)</label>
           <div class="row-inline">
-            <input type="text" id="custCoords" placeholder="GPS capture karein" readonly />
+            <input type="text" id="custCoords" placeholder="GPS capture karein (Optional)" readonly />
             <button type="button" class="btn btn-loc btn-sm" style="margin-top:0; white-space:nowrap;" onclick="captureCustomerLocation()">📍 GPS Lein</button>
           </div>
           <div id="distInfoText" style="font-size:12px; color:#475569; margin-bottom:10px;">Approximate Distance: — KM</div>
@@ -779,8 +776,8 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 
           <label>Payment Mode</label>
           <select id="custPaymentMode">
-            <option value="Online Payment (UPI)">Online Payment (UPI)</option>
             <option value="Cash After Visit">Cash After Visit (₹200 Visit Charge)</option>
+            <option value="Online Payment (UPI)">Online Payment (UPI)</option>
           </select>
 
           <button type="submit" class="btn btn-success" id="bookBtn">✅ Booking Confirm Karein (₹200 Visit)</button>
@@ -794,7 +791,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
         <label>Apna Mobile Number Daalein:</label>
         <div class="row-inline">
           <input type="tel" id="trackPhoneInput" placeholder="10-digit mobile number" />
-          <button type="button" class="btn btn-sm" style="margin-top:0; white-space:nowrap;" onclick="renderCustomerBookings()">🔍 Dekhein</button>
+          <button type="button" class="btn btn-sm" style="margin-top:0; white-space:nowrap;" onclick="renderCustomerBookings(true)">🔍 Dekhein</button>
         </div>
         <div id="customerBookingsList"></div>
       </div>
@@ -1100,7 +1097,6 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           </div>
         </div>
 
-        <!-- OWNER SAB HISAB (COMPLETE ACCOUNTS & LEDGER SECTION) -->
         <div class="card" id="ownerSabHisabCard">
           <h3>📊 Sab Hisab (Complete Accounts &amp; Ledger)</h3>
           <div class="stats-grid">
@@ -1369,7 +1365,7 @@ const firebaseConfig = {
   appId: "1:799588192664:android:85fa9b30bbab6095d5dbed"
 };
 
-const ALLOWED_OWNER_EMAIL = "apnatechnicalservice181@gmail.com";
+const ALLOWED_OWNER_EMAIL = "apnatechnicalservice@gmail.com";
 
 const BRANCH_CODES = {
   "Khagaria Main Branch": "KGG",
@@ -1464,16 +1460,15 @@ function buildUpiPaymentLink(bookingId, amount) {
 }
 
 function triggerUpiIntent(upiUrl) {
-  const a = document.createElement("a");
-  a.href = upiUrl;
-  a.style.display = "none";
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-    try { document.body.removeChild(a); } catch (_) {}
-  }, 150);
   try {
-    window.location.href = upiUrl;
+    const a = document.createElement("a");
+    a.href = upiUrl;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      try { document.body.removeChild(a); } catch (_) {}
+    }, 150);
   } catch (_) {}
 }
 
@@ -1491,7 +1486,7 @@ const rtdb = getDatabase(app);
 const auth = getAuth(app);
 const storage = getStorage(app);
 
-const SESSION_STORAGE_KEY = "ats_persisted_session_rtdb_v5";
+const SESSION_STORAGE_KEY = "ats_persisted_session_rtdb_v6";
 
 let lockedRoleMode = null;
 
@@ -1526,7 +1521,7 @@ function clearPersistedSession() {
   try {
     localStorage.removeItem(SESSION_STORAGE_KEY);
     sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    ["v4", "v3", "v2", "v1"].forEach(v => {
+    ["v5", "v4", "v3", "v2", "v1"].forEach(v => {
       localStorage.removeItem(`ats_persisted_session_rtdb_${v}`);
       sessionStorage.removeItem(`ats_persisted_session_rtdb_${v}`);
     });
@@ -1774,7 +1769,7 @@ function openPinStepForRole(role, infoObj) {
   selectLoginRole(role);
 
   const badgeText = infoObj.email
-    ? `✅ Gmail Verified — Ab apna PIN daalein`
+    ? `✅ Gmail Verified (${infoObj.email}) — Ab apna PIN daalein`
     : `✅ Mobile OTP Verified (${infoObj.phone}) — Ab apna PIN daalein`;
 
   if (role === "technician") {
@@ -1805,7 +1800,7 @@ async function handleGmailLoginSuccess(user, role) {
       resetPostAuthPinSteps();
       currentOwner = null;
       try { await signOut(auth); } catch (_) {}
-      alert("❌ Access Denied! Owner panel sirf authorized Owner Gmail se hi khulega.");
+      alert(`❌ Access Denied! Owner panel sirf ${ALLOWED_OWNER_EMAIL} se hi khulega (Aapne ${email || "unknown"} chuna hai).`);
       selectLoginRole("owner");
       await switchPortal("login");
       return;
@@ -2340,7 +2335,6 @@ function isOwnerEmailValid(ownerObj) {
 }
 
 function getAuthorizedRolePortal(portalName) {
-  // Strict Role Lock: Ek baar role login hone ke baad logout tak sirf wahi role khulega
   if (lockedRoleMode === "owner" && isOwnerEmailValid(currentOwner)) return "owner";
   if (lockedRoleMode === "bm" && activeBm) return "bm";
   if (lockedRoleMode === "technician" && activeWorker) return "technician";
@@ -2453,7 +2447,7 @@ window.openCustomerSubTab = function(subTab) {
     if (!document.getElementById("trackPhoneInput").value && currentCustomer?.phone) {
       document.getElementById("trackPhoneInput").value = currentCustomer.phone;
     }
-    renderCustomerBookings();
+    renderCustomerBookings(true);
   }
 };
 
@@ -2527,17 +2521,22 @@ window.captureCustomerLocation = function() {
 
 window.submitBooking = async function(e) {
   e.preventDefault();
-  if (!currentCustomer) return switchPortal("login");
+  if (!currentCustomer) {
+    alert("⚠️ Kripya pehle login karein.");
+    return switchPortal("login");
+  }
   const name = document.getElementById("custName").value.trim();
   const phone10 = normalizePhone10(document.getElementById("custPhone").value);
   const branch = document.getElementById("custBranch").value;
   const service = document.getElementById("custService").value;
   const address = document.getElementById("custAddress").value.trim();
-  const date = document.getElementById("custDate").value;
+  const date = document.getElementById("custDate").value || getLocalTodayString();
   const paymentMode = document.getElementById("custPaymentMode").value;
   const txnId = paymentMode.includes("Online") ? "ONLINE-UPI" : "CASH-AFTER-VISIT";
 
+  if (!name) return alert("⚠️ Kripya apna naam likhein.");
   if (phone10.length !== 10) return alert("⚠️ Sahi 10-digit mobile number daalein.");
+  if (!address) return alert("⚠️ Kripya pura address likhein.");
   if (calculatedDistKm !== null && calculatedDistKm > MAX_RADIUS_KM) {
     return alert(`⚠️ Yeh location ${branch} se ${calculatedDistKm} KM door hai. Hamari service ${MAX_RADIUS_KM} KM tak hai.`);
   }
@@ -2576,16 +2575,17 @@ window.submitBooking = async function(e) {
       assignedWorkerPhone: "",
       createdAt: Date.now()
     };
+
     await dbSet(dbRef(rtdb, `bookings/${bookingId}`), newBooking);
+
+    allBookings = [newBooking, ...allBookings.filter(item => (item.docId || item.id) !== bookingId)];
     currentCustomer = { ...currentCustomer, name, phone: phone10 };
     savePersistedSession();
     customerTrackedBookings = [newBooking, ...customerTrackedBookings.filter(x => x.id !== bookingId)];
     document.getElementById("trackPhoneInput").value = phone10;
     document.getElementById("bookingForm").reset();
-    if (currentCustomer) {
-      document.getElementById("custName").value = currentCustomer.name;
-      document.getElementById("custPhone").value = currentCustomer.phone || "";
-    }
+    document.getElementById("custName").value = currentCustomer.name;
+    document.getElementById("custPhone").value = phone10;
     document.getElementById("custDate").value = getLocalTodayString();
     coordsObj = null;
     calculatedDistKm = null;
@@ -2596,17 +2596,18 @@ window.submitBooking = async function(e) {
       waBanner.style.display = "block";
       waBanner.innerHTML = `
         <strong>✅ Booking #${escapeHtml(bookingId)} Confirm!</strong><br/>
+        Service: ${escapeHtml(service)} • Branch: ${escapeHtml(branch)}<br/>
         Visit charge ₹200 hai; baaki kaam jaanne ke baad price fix hoga.<br/>
         <button type="button" class="btn btn-phonepe btn-sm" style="margin-top:8px;" onclick="openOnlinePaymentForBooking('${escapeHtml(bookingId)}', ${DEFAULT_VISITING_FEE})">📲 PhonePe / UPI Se Pay Karein</button>
         <a href="${escapeHtml(buildWhatsappAlertLink(newBooking))}" target="_blank" rel="noopener" class="btn btn-success btn-sm" style="margin-top:8px;">📲 WhatsApp Alert</a>
+        <button type="button" class="btn btn-dark btn-sm" style="margin-top:8px;" onclick="openCustomerSubTab('bookings')">📦 My Booking Dekhein</button>
       `;
     }
 
-    if (paymentMode.includes("Online")) {
-      triggerUpiIntent(buildUpiPaymentLink(bookingId, DEFAULT_VISITING_FEE));
-    }
+    alert(`✅ Booking #${bookingId} safaltapoorvak ho gayi hai!`);
   } catch (err) {
-    alert("❌ Booking Error: " + err.message);
+    console.error("Booking save error:", err);
+    alert("❌ Booking Save Nahi Ho Saki: " + (err?.message || "Database permission ya network check karein."));
   } finally {
     btn.disabled = false;
     btn.innerText = "✅ Booking Confirm Karein (₹200 Visit)";
@@ -3386,28 +3387,48 @@ function renderBmWorkersList() {
 window.unlockOwnerWithPin = async function(e) {
   e.preventDefault();
   if (lockedRoleMode) return enforceLockedRolePortal();
-  if (!pendingRoleAuth || pendingRoleAuth.role !== "owner" || (pendingRoleAuth.email || "").trim().toLowerCase() !== ALLOWED_OWNER_EMAIL) {
-    return alert("❌ Owner login sirf authorized Owner Gmail se hi hoga.");
+
+  const authUserEmail = (auth.currentUser?.email || "").trim().toLowerCase();
+  const effectiveEmail = (pendingRoleAuth?.email || authUserEmail || "").trim().toLowerCase();
+
+  if (effectiveEmail !== ALLOWED_OWNER_EMAIL) {
+    return alert(`❌ Pehle Step 1 mein Owner Gmail (${ALLOWED_OWNER_EMAIL}) se login karein.`);
   }
+
   const pin = document.getElementById("ownerAccessPinInput").value.trim();
-  if (pin !== PINS.owner) return alert("❌ Galat Owner PIN! Sahi PIN daalein.");
+  if (pin !== PINS.owner) {
+    return alert("❌ Galat Owner PIN! Sahi PIN daalein.");
+  }
 
-  const name = document.getElementById("ownerPinName").value.trim() || pendingRoleAuth.displayName || "Manish Kumar";
-  if (!auth.currentUser) await ensureAnonAuth();
+  const submitBtn = document.getElementById("ownerPinSubmitBtn");
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerText = "⏳ Owner Panel khul raha hai...";
+  }
 
-  activeWorker = null;
-  activeBm = null;
-  currentCustomer = null;
-  currentOwner = {
-    name,
-    email: ALLOWED_OWNER_EMAIL,
-    phone: "",
-    loginMethod: "Gmail",
-    unlockedAt: Date.now()
-  };
-  resetPostAuthPinSteps();
-  savePersistedSession();
-  await switchPortal("owner");
+  try {
+    const name = document.getElementById("ownerPinName").value.trim() || pendingRoleAuth?.displayName || auth.currentUser?.displayName || "Manish Kumar";
+    activeWorker = null;
+    activeBm = null;
+    currentCustomer = null;
+    currentOwner = {
+      name,
+      email: ALLOWED_OWNER_EMAIL,
+      phone: "",
+      loginMethod: pendingRoleAuth?.method || "Gmail",
+      unlockedAt: Date.now()
+    };
+    resetPostAuthPinSteps();
+    savePersistedSession();
+    await switchPortal("owner");
+  } catch (err) {
+    alert("❌ Owner Panel Error: " + (err?.message || "Login mein dikkat aayi."));
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.innerText = "🔓 Owner PIN Verify & Owner Panel Kholein";
+    }
+  }
 };
 
 function syncOwnerUI() {
