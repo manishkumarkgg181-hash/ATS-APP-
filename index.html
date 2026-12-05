@@ -1447,11 +1447,9 @@ async function ensureAnonAuth() {
 
 async function saveBookingToBothDatabases(bookingId, bookingData) {
   await setDoc(doc(db, "bookings", bookingId), bookingData);
-  try {
-    await rtdbSet(dbRef(rtdb, `bookings/${bookingId}`), bookingData);
-  } catch (rtdbErr) {
+  rtdbSet(dbRef(rtdb, `bookings/${bookingId}`), bookingData).catch((rtdbErr) => {
     console.warn("Realtime Database sync skipped/failed:", rtdbErr);
-  }
+  });
 }
 
 // ---------------- LOGIN PAGE & ROLE ISOLATION ----------------
@@ -1666,20 +1664,6 @@ window.submitBooking = async function(e) {
   btn.disabled = true;
   btn.innerText = "⏳ Booking save ho rahi hai...";
 
-  const saveWithTimeout = async (promise, ms = 12000) => {
-    let timer;
-    const timeoutPromise = new Promise((_, reject) => {
-      timer = setTimeout(() => {
-        reject(new Error("Server/Network response me der ho rahi hai. Kripya Firestore/RTDB Rules aur internet check karein."));
-      }, ms);
-    });
-    try {
-      return await Promise.race([promise, timeoutPromise]);
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-
   try {
     const sessionUser = await ensureAnonAuth();
     const bookingId = "ATS" + Date.now().toString().slice(-6);
@@ -1710,7 +1694,7 @@ window.submitBooking = async function(e) {
       createdAt: Date.now()
     };
 
-    await saveWithTimeout(saveBookingToBothDatabases(bookingId, newBooking), 12000);
+    await saveBookingToBothDatabases(bookingId, newBooking);
 
     customerTrackedBookings = [newBooking, ...customerTrackedBookings.filter(x => x.id !== bookingId)];
     document.getElementById("trackPhoneInput").value = phone10;
