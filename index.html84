@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apna Technical Services - ATS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Tahoma,sans-serif}
+body{background:#cbd5e1;display:flex;justify-content:center}
+#app{width:100%;max-width:480px;background:#f1f5f9;min-height:100vh;padding-bottom:24px}
+header{background:#1d4ed8;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header b{color:#facc15;font-size:17px}header small{display:block;font-size:11px;opacity:.9}
+#main{padding:12px}
+.c{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.c h3{font-size:15px;color:#1e3a8a;margin-bottom:10px}
+label{display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:#475569}
+input,select{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:10px;font-size:14px;background:#fff}
+.bt{border:0;border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:700;cursor:pointer;color:#fff;background:#2563eb;margin:5px 5px 0 0}
+.bt:disabled{opacity:.6}.s{background:#16a34a}.w{background:#f59e0b;color:#000}.d{background:#334155}.x{background:#dc2626}.w100{width:100%;padding:11px;font-size:14px}
+.i{background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;padding:9px;border-radius:8px;font-size:12px;margin-bottom:10px;line-height:1.45}
+.o{border-left:4px solid #2563eb;background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:10px;font-size:12.5px;line-height:1.5}
+.o.on{border-left-color:#16a34a;background:#f0fdf4}
+.r{display:flex;justify-content:space-between;gap:6px}
+.bd{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;background:#e2e8f0}.bd.ok{background:#dcfce7;color:#166534}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.rp{padding:10px 6px;border:1.5px solid #cbd5e1;background:#f8fafc;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer}
+.rp.on{background:#1e3a8a;color:#fff;border-color:#1e3a8a}
+.gb{width:100%;padding:12px;border:1.5px solid #cbd5e1;border-radius:8px;background:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.st div{background:#fff;border-radius:10px;padding:10px;text-align:center;border-top:3px solid #2563eb;font-size:11px;color:#64748b}
+.st b{display:block;font-size:19px;color:#1e3a8a}
+.mb{display:none;position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:50;justify-content:center;align-items:center;padding:14px}
+.mb.open{display:flex}.sh{background:#fff;width:100%;max-width:440px;border-radius:12px;padding:16px;max-height:90vh;overflow:auto}
+#sg{width:100%;height:130px;border:1.5px dashed #64748b;border-radius:8px;touch-action:none;display:block;margin-bottom:8px}
+.th{max-height:70px;border:1px solid #cbd5e1;border-radius:6px;margin:4px 0}
+</style></head><body>
+<div id="app">
+<header><div><b>🛠️ ATS</b><small>Apna Technical Services • WhatsApp 9693654168</small></div><button class="bt x" id="lo" style="display:none;margin:0" onclick="logout()">Logout</button></header>
+<div id="main"></div>
+</div>
+<div class="mb" id="modal"><div class="sh" id="msh"></div></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getStorage,ref,uploadString,getDownloadURL} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+const app=initializeApp({apiKey:"AIzaSyAJYk1Erwez8NqNz3CzHXHZRHkQtZ-iOG8",authDomain:"ats-1-5bf41.firebaseapp.com",projectId:"ats-1-5bf41",storageBucket:"ats-1-5bf41.firebasestorage.app",messagingSenderId:"799588192664",appId:"1:799588192664:android:85fa9b30bbab6095d5dbed"});
+const db=getFirestore(app),auth=getAuth(app),storage=getStorage(app);
+
+const BR=["Khagaria Main Branch","Maheshkhunt Branch","Beldaur Branch","Alamnagar - Khurhan Branch"];
+const SV=["Fridge & Freezer Repair","AC Repair & Service","Cooler Repair","LED TV Repair & Installation","Washing Machine Repair","Inverter & Battery Repair","Printer Repair","Bijli ka Kaam","Bijli Wiring","Motor & Pump Repair","Plumber ka Kaam","Raj Mistri","Putty & Painting Work","Dish TV Repair & Installation","Tiles Mistri"];
+const SUB={"LED TV & Dish TV Technician":[SV[3],SV[13]],"AC & Fridge Technician":[SV[1],SV[0]],"Fan & Appliance Technician":[SV[2],SV[4],SV[5],SV[6]],"Bijli Mistri / Wiring":[SV[7],SV[8],SV[9]],"Plumber Mistri":[SV[10]],"Tiles Mistri":[SV[14]],"Raj Mistri":[SV[11]],"Putty & Painting Mistri":[SV[12]],"Labour (Lever)":[SV[11],SV[14],SV[12],SV[10],SV[7]]};
+const STAFF_ROLES=["technician","mistri_lever"];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p10=p=>String(p||'').replace(/\D/g,'').slice(-10);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const amt=b=>Number(b.finalAmount)>0?Number(b.finalAmount):400;
+const opts=(a,sel)=>a.map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
+const reg=p=>Boolean(p&&p.isRegistered&&p.name&&(S.role==='bm'||p.subRole));
+
+let S={role:null,tab:'',prof:{},rr:null,docs:{},d:{bk:[],pf:{},lo:{},rl:[],pv:{}}},unsubs=[],gpsT=null,pickRole='customer',J={};
+
+// ---------- login ----------
+window.pick=r=>{pickRole=r;render()};
+window.login=async()=>{
+  const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  try{sessionStorage.setItem('r',pickRole);const c=await signInWithPopup(auth,p);await onLogin(c.user,pickRole)}
+  catch(e){if(e.code==='auth/popup-blocked'){await signInWithRedirect(auth,p);return}
+    if(e.code!=='auth/popup-closed-by-user')alert('❌ Gmail Login Error: '+e.message)}
+};
+getRedirectResult(auth).then(r=>r&&r.user&&onLogin(r.user,sessionStorage.getItem('r')||'customer')).catch(()=>{});
+
+async function onLogin(u,role){
+  const email=(u.email||'').toLowerCase();
+  S={role:null,tab:'',prof:{},rr:null,docs:{},d:{bk:[],pf:{},lo:{},rl:[],pv:{}},user:u,email};
+  if(role==='customer'){S.role='customer';S.prof={name:u.displayName||'Customer'};return start()}
+  const rs=await getDoc(doc(db,'roles',email));
+  const rr=rs.exists()?rs.data():null;
+  const ok=rr&&(role==='owner'?rr.role==='owner':role==='bm'?rr.role==='bm':STAFF_ROLES.includes(rr.role));
+  if(!ok){alert('❌ Ye Gmail ('+email+') is role ke liye allowed nahi hai.\nOwner ya BM se apna Gmail add karwayein.');return logout()}
+  S.rr=rr;S.role=role;
+  try{
+    if(role==='staff'){
+      const ps=await getDoc(doc(db,'workerProfiles',email));S.prof=ps.exists()?ps.data():{};
+      S.prof={...S.prof,email,docKey:email,name:S.prof.name||u.displayName||'',branch:rr.branch,accessGroup:rr.role};
+      await setDoc(doc(db,'workerProfiles',email),S.prof,{merge:true});
+    }else if(role==='bm'){
+      const ps=await getDoc(doc(db,'bmProfiles',email));S.prof=ps.exists()?ps.data():{};
+      S.prof={...S.prof,email,docKey:email,name:S.prof.name||u.displayName||'BM',branch:rr.branch,role:'BM',isRegistered:true};
+      await setDoc(doc(db,'bmProfiles',email),S.prof,{merge:true});
+    }else S.prof={name:u.displayName||'Owner'};
+  }catch(e){alert('❌ Profile error: '+e.message);return logout()}
+  start();
+}
+function start(){listen();render()}
+window.logout=async()=>{unsubs.forEach(f=>f());unsubs=[];clearInterval(gpsT);try{await signOut(auth)}catch(_){}
+  S={role:null,tab:'',prof:{},rr:null,docs:{},d:{bk:[],pf:{},lo:{},rl:[],pv:{}}};pickRole='customer';render()};
+
+// ---------- realtime (har role sirf apna data sunta hai) ----------
+function sub(q,fn){unsubs.push(onSnapshot(q,s=>{fn(s);live()},e=>console.error(e)))}
+function listen(){
+  unsubs.forEach(f=>f());unsubs=[];
+  const bk=s=>{S.d.bk=s.docs.map(d=>({docId:d.id,...d.data()})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))};
+  const mp=s=>{const m={};s.forEach(d=>m[d.id]=d.data());return m};
+  const br=S.rr&&S.rr.branch,C=n=>collection(db,n);
+  if(S.role==='customer')sub(query(C('bookings'),where('customerUid','==',S.user.uid)),bk);
+  if(S.role==='staff'){
+    sub(query(C('bookings'),where('branch','==',br)),bk);
+    sub(doc(db,'workerProfiles',S.email),s=>{const was=reg(S.prof);S.prof=s.data()||S.prof;S.d.pf={[S.email]:S.prof};if(was!==reg(S.prof))render()});
+    sub(doc(db,'workerLocations',S.email),s=>{S.d.lo={[S.email]:s.data()||{}}});
+  }
+  if(S.role==='bm'){
+    sub(query(C('bookings'),where('branch','==',br)),bk);
+    sub(query(C('workerProfiles'),where('branch','==',br)),s=>{S.d.pf=mp(s)});
+    sub(query(C('workerLocations'),where('branch','==',br)),s=>{S.d.lo=mp(s)});
+    sub(query(C('roles'),where('branch','==',br)),s=>{S.d.rl=s.docs.map(d=>({id:d.id,...d.data()}))});
+  }
+  if(S.role==='owner'){
+    sub(C('bookings'),bk);
+    sub(C('workerProfiles'),s=>{S.d.pf=mp(s)});
+    sub(C('workerLocations'),s=>{S.d.lo=mp(s)});
+    sub(C('staffPrivate'),s=>{S.d.pv=mp(s)});
+    sub(C('roles'),s=>{S.d.rl=s.docs.map(d=>({id:d.id,...d.data()}))});
+  }
+}
+const online=k=>{const p=S.d.pf[k]||{},l=S.d.lo[k];return p.isOnline===true&&l&&Date.now()-l.updatedAt<1800000};
+
+// ---------- render ----------
+function render(){
+  $('lo').style.display=S.role?'inline-block':'none';
+  const v={null:loginView,customer:custView,staff:staffView,bm:bmView,owner:ownerView}[S.role];
+  $('main').innerHTML=v();live();
+}
+function live(){
+  const el=$('live');if(!el)return;
+  el.innerHTML=({customer:custLive,staff:staffLive,bm:bmLive,owner:ownerLive}[S.role]||(()=>''))();
+}
+function loginView(){
+  return `<div class=c><h3>🔐 Gmail Se Login Karein</h3>
+  <div class=g>${[['customer','🙋 Customer'],['staff','👷 Tech / Mistri / Lever'],['bm','👔 BM'],['owner','👑 Owner']].map(([r,t])=>`<button class="rp ${r===pickRole?'on':''}" onclick="pick('${r}')">${t}</button>`).join('')}</div>
+  <button class=gb onclick="login()">🔵 Continue with Gmail</button>
+  <div class=i style="margin:10px 0 0">${pickRole==='customer'?'Gmail se login karke seedha booking karein.':'Staff, BM aur Owner ka Gmail pehle Owner/BM ki access list mein hona chahiye. PIN ki zaroorat nahi.'}</div></div>`;
+}
+window.tab=t=>{S.tab=t;render()};
+const card=(b,t='')=>`<div class=o><div class=r><b>#${esc(b.id)} - ${esc(b.service)}</b><span class=bd>${esc(b.status||'Pending')}</span></div>
+<div>👤 ${esc(b.customerName)} | 📞 <a href="tel:${esc(b.customerPhone)}">${esc(b.customerPhone)}</a></div>
+<div>📍 ${esc(b.address)} | 📅 ${esc(b.date)}</div>
+<div>💰 ₹${amt(b)} | ${esc(b.branch)} ${b.upiVerified?'<span class="bd ok">UPI Verified</span>':'<span class=bd>'+esc(b.paymentMode||'')+'</span>'}</div>
+${b.assignedWorkerName?`<div>👷 ${esc(b.assignedWorkerName)} (${esc(b.assignedWorkerPhone||'')})</div>`:''}
+${b.partDetails?`<div>🔩 ${esc(b.partDetails)} (₹${Number(b.partAmount)||0})</div>`:''}
+${['afterPhoto','partPhoto','customerSignature'].filter(k=>b[k]).map(k=>`<a href="${esc(b[k])}" target=_blank rel=noopener>🖼️ ${k}</a> `).join('')}${t}</div>`;
+
+// ---------- customer ----------
+function custView(){
+  const t=S.tab||'book';
+  return `<div class=c style="display:flex;justify-content:space-between"><b>Namaste, ${esc(S.prof.name)}!</b></div>
+  <div class=g><button class="rp ${t==='book'?'on':''}" onclick="tab('book')">📅 Book</button><button class="rp ${t==='my'?'on':''}" onclick="tab('my')">📦 Meri Bookings</button></div>`+
+  (t==='book'?`<div class=c><h3>📝 Service Book Karein</h3><div class=i>Visiting ₹400 | UPI: manishkumarkgg181@ybl</div>
+  <form onsubmit="book(event)"><label>Naam</label><input name=cname value="${esc(S.prof.name)}" required>
+  <label>Mobile (10-digit)</label><input name=phone type=tel maxlength=15 required>
+  <label>Branch</label><select name=branch>${opts(BR)}</select>
+  <label>Service</label><select name=service>${opts(SV)}</select>
+  <label>Pura Address</label><input name=address placeholder="Gaon / Mohalla, Post, Thana" required>
+  <label>Date</label><input name=date type=date value="${today()}" min="${today()}" required>
+  <label>Payment</label><select name=pay onchange="this.form.txn.style.display=this.value==='UPI'?'block':'none'"><option value=UPI>UPI</option><option value="Cash After Visit">Cash After Visit (₹400)</option></select>
+  <input name=txn placeholder="UPI UTR / Txn ID">
+  <button class="bt s w100">✅ Booking Confirm Karein (₹400)</button></form></div>`
+  :`<div class=c><h3>📦 Meri Bookings</h3><div id=live></div></div>`);
+}
+function custLive(){return S.d.bk.length?S.d.bk.map(b=>card(b)).join(''):'<p style="font-size:12px;color:#64748b">Abhi koi booking nahi hai.</p>'}
+window.book=async e=>{
+  e.preventDefault();const f=e.target,ph=p10(f.phone.value);
+  if(ph.length!==10)return alert('⚠️ Sahi 10-digit mobile number daalein.');
+  const id='ATS'+Date.now().toString().slice(-6)+Math.random().toString(36).slice(2,5).toUpperCase(),pm=f.pay.value;
+  const b={id,docId:id,customerUid:S.user.uid,customerEmail:S.email,customerName:f.cname.value.trim(),customerPhone:ph,branch:f.branch.value,service:f.service.value,address:f.address.value.trim(),date:f.date.value,paymentMode:pm,txnId:pm==='UPI'?(f.txn.value.trim()||'UPI-PENDING'):'CASH-ON-VISIT',upiVerified:false,status:'Pending',visitingFee:400,partAmount:0,partDetails:'',finalAmount:400,assignedWorkerName:'',assignedWorkerPhone:'',assignedWorkerEmail:'',createdAt:Date.now()};
+  try{await setDoc(doc(db,'bookings',id),b);alert('✅ Booking Confirm! ID: #'+id);tab('my')}catch(x){alert('❌ Booking Error: '+x.message)}
+};
+
+// ---------- images ----------
+function compress(file,mw=800,q=.65){return new Promise((ok,no)=>{
+  if(!file||!file.type.startsWith('image/'))return no(new Error('Valid image chunein.'));
+  const r=new FileReader();r.onload=ev=>{const i=new Image();i.onload=()=>{const s=i.width>mw?mw/i.width:1,c=document.createElement('canvas');
+    c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',q))};
+    i.onerror=()=>no(new Error('Image load nahi hui.'));i.src=ev.target.result};r.onerror=()=>no(new Error('File read error'));r.readAsDataURL(file)})}
+async function uploadImg(folder,name,dataUrl){const r=ref(storage,`${folder}/${name}_${Date.now()}.jpg`);await uploadString(r,dataUrl,'data_url');return getDownloadURL(r)}
+
+// ---------- staff ----------
+function staffView(){
+  if(reg(S.prof))return '<div id=live></div>';
+  const ph=(k,t,c)=>`<label>${t}</label><input type=file accept="image/*" ${c?'capture=user':'capture=environment'} onchange="rp('${k}',this)"><div id="rs${k}" style="font-size:11px;color:#15803d;margin-bottom:8px"></div>`;
+  return `<div class=c><h3>📝 Staff Registration</h3><div class=i>Gmail verified: ${esc(S.email)} • Branch: ${esc(S.rr.branch)}<br>Kaam dekhne ke liye pehle registration poora karein.</div>
+  <form onsubmit="regStaff(event)"><label>Pura Naam</label><input name=rname value="${esc(S.prof.name)}" required>
+  <label>Mobile (10-digit)</label><input name=phone type=tel maxlength=15 required>
+  <label>Aapka Kaam (sirf yahi booking dikhegi)</label><select name=sub>${opts(Object.keys(SUB),S.rr.role==='mistri_lever'?'Plumber Mistri':'LED TV & Dish TV Technician')}</select>
+  <label>Aadhaar Number (12-digit)</label><input name=aad maxlength=16 required>
+  <label>PAN Number</label><input name=pan maxlength=10 style="text-transform:uppercase" required>
+  <label>Payout</label><select name=pm onchange="tp(this.form)"><option value=Passbook>Bank Passbook</option><option value=UPI>UPI ID</option></select>
+  <div id=pb><label>Bank Account Number</label><input name=acc maxlength=25><label>IFSC</label><input name=ifsc maxlength=15 style="text-transform:uppercase"><label>Account Holder Naam</label><input name=holder></div>
+  <div id=pu style="display:none"><label>UPI ID</label><input name=upi></div>
+  ${ph('aadhaarPhotoUrl','Aadhaar Photo')}${ph('panPhotoUrl','PAN Photo')}${ph('selfiePhotoUrl','Selfie',1)}
+  <button class="bt s w100">✅ Register Karein</button></form></div>`;
+}
+window.tp=f=>{$('pb').style.display=f.pm.value==='Passbook'?'block':'none';$('pu').style.display=f.pm.value==='UPI'?'block':'none'};
+window.rp=async(k,inp)=>{const f=inp.files[0];if(!f)return;inp.disabled=true;
+  try{S.docs[k]=await uploadImg('worker-docs/'+S.email,k,await compress(f));$('rs'+k).innerText='✅ Upload ho gayi'}
+  catch(e){alert('❌ Photo upload error: '+e.message)}finally{inp.disabled=false}};
+window.regStaff=async e=>{
+  e.preventDefault();const f=e.target,ph=p10(f.phone.value),aa=f.aad.value.replace(/\D/g,'').slice(0,12),pan=f.pan.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10),pm=f.pm.value,acc=f.acc.value.replace(/\s/g,''),ifsc=f.ifsc.value.toUpperCase().replace(/\s/g,''),upi=f.upi.value.trim().toLowerCase();
+  if(ph.length!==10)return alert('⚠️ Sahi 10-digit mobile daalein.');
+  if(aa.length!==12)return alert('⚠️ Sahi 12-digit Aadhaar daalein.');
+  if(!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan))return alert('⚠️ Sahi PAN daalein.');
+  if(pm==='Passbook'){if(acc.length<8||!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc))return alert('⚠️ Sahi Bank Account aur IFSC daalein.')}
+  else if(!/^[\w.-]+@[\w.-]+$/.test(upi))return alert('⚠️ Sahi UPI ID daalein.');
+  if(!S.docs.aadhaarPhotoUrl||!S.docs.panPhotoUrl||!S.docs.selfiePhotoUrl)return alert('⚠️ Aadhaar, PAN aur Selfie teeno photo upload karein.');
+  try{
+    await setDoc(doc(db,'staffPrivate',S.email),{email:S.email,kind:'staff',aadhaarLast4:aa.slice(-4),panNumber:pan,payoutMode:pm,bankAccountNumber:pm==='Passbook'?acc:'',bankIfsc:pm==='Passbook'?ifsc:'',bankHolderName:f.holder.value.trim(),upiId:pm==='UPI'?upi:'',...S.docs,updatedAt:Date.now()},{merge:true});
+    const prof={...S.prof,email:S.email,docKey:S.email,name:f.rname.value.trim(),phone:ph,subRole:f.sub.value,branch:S.rr.branch,accessGroup:S.rr.role,isRegistered:true,registeredAt:Date.now(),updatedAt:Date.now()};
+    await setDoc(doc(db,'workerProfiles',S.email),prof,{merge:true});S.prof=prof;S.d.pf={[S.email]:prof};render();
+  }catch(x){alert('❌ Registration Error: '+x.message)}
+};
+function staffLive(){
+  const e=S.email,on=online(e),allowed=SUB[S.prof.subRole]||[];
+  const open=S.d.bk.filter(b=>!b.assignedWorkerEmail&&!b.assignedWorkerPhone&&allowed.includes(b.service)&&!['Completed','Cancelled'].includes(b.status));
+  const mine=S.d.bk.filter(b=>b.assignedWorkerEmail===e);
+  return `<div class=c><b>Namaste, ${esc(S.prof.name)}!</b><div style="font-size:11.5px;color:#64748b">${esc(S.prof.subRole)} • ${esc(S.prof.branch)} • 📞 ${esc(S.prof.phone)}</div></div>
+  <div class=c><h3>🟢 Duty Status & Live GPS</h3><span class="bd ${on?'ok':''}">${on?'🟢 Online (GPS auto)':'⚫ Offline'}</span><br>
+  <button class="bt ${on?'x':'s'}" onclick="tgl()">${on?'🔴 Offline Karein':'🟢 Online Aayein'}</button><button class="bt d" onclick="gps()">📡 GPS Update</button></div>
+  <div class=c><h3>🆕 Nayi Bookings (Meri Service)</h3>${open.length?open.map(b=>card(b,`<button class="bt s" onclick="acc('${b.docId}')">✅ Job Accept Karein</button>`)).join(''):'<p style="font-size:12px;color:#64748b">Abhi koi nayi booking nahi hai.</p>'}</div>
+  <div class=c><h3>🛠️ Meri Bookings</h3>${mine.length?mine.map(b=>card(b,b.status==='Completed'?'':`<button class="bt s" onclick="jobM('${b.docId}')">🧾 Bill, Photo & Signature</button>`)).join(''):'<p style="font-size:12px;color:#64748b">Abhi koi booking assign nahi hui.</p>'}</div>`;
+}
+window.tgl=async()=>{const n=!online(S.email);
+  try{await setDoc(doc(db,'workerProfiles',S.email),{isOnline:n,onlineUpdatedAt:Date.now()},{merge:true});if(n)gps(true);else clearInterval(gpsT)}catch(x){alert('❌ '+x.message)}};
+window.gps=silent=>navigator.geolocation?navigator.geolocation.getCurrentPosition(async p=>{
+  try{await setDoc(doc(db,'workerLocations',S.email),{email:S.email,branch:S.rr.branch,lat:p.coords.latitude,lng:p.coords.longitude,updatedAt:Date.now()},{merge:true});
+    clearInterval(gpsT);gpsT=setInterval(()=>online(S.email)&&gps(true),60000)}catch(x){console.error(x)}},
+  ()=>silent===true||alert('⚠️ GPS permission allow karein.')):alert('⚠️ GPS support nahi hai.');
+window.acc=async id=>{try{await updateDoc(doc(db,'bookings',id),{status:'Assigned',assignedWorkerName:S.prof.name,assignedWorkerPhone:S.prof.phone||'',assignedWorkerEmail:S.email,acceptedAt:Date.now()});alert('✅ Booking accept ho gayi!')}
+  catch(x){alert('❌ Accept Error: '+x.message)}};
+
+// ---------- modal + job completion ----------
+window.closeM=()=>$('modal').classList.remove('open');
+const openM=h=>{$('msh').innerHTML=h;$('modal').classList.add('open')};
+window.jobM=id=>{
+  J={id,after:'',part:'',sig:false};const b=S.d.bk.find(x=>x.docId===id);if(!b)return;
+  openM(`<h3 style="color:#1e3a8a;margin-bottom:8px">🧾 Kaam Report #${esc(b.id)}</h3>
+  <label>1. Kaam Ki Photo (zaroori)</label><input type=file accept="image/*" capture=environment onchange="jp('after',this)"><div id=pvafter></div>
+  <label>2. Naye Samaan Ki Photo (optional)</label><input type=file accept="image/*" capture=environment onchange="jp('part',this)"><div id=pvpart></div>
+  <label>Samaan Details</label><input id=jd placeholder="Tap, Pipe, Capacitor...">
+  <label>Visiting Charge (₹)</label><input id=jv type=number min=0 value=400 oninput="tot()">
+  <label>Samaan Charge (₹)</label><input id=jp type=number min=0 value=0 oninput="tot()">
+  <div class=i>Total Bill: <b id=jt>₹400</b></div>
+  <label>3. Customer Signature (zaroori)</label><canvas id=sg></canvas><button type=button class="bt d" onclick="clrSig()">🧹 Saaf</button>
+  <div style="margin-top:8px"><button class="bt s" id=jbtn onclick="sendJob()">📲 Save & WhatsApp</button><button class="bt x" onclick="closeM()">❌ Cancel</button></div>`);
+  sigInit();
+};
+window.tot=()=>{$('jt').innerText='₹'+((+$('jv').value||0)+(+$('jp').value||0))};
+window.jp=(k,inp)=>{const f=inp.files[0];if(!f)return;compress(f).then(u=>{J[k]=u;$('pv'+k).innerHTML=`<img class=th src="${u}">`}).catch(e=>alert('❌ '+e.message))};
+function sigInit(){const c=$('sg');c.width=c.clientWidth||300;c.height=130;const x=c.getContext('2d');x.lineWidth=2.4;x.lineCap='round';let d=false;
+  const P=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+  c.onpointerdown=e=>{d=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...P(e))};
+  c.onpointermove=e=>{if(!d)return;x.lineTo(...P(e));x.stroke();J.sig=true};
+  c.onpointerup=()=>{d=false};
+  window.clrSig=()=>{x.clearRect(0,0,c.width,c.height);J.sig=false}}
+function sigUrl(){const c=$('sg'),t=document.createElement('canvas');t.width=c.width;t.height=c.height;const x=t.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,t.width,t.height);x.drawImage(c,0,0);return t.toDataURL('image/png')}
+window.sendJob=async()=>{
+  if(!J.after)return alert('⚠️ Kaam ki photo upload karein.');
+  if(!J.sig)return alert('⚠️ Customer ka signature lein.');
+  const vf=Math.max(0,+$('jv').value||0),pa=Math.max(0,+$('jp').value||0),b=S.d.bk.find(x=>x.docId===J.id),bt=$('jbtn');bt.disabled=true;
+  try{
+    const up=(n,u)=>uploadImg('work-proofs/'+J.id,n,u);
+    const f={status:'Completed',afterPhoto:await up('after',J.after),partPhoto:J.part?await up('part',J.part):'',partDetails:$('jd').value.trim(),visitingFee:vf,partAmount:pa,finalAmount:vf+pa,customerSignature:await up('sign',sigUrl()),completedAt:Date.now()};
+    await updateDoc(doc(db,'bookings',J.id),f);closeM();
+    window.open('https://wa.me/919693654168?text='+encodeURIComponent(`*ATS Kaam Complete*\nBooking: #${b.id}\nService: ${b.service}\nCustomer: ${b.customerName}\nBill: ₹${vf+pa}\nStaff: ${S.prof.name}`),'_blank','noopener');
+  }catch(x){alert('❌ Submit Error: '+x.message)}finally{bt.disabled=false}
+};
+
+// ---------- BM + Owner common ----------
+window.cfm=async id=>{try{await updateDoc(doc(db,'bookings',id),{status:'Confirmed',confirmedByBm:S.prof.name+' ('+S.email+')',confirmedAt:Date.now()})}catch(x){alert('❌ '+x.message)}};
+window.done=async id=>{try{await updateDoc(doc(db,'bookings',id),{status:'Completed'})}catch(x){alert('❌ '+x.message)}};
+window.verify=async id=>{try{await updateDoc(doc(db,'bookings',id),{upiVerified:true});alert('✅ UPI Verified')}catch(x){alert('❌ '+x.message)}};
+window.asg=id=>{
+  const b=S.d.bk.find(x=>x.docId===id);if(!b)return;
+  const ws=Object.values(S.d.pf).filter(w=>reg(w)&&w.branch===b.branch);
+  openM(`<h3 style="color:#1e3a8a;margin-bottom:8px">👷 Staff Assign — #${esc(b.id)}</h3><label>Staff chunein</label>
+  <select id=as>${ws.length?ws.map(w=>`<option value="${esc(w.email)}">${esc(w.name)}${online(w.email)?' [ONLINE]':''} (${esc(w.subRole)})</option>`).join(''):'<option value="">Is branch mein staff nahi hai</option>'}</select>
+  <button class="bt s" onclick="doAsg('${id}')">✅ Assign</button><button class="bt x" onclick="closeM()">❌ Cancel</button>`);
+};
+window.doAsg=async id=>{
+  const w=S.d.pf[$('as').value];if(!w)return alert('⚠️ Staff chunein.');const b=S.d.bk.find(x=>x.docId===id);
+  const u={status:'Assigned',assignedWorkerName:w.name,assignedWorkerPhone:w.phone||'',assignedWorkerEmail:w.email};
+  if(S.role==='bm')u.updatedByBm=S.prof.name+' ('+S.email+')';
+  try{await updateDoc(doc(db,'bookings',id),u);closeM();
+    if(w.phone&&confirm('✅ Assign ho gayi. Staff ko WhatsApp alert bhejein?'))window.open('https://wa.me/91'+p10(w.phone)+'?text='+encodeURIComponent(`*ATS Nayi Booking*\n#${b.id}\nService: ${b.service}\nDate: ${b.date}\nCustomer: ${b.customerName} (${b.customerPhone})\nAddress: ${b.address}\nBill: ₹${amt(b)}`),'_blank','noopener');
+  }catch(x){alert('❌ '+x.message)}
+};
+window.addRole=async e=>{
+  e.preventDefault();const f=e.target,em=f.em.value.trim().toLowerCase();
+  if(!/^\S+@\S+\.\S+$/.test(em))return alert('⚠️ Sahi Gmail daalein.');
+  const role=S.role==='bm'?f.rr.value:f.rr.value,branch=S.role==='bm'?S.rr.branch:f.rb.value;
+  try{await setDoc(doc(db,'roles',em),{email:em,role,branch,addedBy:S.email,addedAt:Date.now()});f.reset();alert('✅ '+em+' add ho gaya. Ab wo Gmail se login kar sakta hai.')}catch(x){alert('❌ '+x.message)}
+};
+window.delRole=async em=>{if(em===S.email)return alert('Apna access nahi hata sakte.');if(!confirm(em+' ka access hataein?'))return;try{await deleteDoc(doc(db,'roles',em))}catch(x){alert('❌ '+x.message)}};
+const roleName=r=>({owner:'Owner',bm:'BM',technician:'Technician',mistri_lever:'Mistri & Lever'}[r]||r);
+const roleList=list=>list.length?list.map(r=>`<div class=o><div class=r><b>${esc(r.id)}</b><span class=bd>${roleName(r.role)}</span></div><div>${esc(r.branch)} ${r.id===S.email?'':`<button class="bt x" onclick="delRole('${esc(r.id)}')">🗑️ Hatayein</button>`}</div></div>`).join(''):'<p style="font-size:12px;color:#64748b">Abhi koi nahi hai.</p>';
+
+// ---------- BM ----------
+function bmView(){
+  return `<div class=c><b>Namaste, ${esc(S.prof.name)}!</b><div style="font-size:11.5px;color:#64748b">Branch Manager • ${esc(S.rr.branch)} • ${esc(S.email)}</div></div>
+  <div class=c><h3>➕ Staff Ka Gmail Add Karein</h3><div class=i>Jis Gmail ko add karenge wahi staff login kar payega (sirf ${esc(S.rr.branch)} ke liye).</div>
+  <form onsubmit="addRole(event)"><label>Staff Gmail</label><input name=em type=email required>
+  <label>Staff Type</label><select name=rr><option value=technician>Technician</option><option value=mistri_lever>Mistri & Lever</option></select>
+  <button class="bt s w100">✅ Access Dein</button></form></div><div id=live></div>`;
+}
+function bmLive(){
+  const staffRoles=S.d.rl.filter(r=>STAFF_ROLES.includes(r.role)),ws=Object.values(S.d.pf).filter(reg);
+  return `<div class=c><h3>🔑 Meri Branch Ka Staff Access</h3>${roleList(staffRoles)}</div>
+  <div class=c><h3>📋 Meri Branch Ki Bookings</h3>${S.d.bk.length?S.d.bk.map(b=>card(b,`<div>${b.status==='Pending'?`<button class="bt s" onclick="cfm('${b.docId}')">✅ Confirm</button>`:''}<button class="bt w" onclick="asg('${b.docId}')">👷 Assign</button><button class="bt d" onclick="done('${b.docId}')">✔ Complete</button></div>`)).join(''):'<p style="font-size:12px;color:#64748b">Koi booking nahi.</p>'}</div>
+  <div class=c><h3>👷 Registered Staff</h3>${ws.length?ws.map(w=>`<div class="o ${online(w.email)?'on':''}"><b>${esc(w.name)}</b> (${esc(w.subRole)}) ${online(w.email)?'🟢':'⚫'}<br>📞 <a href="tel:${esc(w.phone)}">${esc(w.phone)}</a></div>`).join(''):'<p style="font-size:12px;color:#64748b">Abhi koi registered staff nahi.</p>'}</div>`;
+}
+
+// ---------- Owner ----------
+function ownerView(){
+  return `<div class=c><b>Namaste, ${esc(S.prof.name)}!</b><div style="font-size:11.5px;color:#15803d">✉️ ${esc(S.email)} • 4 Branch Live Control</div></div>
+  <div class=c><h3>➕ BM / Staff Ka Gmail Add Karein</h3>
+  <form onsubmit="addRole(event)"><label>Gmail</label><input name=em type=email required>
+  <label>Role</label><select name=rr><option value=bm>BM (Branch Manager)</option><option value=technician>Technician</option><option value=mistri_lever>Mistri & Lever</option></select>
+  <label>Branch</label><select name=rb>${opts(BR)}</select><button class="bt s w100">✅ Access Dein</button></form></div>
+  <div class=c><label>Branch Filter (bookings)</label><select id=bf onchange="live()"><option value="">All 4 Branches</option>${opts(BR)}</select></div><div id=live></div>`;
+}
+function ownerLive(){
+  const bf=($('bf')||{}).value||'',bk=S.d.bk.filter(b=>!bf||b.branch===bf),all=S.d.bk;
+  const vr=all.filter(b=>b.upiVerified).reduce((a,b)=>a+amt(b),0),pr=all.filter(b=>!b.upiVerified&&b.status!=='Cancelled').reduce((a,b)=>a+amt(b),0);
+  const ws=Object.values(S.d.pf).filter(reg);
+  const staff=ws.map(w=>{const pv=S.d.pv[w.email]||{},l=S.d.lo[w.email],on=online(w.email);
+    const lk=[['aadhaarPhotoUrl','Aadhaar'],['panPhotoUrl','PAN'],['selfiePhotoUrl','Selfie']].filter(([k])=>pv[k]).map(([k,t])=>`<a href="${esc(pv[k])}" target=_blank rel=noopener>🖼️ ${t}</a>`).join(' ');
+    return `<div class="o ${on?'on':''}"><div class=r><b>👷 ${esc(w.name)}</b><span class="bd ${on?'ok':''}">${on?'🟢 Online':'⚫ Offline'}</span></div>
+    <div>${esc(w.subRole)} • ${esc(w.branch)} • 📞 <a href="tel:${esc(w.phone)}">${esc(w.phone)}</a>${on&&l?` • <a href="https://maps.google.com/?q=${l.lat},${l.lng}" target=_blank rel=noopener>📍 GPS</a>`:''}</div>
+    <div style="font-size:11.5px;color:#475569">${esc(w.email)} • PAN ${esc(pv.panNumber||'-')} • Aadhaar ••••${esc(pv.aadhaarLast4||'')} • ${pv.payoutMode==='UPI'?'UPI '+esc(pv.upiId||''):'A/c '+esc(pv.bankAccountNumber||'')+' ('+esc(pv.bankIfsc||'')+')'}</div>${lk}</div>`}).join('');
+  return `<div class=st><div><b>${all.length}</b>Total Bookings</div><div><b>${all.filter(b=>b.upiVerified).length}</b>Verified UPI</div><div><b>${all.filter(b=>b.status==='Completed').length}</b>Completed</div><div><b>${ws.filter(w=>online(w.email)).length}</b>Online Staff</div>
+  <div><b>₹${vr.toLocaleString('en-IN')}</b>Verified Collection</div><div><b>₹${pr.toLocaleString('en-IN')}</b>Pending</div></div>
+  <div class=c><h3>🔑 Access List (BM / Staff)</h3>${roleList(S.d.rl)}</div>
+  <div class=c><h3>👷 Staff, Documents & GPS</h3>${staff||'<p style="font-size:12px;color:#64748b">Abhi koi staff registered nahi hai.</p>'}</div>
+  <div class=c><h3>📋 Bookings</h3>${bk.length?bk.map(b=>card(b,`<div><button class="bt s" onclick="verify('${b.docId}')">✔️ Verify UPI</button><button class="bt w" onclick="asg('${b.docId}')">👷 Assign</button><button class="bt d" onclick="done('${b.docId}')">✅ Complete</button></div>`)).join(''):'<p style="font-size:12px;color:#64748b">Koi booking nahi.</p>'}</div>`;
+}
+
+render();
+</script></body></html>
