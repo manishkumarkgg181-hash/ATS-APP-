@@ -1,0 +1,64 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "roles": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+    },
+
+    "customers": {
+      ".read": "auth != null && root.child('roles/' + auth.uid + '/role').val() === 'owner'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "feedbacks": {
+      ".read": "auth != null && root.child('roles/' + auth.uid + '/role').val() === 'owner'",
+      "$id": { ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid" }
+    },
+
+    "workerProfiles": {
+      ".read": "auth != null && (root.child('roles/' + auth.uid + '/role').val() === 'owner' || root.child('roles/' + auth.uid + '/role').val() === 'bm')",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (root.child('roles/' + auth.uid + '/role').val() === 'owner' || (auth.uid === $uid && (root.child('roles/' + auth.uid + '/role').val() === 'technician' || root.child('roles/' + auth.uid + '/role').val() === 'mistri_lever') && newData.child('branch').val() === root.child('roles/' + auth.uid + '/branch').val()))"
+      }
+    },
+
+    "bmProfiles": {
+      ".read": "auth != null && root.child('roles/' + auth.uid + '/role').val() === 'owner'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && (root.child('roles/' + auth.uid + '/role').val() === 'owner' || (auth.uid === $uid && root.child('roles/' + auth.uid + '/role').val() === 'bm' && newData.child('branch').val() === root.child('roles/' + auth.uid + '/branch').val()))"
+      }
+    },
+
+    "staffPrivate": {
+      ".read": "auth != null && root.child('roles/' + auth.uid + '/role').val() === 'owner'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && root.child('roles/' + auth.uid + '/role').exists()"
+      }
+    },
+
+    "workerLocations": {
+      ".read": "auth != null && (root.child('roles/' + auth.uid + '/role').val() === 'owner' || root.child('roles/' + auth.uid + '/role').val() === 'bm')",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+
+    "bookings": {
+      ".indexOn": ["branch", "customerUid"],
+      ".read": "auth != null && (root.child('roles/' + auth.uid + '/role').val() === 'owner' || ((root.child('roles/' + auth.uid + '/role').val() === 'bm' || root.child('roles/' + auth.uid + '/role').val() === 'technician' || root.child('roles/' + auth.uid + '/role').val() === 'mistri_lever') && query.orderByChild === 'branch' && query.equalTo === root.child('roles/' + auth.uid + '/branch').val()) || (query.orderByChild === 'customerUid' && query.equalTo === auth.uid))",
+      "$id": {
+        ".read": "auth != null && (data.child('customerUid').val() === auth.uid || root.child('roles/' + auth.uid + '/role').val() === 'owner' || ((root.child('roles/' + auth.uid + '/role').val() === 'bm' || root.child('roles/' + auth.uid + '/role').val() === 'technician' || root.child('roles/' + auth.uid + '/role').val() === 'mistri_lever') && data.child('branch').val() === root.child('roles/' + auth.uid + '/branch').val()))",
+        ".write": "auth != null && (root.child('roles/' + auth.uid + '/role').val() === 'owner' || (!data.exists() && newData.child('customerUid').val() === auth.uid && newData.child('status').val() === 'Pending' && newData.child('upiVerified').val() === false && newData.child('finalAmount').val() === 400 && newData.child('assignedWorkerUid').val() === '') || (data.exists() && root.child('roles/' + auth.uid + '/role').val() === 'bm' && data.child('branch').val() === root.child('roles/' + auth.uid + '/branch').val() && newData.child('branch').val() === data.child('branch').val() && newData.child('customerUid').val() === data.child('customerUid').val() && newData.child('upiVerified').val() === data.child('upiVerified').val()) || (data.exists() && (root.child('roles/' + auth.uid + '/role').val() === 'technician' || root.child('roles/' + auth.uid + '/role').val() === 'mistri_lever') && data.child('branch').val() === root.child('roles/' + auth.uid + '/branch').val() && newData.child('branch').val() === data.child('branch').val() && newData.child('customerUid').val() === data.child('customerUid').val() && newData.child('upiVerified').val() === data.child('upiVerified').val() && (data.child('assignedWorkerUid').val() === '' || data.child('assignedWorkerUid').val() === auth.uid) && newData.child('assignedWorkerUid').val() === auth.uid))"
+      }
+    }
+  }
+}
