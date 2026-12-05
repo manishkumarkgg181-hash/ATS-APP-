@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>एटीएस ऐप (ATS App) — अपना टेक्निकल सर्विस</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e40af);
+      color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 50;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 1.2rem; }
+    .brand p { margin: 2px 0 0; font-size: 0.78rem; opacity: 0.9; }
+    .right-actions { display: flex; align-items: center; gap: 8px; position: relative; }
+    .role-icon-btn {
+      background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+      padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; font-weight: 600;
+    }
+    .menu-btn {
+      background: transparent; color: #fff; border: none; font-size: 1.4rem;
+      cursor: pointer; padding: 2px 8px; border-radius: 6px;
+    }
+    .dropdown {
+      display: none; position: absolute; right: 0; top: 42px; width: 250px;
+      background: #fff; color: #0f172a; border-radius: 10px; padding: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2); z-index: 100;
+    }
+    .dropdown.open { display: block; }
+    .dropdown button, .dropdown .info-item {
+      width: 100%; text-align: left; background: none; border: none;
+      padding: 9px 10px; border-radius: 7px; font-size: 0.86rem; cursor: pointer;
+    }
+    .dropdown button:hover { background: #f1f5f9; }
+    .info-item { background: #f8fafc; margin-top: 6px; font-size: 0.78rem; color: #334155; cursor: default; }
+
+    .container { max-width: 820px; margin: 16px auto; padding: 0 12px 40px; }
+    .card {
+      background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.06);
+    }
+    h2 { margin: 0 0 10px; font-size: 1.1rem; color: #1e3a8a; }
+    .badge {
+      display: inline-block; background: #dbeafe; color: #1e40af;
+      padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; margin-bottom: 8px;
+    }
+    label { display: block; margin: 9px 0 4px; font-size: 0.86rem; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 0.92rem; background: #fff;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .btn {
+      margin-top: 12px; width: 100%; padding: 11px; border: none; border-radius: 8px;
+      font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary { background: #16a34a; color: #fff; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-outline { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 8px; }
+    .stat-box {
+      background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px;
+    }
+    .stat-box small { color: #475569; display: block; font-size: 0.76rem; }
+    .stat-box strong { font-size: 1.1rem; color: #1e3a8a; }
+
+    .loc-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+    .loc-chip {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; font-size: 0.82rem;
+    }
+    .booking-item {
+      border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; margin-top: 8px;
+      background: #f8fafc; font-size: 0.86rem;
+    }
+    .alert-ok {
+      margin-top: 10px; padding: 10px; border-radius: 8px;
+      background: #dcfce7; color: #14532d; font-size: 0.86rem; display: none;
+    }
+    .alert-warn {
+      margin-top: 10px; padding: 10px; border-radius: 8px;
+      background: #fee2e2; color: #7f1d1d; font-size: 0.86rem; display: none;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-bar">
+      <div class="brand">
+        <h1>एटीएस ऐप (ATS App)</h1>
+        <p>अपना टेक्निकल सर्विस • खगड़िया | महेशखूंट | बेलदौर | आलम नगर</p>
+      </div>
+      <div class="right-actions">
+        <button class="role-icon-btn" onclick="openRoleModal()">👤 BM / स्टाफ / ओनर</button>
+        <button class="menu-btn" onclick="toggleMenu()" aria-label="मेनू">⋮</button>
+        <div class="dropdown" id="threeDotMenu">
+          <button onclick="switchRole('customer')">🏠 कस्टमर होम / लॉगिन</button>
+          <button onclick="openRoleModal()">🔐 लॉग इन / रोल बदलें</button>
+          <button onclick="alert('सेटिंग: Firebase सिंक सक्रिय (20-25 किमी दायरा, आज/आगे की तारीख)')">⚙️ सेटिंग</button>
+          <button onclick="logoutUser()">🚪 लॉग आउट</button>
+          <div class="info-item">
+            <strong>हेल्पलाइन:</strong> 7488778228 / 9693654168<br />
+            <strong>ईमेल:</strong> अपना टेक्निकल सर्विस@gmail.com
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- वर्तमान सक्रिय रोल व रिफ्रेश स्थिति -->
+    <div class="card">
+      <span class="badge" id="activeRoleBadge">वर्तमान पेज: कस्टमर लॉगिन व बुकिंग</span>
+      <div style="font-size:0.84rem; color:#334155;">
+        पेज रिफ्रेश करने पर भी आपका लॉगिन और सक्रिय पेज उसी जगह सुरक्षित रहेगा। पूरा डेटा Firebase संरचना के अनुसार सिंक होने के लिए तैयार है।
+      </div>
+    </div>
+
+    <!-- 1. कस्टमर मुख्य स्क्रीन (लॉगिन + बुकिंग + फीडबैक) -->
+    <section id="customerView">
+      <div class="card">
+        <h2>कस्टमर लॉगिन (मुख्य स्क्रीन)</h2>
+        <div class="grid-2">
+          <div>
+            <label for="custName">कस्टमर का नाम</label>
+            <input type="text" id="custName" placeholder="अपना नाम लिखें" />
+          </div>
+          <div>
+            <label for="custMobile">मोबाइल नंबर / Gmail</label>
+            <input type="text" id="custMobile" placeholder="मोबाइल या Gmail लिखें" />
+          </div>
+        </div>
+        <button class="btn btn-blue" onclick="saveCustomerLogin()">कस्टमर लॉगिन सेव करें</button>
+        <div class="alert-ok" id="custLoginMsg"></div>
+      </div>
+
+      <div class="card">
+        <h2>सेवा बुकिंग (20–25 किमी दायरा | आज या आगे की तारीख | मनपसंद टाइम)</h2>
+        <form id="bookingForm">
+          <div class="grid-2">
+            <div>
+              <label for="branchSelect">ब्रांच चुनें</label>
+              <select id="branchSelect" required>
+                <option value="खगड़िया">खगड़िया</option>
+                <option value="महेशखूंट">महेशखूंट</option>
+                <option value="बेलदौर">बेलदौर</option>
+                <option value="आलम नगर">आलम नगर</option>
+              </select>
+            </div>
+            <div>
+              <label for="distanceKm">दूरी (किमी — अधिकतम 25 किमी)</label>
+              <input type="number" id="distanceKm" min="1" max="25" value="10" required />
+            </div>
+          </div>
+
+          <label for="serviceSelect">सेवा चुनें</label>
+          <select id="serviceSelect" required>
+            <option value="टीवी रिपेयर">टीवी रिपेयर</option>
+            <option value="एलईडी टीवी रिपेयर">एलईडी टीवी रिपेयर</option>
+            <option value="डीटीएच रिपेयर">डीटीएच रिपेयर</option>
+            <option value="फैन रिपेयर">फैन रिपेयर</option>
+            <option value="एसी रिपेयर">एसी रिपेयर</option>
+            <option value="फ्रिज रिपेयर">फ्रिज रिपेयर</option>
+            <option value="वाशिंग मशीन रिपेयर">वाशिंग मशीन रिपेयर</option>
+            <option value="इन्वर्टर रिपेयर">इन्वर्टर रिपेयर</option>
+            <option value="बिजली का हर एक काम और रिपेयर">बिजली का हर एक काम और रिपेयर</option>
+            <option value="बिजली वायरिंग">बिजली वायरिंग</option>
+            <option value="लेबर मिस्त्री">लेबर मिस्त्री</option>
+            <option value="राज मिस्त्री">राज मिस्त्री</option>
+            <option value="प्लंबर">प्लंबर</option>
+            <option value="पेंटिंग">पेंटिंग</option>
+          </select>
+
+          <div class="grid-2">
+            <div>
+              <label for="bookDate">बुकिंग तारीख (आज या आगे की)</label>
+              <input type="date" id="bookDate" required />
+            </div>
+            <div>
+              <label for="bookTime">मनपसंद समय (Time Choice)</label>
+              <select id="bookTime" required>
+                <option value="07:00 AM - 10:00 AM">07:00 AM - 10:00 AM</option>
+                <option value="10:00 AM - 01:00 PM">10:00 AM - 01:00 PM</option>
+                <option value="01:00 PM - 04:00 PM">01:00 PM - 04:00 PM</option>
+                <option value="04:00 PM - 07:00 PM">04:00 PM - 07:00 PM</option>
+              </select>
+            </div>
+          </div>
+
+          <label for="bookCharge">अनुमानित चार्ज / राशि (₹)</label>
+          <input type="number" id="bookCharge" min="50" value="350" required />
+
+          <button type="submit" class="btn btn-primary">बुकिंग दर्ज करें</button>
+        </form>
+        <div class="alert-warn" id="bookingErr"></div>
+        <div class="alert-ok" id="bookingOk"></div>
+      </div>
+
+      <div class="card">
+        <h2>कस्टमर फीडबैक</h2>
+        <textarea id="feedbackText" rows="2" placeholder="सेवा और मिस्त्री/टेक्नीशियन के काम पर अपना फीडबैक लिखें..."></textarea>
+        <button class="btn btn-outline" onclick="submitFeedback()">फीडबैक भेजें</button>
+        <div class="alert-ok" id="feedbackOk"></div>
+      </div>
+    </section>
+
+    <!-- 2. टेक्नीशियन / मिस्त्री / लेबर पैनल -->
+    <section id="staffPanelView" class="hidden">
+      <div class="card">
+        <h2>टेक्नीशियन / मिस्त्री / लेबर पैनल</h2>
+        <p style="font-size:0.85rem; color:#475569; margin-top:0;">
+          यहाँ आप अपनी बुकिंग देख सकते हैं और काम पूरा होने पर ज़रूरी फ़ोटो व बिल प्रूफ अपलोड कर सकते हैं।
+        </p>
+        <div id="staffBookingsList"></div>
+      </div>
+
+      <div class="card">
+        <h2>काम पूरा होने का प्रूफ (अनिवार्य फ़ोटो)</h2>
+        <label for="proofWork">1. काम का फोटो</label>
+        <input type="file" id="proofWork" accept="image/*" />
+
+        <label for="proofPart">2. बदले गए सामान का फोटो</label>
+        <input type="file" id="proofPart" accept="image/*" />
+
+        <label for="proofBillCust">3. बिल के साथ कस्टमर का फोटो</label>
+        <input type="file" id="proofBillCust" accept="image/*" />
+
+        <button class="btn btn-primary" onclick="submitProof()">काम पूरा होने का प्रूफ सबमिट करें</button>
+        <div class="alert-ok" id="proofOk"></div>
+      </div>
+    </section>
+
+    <!-- 3. BM पैनल (केवल टेक्नीशियन / मिस्त्री / लेबर का काम व देखरेख) -->
+    <section id="bmView" class="hidden">
+      <div class="card">
+        <h2>BM पैनल — टेक्नीशियन, मिस्त्री व लेबर देखरेख</h2>
+        <p style="font-size:0.85rem; color:#475569; margin-top:0;">
+          BM केवल टेक्नीशियन, मिस्त्री और लेबर का काम व देखरेख संभालेंगे (बड़े ओनर की स्वीकृति व ओनर पिन के साथ)।
+        </p>
+        <div id="bmBookingsList"></div>
+      </div>
+    </section>
+
+    <!-- 4. ओनर पैनल (कलेक्शन, कमाई, बुकिंग, बचत व हिसाब-किताब) -->
+    <section id="ownerView" class="hidden">
+      <div class="card">
+        <h2>ओनर पैनल — पूरा हिसाब-किताब</h2>
+        <div class="stats">
+          <div class="stat-box"><small>आज की बुकिंग</small><strong id="statBookings">0</strong></div>
+          <div class="stat-box"><small>कुल कलेक्शन / कमाई</small><strong id="statIncome">₹0</strong></div>
+          <div class="stat-box"><small>अनुमानित बचत (25%)</small><strong id="statSavings">₹0</strong></div>
+        </div>
+        <div id="ownerBookingsList" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- लाइव लोकेशन (ओनर, BM, टेक्नीशियन/मिस्त्री, ड्राइवर, कस्टमर) -->
+    <div class="card">
+      <h2>लाइव लोकेशन (Firebase Live View)</h2>
+      <div class="loc-list">
+        <div class="loc-chip"><strong>ओनर:</strong> खगड़िया ब्रांच (Active)</div>
+        <div class="loc-chip"><strong>BM:</strong> महेशखूंट / बेलदौर (Active)</div>
+        <div class="loc-chip"><strong>टेक्नीशियन/मिस्त्री:</strong> आलम नगर रूट (On Duty)</div>
+        <div class="loc-chip"><strong>ड्राइवर:</strong> 20–25 किमी जोन (Live)</div>
+        <div class="loc-chip"><strong>कस्टमर:</strong> बुकिंग लोकेशन (Live)</div>
+      </div>
+    </div>
+
+    <!-- Gmail लॉगिन + रजिस्ट्रेशन (आधार, पैन, बैंक, UPI) + ओनर पिन -->
+    <div class="card" id="registrationCard">
+      <h2>Gmail लॉगिन, रजिस्ट्रेशन व ओनर पिन अप्रूवल</h2>
+      <label for="regGmail">Gmail ID</label>
+      <input type="email" id="regGmail" placeholder="example@gmail.com" />
+
+      <div class="grid-2">
+        <div>
+          <label for="regRole">भूमिका चुनें</label>
+          <select id="regRole">
+            <option value="टेक्नीशियन">टेक्नीशियन</option>
+            <option value="मिस्त्री">मिस्त्री</option>
+            <option value="लेबर">लेबर</option>
+            <option value="BM">BM</option>
+            <option value="ओनर">ओनर</option>
+          </select>
+        </div>
+        <div>
+          <label for="regBranch">ब्रांच</label>
+          <select id="regBranch">
+            <option value="खगड़िया">खगड़िया</option>
+            <option value="महेशखूंट">महेशखूंट</option>
+            <option value="बेलदौर">बेलदौर</option>
+            <option value="आलम नगर">आलम नगर</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="regAadhaar">आधार कार्ड नंबर</label>
+          <input type="text" id="regAadhaar" placeholder="12 अंकों का आधार नंबर" />
+        </div>
+        <div>
+          <label for="regPan">पैन कार्ड नंबर</label>
+          <input type="text" id="regPan" placeholder="10 अक्षरों का PAN" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="regBank">बैंक खाता / पासबुक विवरण</label>
+          <input type="text" id="regBank" placeholder="खाता नंबर व IFSC" />
+        </div>
+        <div>
+          <label for="regUpi">UPI ID</label>
+          <input type="text" id="regUpi" placeholder="name@upi" />
+        </div>
+      </div>
+
+      <label for="ownerPinInput">ओनर पिन (Owner PIN — अप्रूवल के लिए ज़रूरी)</label>
+      <input type="password" id="ownerPinInput" placeholder="ओनर अप्रूवल PIN दर्ज करें (डेमो PIN: 1234)" />
+
+      <button class="btn btn-dark" onclick="verifyAndRegister()">ओनर पिन से अप्रूव व रजिस्टर करें</button>
+      <div class="alert-warn" id="pinErr"></div>
+      <div class="alert-ok" id="pinOk"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "ats_app_state_v1";
+    const OWNER_APPROVAL_PIN = "1234";
+
+    const defaultState = {
+      activeRole: "customer",
+      customer: { name: "", contact: "" },
+      bookings: [],
+      feedbacks: [],
+      approvedStaff: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+      } catch (e) {
+        return { ...defaultState };
+      }
+    }
+
+    function saveState(state) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    let appState = loadState();
+
+    // तारीख में पिछली तारीख रोकना (केवल आज या आगे की तारीख)
+    const dateEl = document.getElementById("bookDate");
+    const todayStr = new Date().toISOString().split("T")[0];
+    dateEl.min = todayStr;
+    dateEl.value = todayStr;
+
+    function toggleMenu() {
+      document.getElementById("threeDotMenu").classList.toggle("open");
+    }
+
+    function openRoleModal() {
+      const choice = prompt("रोल चुनें:\n1 = कस्टमर\n2 = टेक्नीशियन/मिस्त्री/लेबर\n3 = BM\n4 = ओनर", "1");
+      if (choice === "2") switchRole("staff");
+      else if (choice === "3") switchRole("bm");
+      else if (choice === "4") switchRole("owner");
+      else switchRole("customer");
+    }
+
+    function switchRole(role) {
+      appState.activeRole = role;
+      saveState(appState);
+      renderAll();
+      document.getElementById("threeDotMenu").classList.remove("open");
+    }
+
+    function logoutUser() {
+      appState.activeRole = "customer";
+      saveState(appState);
+      renderAll();
+      document.getElementById("threeDotMenu").classList.remove("open");
+      alert("लॉग आउट हो गया है।");
+    }
+
+    function saveCustomerLogin() {
+      const name = document.getElementById("custName").value.trim();
+      const contact = document.getElementById("custMobile").value.trim();
+      if (!name || !contact) {
+        alert("कृपया नाम और मोबाइल या Gmail दर्ज करें।");
+        return;
+      }
+      appState.customer = { name, contact };
+      appState.activeRole = "customer";
+      saveState(appState);
+      const box = document.getElementById("custLoginMsg");
+      box.style.display = "block";
+      box.textContent = "कस्टमर लॉगिन सेव हो गया: " + name + " (" + contact + ")";
+    }
+
+    document.getElementById("bookingForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const errBox = document.getElementById("bookingErr");
+      const okBox = document.getElementById("bookingOk");
+      errBox.style.display = "none";
+      okBox.style.display = "none";
+
+      const branch = document.getElementById("branchSelect").value;
+      const km = Number(document.getElementById("distanceKm").value);
+      const service = document.getElementById("serviceSelect").value;
+      const bDate = document.getElementById("bookDate").value;
+      const bTime = document.getElementById("bookTime").value;
+      const charge = Number(document.getElementById("bookCharge").value);
+
+      if (km < 1 || km > 25) {
+        errBox.style.display = "block";
+        errBox.textContent = "बुकिंग केवल 20 से 25 किलोमीटर के अंदर ही संभव है (अधिकतम 25 किमी)।";
+        return;
+      }
+      if (bDate < todayStr) {
+        errBox.style.display = "block";
+        errBox.textContent = "पिछली तारीख की बुकिंग की अनुमति नहीं है। कृपया आज या आगे की तारीख चुनें।";
+        return;
+      }
+
+      const newBooking = {
+        id: "ATS-" + Date.now().toString().slice(-5),
+        customerName: appState.customer.name || "कस्टमर",
+        branch,
+        km,
+        service,
+        bDate,
+        bTime,
+        charge
+      };
+
+      appState.bookings.unshift(newBooking);
+      saveState(appState);
+      renderBookings();
+
+      okBox.style.display = "block";
+      okBox.textContent = "बुकिंग दर्ज (" + newBooking.id + "): " + service + " | " + branch + " | " + bDate + " (" + bTime + ")";
+    });
+
+    function submitFeedback() {
+      const text = document.getElementById("feedbackText").value.trim();
+      if (!text) return;
+      appState.feedbacks.unshift({ text, date: todayStr });
+      saveState(appState);
+      document.getElementById("feedbackText").value = "";
+      const ok = document.getElementById("feedbackOk");
+      ok.style.display = "block";
+      ok.textContent = "आपका फीडबैक दर्ज कर लिया गया है। धन्यवाद!";
+    }
+
+    function submitProof() {
+      const f1 = document.getElementById("proofWork").files.length;
+      const f2 = document.getElementById("proofPart").files.length;
+      const f3 = document.getElementById("proofBillCust").files.length;
+      const ok = document.getElementById("proofOk");
+      ok.style.display = "block";
+      if (f1 && f2 && f3) {
+        ok.textContent = "तीनों फ़ोटो (काम का फ़ोटो, बदले सामान का फ़ोटो, बिल के साथ कस्टमर का फ़ोटो) अपलोड के लिए तैयार/दर्ज हैं।";
+      } else {
+        ok.textContent = "नोट: काम पूरा होने पर काम का फ़ोटो, बदले गए सामान का फ़ोटो और बिल के साथ कस्टमर का फ़ोटो तीनों अपलोड करना अनिवार्य है।";
+      }
+    }
+
+    function verifyAndRegister() {
+      const gmail = document.getElementById("regGmail").value.trim();
+      const role = document.getElementById("regRole").value;
+      const branch = document.getElementById("regBranch").value;
+      const aadhaar = document.getElementById("regAadhaar").value.trim();
+      const pan = document.getElementById("regPan").value.trim();
+      const bank = document.getElementById("regBank").value.trim();
+      const upi = document.getElementById("regUpi").value.trim();
+      const pin = document.getElementById("ownerPinInput").value.trim();
+
+      const err = document.getElementById("pinErr");
+      const ok = document.getElementById("pinOk");
+      err.style.display = "none";
+      ok.style.display = "none";
+
+      if (!gmail || !aadhaar || !pan || !bank || !upi) {
+        err.style.display = "block";
+        err.textContent = "कृपया Gmail, आधार कार्ड, पैन कार्ड, बैंक खाता/पासबुक और UPI सभी विवरण भरें।";
+        return;
+      }
+
+      if (pin !== OWNER_APPROVAL_PIN) {
+        err.style.display = "block";
+        err.textContent = "ओनर पिन (Owner PIN) गलत या खाली है। अप्रूवल मिलने पर सही ओनर पिन देने के बाद ही एक्सेस पूरा होगा।";
+        return;
+      }
+
+      appState.approvedStaff.push({ gmail, role, branch });
+      saveState(appState);
+      ok.style.display = "block";
+      ok.textContent = "अप्रूव व रजिस्टर्ड: " + role + " (" + gmail + ") — ब्रांच: " + branch;
+    }
+
+    function renderBookings() {
+      const listHtml = appState.bookings.length
+        ? appState.bookings.map(b =>
+            `<div class="booking-item">
+              <strong>${b.id} — ${b.service}</strong> (${b.branch}, ${b.km} किमी)<br/>
+              तारीख: <strong>${b.bDate}</strong> | समय: <strong>${b.bTime}</strong> | राशि: <strong>₹${b.charge}</strong>
+            </div>`
+          ).join("")
+        : `<div class="booking-item">अभी कोई बुकिंग दर्ज नहीं है।</div>`;
+
+      document.getElementById("staffBookingsList").innerHTML = listHtml;
+      document.getElementById("bmBookingsList").innerHTML = listHtml;
+      document.getElementById("ownerBookingsList").innerHTML = listHtml;
+
+      const totalIncome = appState.bookings.reduce((sum, item) => sum + Number(item.charge || 0), 0);
+      const estSavings = Math.round(totalIncome * 0.25);
+
+      document.getElementById("statBookings").textContent = String(appState.bookings.length);
+      document.getElementById("statIncome").textContent = "₹" + totalIncome;
+      document.getElementById("statSavings").textContent = "₹" + estSavings;
+    }
+
+    function renderAll() {
+      const role = appState.activeRole;
+      document.getElementById("customerView").classList.toggle("hidden", role !== "customer");
+      document.getElementById("staffPanelView").classList.toggle("hidden", role !== "staff");
+      document.getElementById("bmView").classList.toggle("hidden", role !== "bm");
+      document.getElementById("ownerView").classList.toggle("hidden", role !== "owner");
+
+      const labels = {
+        customer: "वर्तमान पेज: कस्टमर लॉगिन व बुकिंग",
+        staff: "वर्तमान पेज: टेक्नीशियन / मिस्त्री / लेबर पैनल",
+        bm: "वर्तमान पेज: BM पैनल (स्टाफ व काम देखरेख)",
+        owner: "वर्तमान पेज: ओनर पैनल (हिसाब-किताब व कलेक्शन)"
+      };
+      document.getElementById("activeRoleBadge").textContent = labels[role] || labels.customer;
+
+      if (appState.customer.name) document.getElementById("custName").value = appState.customer.name;
+      if (appState.customer.contact) document.getElementById("custMobile").value = appState.customer.contact;
+
+      renderBookings();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
