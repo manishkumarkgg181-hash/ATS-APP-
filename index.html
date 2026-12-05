@@ -245,6 +245,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .info-box { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 11px; line-height: 1.45; }
 .wa-alert-box { background: #dcfce7; border: 1px solid #86efac; color: #14532d; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 11px; line-height: 1.45; }
+.error-alert-box { background: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b; padding: 10px; border-radius: 8px; font-size: 12.5px; margin-bottom: 11px; line-height: 1.45; }
 .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
 .stat-box { background: white; padding: 12px; border-radius: 10px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-top: 3px solid var(--accent); }
 .stat-box.green { border-top-color: var(--success); }
@@ -492,6 +493,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
             <input type="text" id="custTxnId" placeholder="12-digit UTR / Txn ID daalein" />
           </div>
 
+          <div id="bookingErrorBox" style="display:none;" class="error-alert-box"></div>
           <button type="submit" class="btn btn-success" id="bookBtn">✅ Booking Confirm Karein (₹400)</button>
         </form>
       </div>
@@ -1069,6 +1071,34 @@ function trackAnalyticsUserId(uidStr) {
   } catch (_) {}
 }
 
+// ---------------- TIMEOUT & ERROR HELPER ----------------
+function withTimeout(promise, ms, timeoutMsg) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error(timeoutMsg)), ms)
+    )
+  ]);
+}
+
+function formatBookingSaveError(err) {
+  const code = err?.code || "";
+  const msg = err?.message || "";
+  if (!navigator.onLine || code === "unavailable" || msg.includes("offline")) {
+    return "Internet band ya bahut dheema hai (Offline). Network check karke dobara koshish karein.";
+  }
+  if (msg.includes("TIMEOUT")) {
+    return "Server se jawab aane mein bahut samay lag raha hai (Slow Internet). Kripya phir se 'Booking Confirm' dabayein.";
+  }
+  if (code === "permission-denied") {
+    return "Firebase Permission Denied: Firestore Rules mein 'bookings' likhne ki anumati nahi hai.";
+  }
+  if (code === "unauthenticated") {
+    return "Aapka Gmail login session samapt ho gaya hai. Kripya Logout karke dobara Gmail se Login karein.";
+  }
+  return `${code ? `[${code}] ` : ""}${msg || "Unknown error aaya hai."}`;
+}
+
 // ---------------- GMAIL / GOOGLE SIGN-IN + POST-LOGIN PIN ----------------
 let gmailPendingAuth = null;
 
@@ -1446,10 +1476,21 @@ async function ensureAnonAuth() {
 }
 
 async function saveBookingToBothDatabases(bookingId, bookingData) {
-  await setDoc(doc(db, "bookings", bookingId), bookingData);
-  rtdbSet(dbRef(rtdb, `bookings/${bookingId}`), bookingData).catch((rtdbErr) => {
-    console.warn("Realtime Database sync skipped/failed:", rtdbErr);
-  });
+  await withTimeout(
+    setDoc(doc(db, "bookings", bookingId), bookingData),
+    12000,
+    "TIMEOUT: Firestore save timeout"
+  );
+
+  try {
+    await withTimeout(
+      rtdbSet(dbRef(rtdb, `bookings/${bookingId}`), bookingData),
+      8000,
+      "TIMEOUT: Realtime DB save timeout"
+    );
+  } catch (rtdbErr) {
+    console.warn("Realtime Database sync warning:", rtdbErr);
+  }
 }
 
 // ---------------- LOGIN PAGE & ROLE ISOLATION ----------------
@@ -1641,6 +1682,12 @@ window.submitBooking = async function(e) {
   e.preventDefault();
   if (!currentCustomer) return switchPortal("login");
 
+  const errBox = document.getElementById("bookingErrorBox");
+  if (errBox) {
+    errBox.style.display = "none";
+    errBox.innerText = "";
+  }
+
   const name = document.getElementById("custName").value.trim();
   const phone10 = normalizePhone10(document.getElementById("custPhone").value);
   const branch = document.getElementById("custBranch").value;
@@ -1652,25 +1699,42 @@ window.submitBooking = async function(e) {
     ? (document.getElementById("custTxnId").value.trim() || "UPI-PENDING")
     : "CASH-ON-VISIT";
 
-  if (!name) return alert("⚠️ Kripya apna naam likhein.");
-  if (phone10.length !== 10) return alert("⚠️ Sahi 10-digit mobile number daalein.");
-  if (!address) return alert("⚠️ Kripya pura address likhein.");
+  const showFormError = (text) => {
+    if (errBox) {
+      errBox.style.display = "block";
+      errBox.innerHTML = `<strong>❌ Booking Save Nahi Hui — Dikkat:</strong><br/>${escapeHtml(text)}`;
+      errBox.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    alert("❌ Dikkat: " + text);
+  };
+
+  if (!name) return showFormError("Kripya apna naam likhein.");
+  if (phone10.length !== 10) return showFormError("Sahi 10-digit mobile number daalein.");
+  if (!address) return showFormError("Kripya pura address likhein.");
   if (calculatedDistKm !== null && calculatedDistKm > MAX_RADIUS_KM) {
-    return alert(`⚠️ Yeh location ${branch} se ${calculatedDistKm} KM door hai. Hamari service ${MAX_RADIUS_KM} KM tak hai.`);
+    return showFormError(`Yeh location ${branch} se ${calculatedDistKm} KM door hai. Hamari service ${MAX_RADIUS_KM} KM tak hi uplabdh hai.`);
+  }
+  if (!navigator.onLine) {
+    return showFormError("Aapke phone ka internet band hai. Data on karke phir se prayas karein.");
   }
 
   const btn = document.getElementById("bookBtn");
-  const originalBtnText = btn.innerText;
+  const originalBtnText = "✅ Booking Confirm Karein (₹400)";
   btn.disabled = true;
   btn.innerText = "⏳ Booking save ho rahi hai...";
 
   try {
-    const sessionUser = await ensureAnonAuth();
+    const sessionUser = auth.currentUser || await withTimeout(
+      ensureAnonAuth(),
+      8000,
+      "TIMEOUT: Login verify timeout"
+    );
+
     const bookingId = "ATS" + Date.now().toString().slice(-6);
     const newBooking = {
       id: bookingId,
       docId: bookingId,
-      customerUid: sessionUser?.uid || "",
+      customerUid: sessionUser?.uid || currentCustomer?.uid || "",
       customerEmail: currentCustomer?.email || "",
       customerName: name,
       customerPhone: phone10,
@@ -1720,10 +1784,10 @@ window.submitBooking = async function(e) {
     alert(`✅ Booking Confirm! ID: #${bookingId}\nWhatsApp Alert Link: ${WHATSAPP_BUSINESS_LINK}`);
   } catch (err) {
     console.error("Booking Save Error:", err);
-    alert("❌ Booking Error: " + (err?.message || "Unknown error"));
+    showFormError(formatBookingSaveError(err));
   } finally {
     btn.disabled = false;
-    btn.innerText = originalBtnText || "✅ Booking Confirm Karein (₹400)";
+    btn.innerText = originalBtnText;
   }
 };
 
@@ -2019,7 +2083,11 @@ window.submitWorkerRegistration = async function(e) {
       updatedAt: Date.now()
     };
 
-    await setDoc(doc(db, "workerProfiles", docKey), updatedProfile, { merge: true });
+    await withTimeout(
+      setDoc(doc(db, "workerProfiles", docKey), updatedProfile, { merge: true }),
+      12000,
+      "TIMEOUT: Registration save timeout"
+    );
     activeWorker = updatedProfile;
     isEditingWorkerRegistration = false;
     seenAssignedKeys = new Set();
@@ -2028,7 +2096,7 @@ window.submitWorkerRegistration = async function(e) {
     syncWorkerUI();
     alert("✅ Registration Complete! Ab aapko aapka kaam dikh raha hai.");
   } catch (err) {
-    alert("❌ Registration Error: " + err.message);
+    alert("❌ Registration Error: " + formatBookingSaveError(err));
   } finally {
     btn.disabled = false;
     btn.innerText = "✅ Register Karein & Mera Kaam Dekhein";
@@ -2294,14 +2362,18 @@ window.submitBmRegistration = async function(e) {
       updatedAt: Date.now()
     };
 
-    await setDoc(doc(db, "bmProfiles", docKey), updatedBm, { merge: true });
+    await withTimeout(
+      setDoc(doc(db, "bmProfiles", docKey), updatedBm, { merge: true }),
+      12000,
+      "TIMEOUT: BM registration save timeout"
+    );
     activeBm = updatedBm;
     isEditingBmRegistration = false;
     syncBookingsListenerScope();
     syncBmUI();
     alert("✅ BM Registration Complete! Ab aapko aapki branch ka kaam dikh raha hai.");
   } catch (err) {
-    alert("❌ BM Registration Error: " + err.message);
+    alert("❌ BM Registration Error: " + formatBookingSaveError(err));
   } finally {
     btn.disabled = false;
     btn.innerText = "✅ Register Karein & Branch Kaam Dekhein";
@@ -2962,14 +3034,18 @@ window.submitJobCompletionReport = async function(e) {
       completedAt: Date.now()
     };
 
-    await updateDoc(doc(db, "bookings", jobReportDraft.docId), updatedFields);
+    await withTimeout(
+      updateDoc(doc(db, "bookings", jobReportDraft.docId), updatedFields),
+      12000,
+      "TIMEOUT: Bill save timeout"
+    );
     const fullBooking = { ...existingBooking, ...updatedFields, docId: jobReportDraft.docId };
     const waUrl = buildOwnerWhatsappUrl(fullBooking);
 
     closeJobReportModal();
     window.open(waUrl, "_blank", "noopener");
   } catch (err) {
-    alert("❌ Submit Error: " + err.message);
+    alert("❌ Submit Error: " + formatBookingSaveError(err));
   } finally {
     btn.disabled = false;
     btn.innerText = "📲 Save & WhatsApp Par Bhejein";
