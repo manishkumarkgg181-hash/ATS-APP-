@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apna Technical Services - Customer App</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #f4f6f9; color: #1f2937; }
+    header { background: #0f172a; color: #fff; padding: 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 4px 0 0; font-size: 12px; color: #94a3b8; }
+    .container { max-width: 520px; margin: 16px auto; padding: 0 14px 40px; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    h2 { margin: 0 0 12px; font-size: 16px; color: #0f172a; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    button { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 12px; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-gps { background: #0d9488; color: #fff; margin-top: 8px; }
+    .btn-upi { background: #6d28d9; color: #fff; text-decoration: none; display: block; text-align: center; padding: 12px; border-radius: 8px; margin-top: 10px; font-weight: 600; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; background: #dbeafe; color: #1e40af; }
+    .order-item { border-bottom: 1px solid #e2e8f0; padding: 10px 0; font-size: 14px; }
+    .order-item:last-child { border-bottom: none; }
+    .info-box { background: #eff6ff; padding: 10px; border-radius: 8px; font-size: 13px; color: #1e3a8a; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Apna Technical Services</h1>
+    <p>घर बैठे रिपेयरिंग और मेंटेनेंस बुकिंग (25 KM रेंज)</p>
+  </header>
+
+  <div class="container">
+    <!-- Booking Form -->
+    <div class="card">
+      <h2>नई सर्विस बुक करें</h2>
+      <div class="info-box">न्यूनतम विज़िटिंग चार्ज: <strong>₹200</strong> | सहायता: <strong>9693654168</strong></div>
+
+      <label>ब्रांच चुनें (Branch)</label>
+      <select id="branch">
+        <option value="Khagaria">Khagaria (Main Branch)</option>
+        <option value="Maheshkhunt">Maheshkhunt</option>
+        <option value="Beldaur">Beldaur</option>
+        <option value="Alamnagar Khurhan">Alamnagar Khurhan</option>
+      </select>
+
+      <label>सर्विस चुनें</label>
+      <select id="service">
+        <option value="AC Repair & Service">AC Repair & Service</option>
+        <option value="Refrigerator / Freezer">Refrigerator / Freezer</option>
+        <option value="Washing Machine">Washing Machine</option>
+        <option value="LED TV / DTH">LED TV / DTH</option>
+        <option value="Fan / Cooler / Inverter">Fan / Cooler / Inverter</option>
+        <option value="Electrician / House Wiring">Electrician / House Wiring</option>
+        <option value="Plumber / Motor Pump">Plumber / Motor Pump</option>
+      </select>
+
+      <label>ग्राहक का नाम</label>
+      <input type="text" id="custName" placeholder="अपना पूरा नाम लिखें" />
+
+      <label>मोबाइल नंबर</label>
+      <input type="tel" id="custPhone" placeholder="10 अंकों का मोबाइल नंबर" maxlength="10" />
+
+      <label>पूरा पता</label>
+      <textarea id="custAddress" rows="2" placeholder="गाँव/मोहल्ला, वार्ड नं., लैंडमार्क"></textarea>
+
+      <button type="button" class="btn-gps" onclick="detectLocation()">📍 लाइव GPS लोकेशन जोड़ें (25 KM जाँच)</button>
+      <div id="gpsStatus" style="font-size:12px; margin-top:6px; color:#0f766e;"></div>
+
+      <label>समस्या का विवरण (वैकल्पिक)</label>
+      <input type="text" id="problem" placeholder="जैसे: कूलिंग नहीं हो रही / वायरिंग फॉल्ट" />
+
+      <button type="button" class="btn-primary" onclick="submitBooking()">बुकिंग कन्फ़र्म करें (₹200 Visit Charge)</button>
+      <a id="upiPayBtn" class="btn-upi" style="display:none;" href="#">💳 PhonePe / UPI से ₹200 पे करें</a>
+    </div>
+
+    <!-- Live Order Tracking -->
+    <div class="card">
+      <h2>मेरी बुकिंग ट्रैक करें</h2>
+      <input type="tel" id="trackPhone" placeholder="अपना मोबाइल नंबर डालें" maxlength="10" />
+      <button type="button" class="btn-primary" onclick="loadMyOrders()">बुकिंग स्टेटस देखें</button>
+      <div id="ordersList" style="margin-top:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, push, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // अपना Firebase Config यहाँ पेस्ट करें
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const BRANCH_COORDS = {
+      "Khagaria": { lat: 25.5015, lng: 86.4734 },
+      "Maheshkhunt": { lat: 25.5681, lng: 86.6789 },
+      "Beldaur": { lat: 25.6052, lng: 86.7824 },
+      "Alamnagar Khurhan": { lat: 25.5612, lng: 86.9015 }
+    };
+
+    let customerCoords = null;
+
+    function getDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+      return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    window.detectLocation = () => {
+      const status = document.getElementById("gpsStatus");
+      if (!navigator.geolocation) {
+        status.textContent = "आपके डिवाइस में GPS सपोर्ट नहीं है।";
+        return;
+      }
+      status.textContent = "लोकेशन प्राप्त की जा रही है...";
+      navigator.geolocation.getCurrentPosition((pos) => {
+        const branch = document.getElementById("branch").value;
+        const bCoord = BRANCH_COORDS[branch];
+        const dist = getDistanceKm(pos.coords.latitude, pos.coords.longitude, bCoord.lat, bCoord.lng).toFixed(1);
+        customerCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude, distanceKm: Number(dist) };
+        if (dist > 25) {
+          status.style.color = "#dc2626";
+          status.textContent = `दूरी ${dist} KM है (25 KM सीमा से बाहर)। कृपया नज़दीकी ब्रांच चुनें।`;
+        } else {
+          status.style.color = "#0f766e";
+          status.textContent = `लोकेशन सेट हो गई (${branch} से ${dist} KM दूर)।`;
+        }
+      }, () => {
+        status.style.color = "#dc2626";
+        status.textContent = "GPS अनुमति नहीं मिली। कृपया लोकेशन ऑन करें।";
+      });
+    };
+
+    window.submitBooking = async () => {
+      const branch = document.getElementById("branch").value;
+      const service = document.getElementById("service").value;
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const address = document.getElementById("custAddress").value.trim();
+      const problem = document.getElementById("problem").value.trim();
+
+      if (!name || phone.length !== 10 || !address) {
+        alert("कृपया नाम, 10 अंकों का मोबाइल नंबर और पूरा पता भरें।");
+        return;
+      }
+      if (customerCoords && customerCoords.distanceKm > 25) {
+        alert("यह लोकेशन चयनित ब्रांच से 25 KM से अधिक दूर है।");
+        return;
+      }
+
+      const newOrderRef = push(ref(db, "bookings"));
+      const orderData = {
+        orderId: "ATS-" + Date.now().toString().slice(-6),
+        branch,
+        service,
+        customerName: name,
+        customerPhone: phone,
+        address,
+        problem,
+        gps: customerCoords || null,
+        visitCharge: 200,
+        status: "Pending",
+        assignedStaff: "",
+        createdAt: new Date().toISOString()
+      };
+
+      await set(newOrderRef, orderData);
+      alert(`बुकिंग सफल! ऑर्डर ID: ${orderData.orderId}`);
+
+      const upiUrl = `upi://pay?pa=9693654168@ybl&pn=Apna%20Technical%20Services&am=200&cu=INR&tn=${orderData.orderId}`;
+      const upiBtn = document.getElementById("upiPayBtn");
+      upiBtn.href = upiUrl;
+      upiBtn.style.display = "block";
+    };
+
+    window.loadMyOrders = () => {
+      const phone = document.getElementById("trackPhone").value.trim();
+      const container = document.getElementById("ordersList");
+      if (phone.length !== 10) {
+        alert("सही 10 अंकों का मोबाइल नंबर डालें।");
+        return;
+      }
+      onValue(ref(db, "bookings"), (snapshot) => {
+        container.innerHTML = "";
+        const data = snapshot.val() || {};
+        const myOrders = Object.values(data).filter(o => o.customerPhone === phone).reverse();
+        if (!myOrders.length) {
+          container.innerHTML = "<p style='color:#64748b;'>कोई बुकिंग नहीं मिली।</p>";
+          return;
+        }
+        myOrders.forEach(o => {
+          container.innerHTML += `
+            <div class="order-item">
+              <strong>${o.orderId}</strong> • <span class="badge">${o.status}</span><br/>
+              सर्विस: ${o.service} (${o.branch})<br/>
+              मिस्त्री/स्टाफ: ${o.assignedStaff || "असाइन होना बाकी"}
+            </div>`;
+        });
+      });
+    };
+  </script>
+</body>
+</html>
