@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATS Owner Admin App</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; }
+    header { background: #1e293b; padding: 16px; text-align: center; border-bottom: 1px solid #334155; }
+    .container { max-width: 720px; margin: 16px auto; padding: 0 14px 40px; }
+    .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 14px; border: 1px solid #334155; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .stat { background: #0f172a; padding: 12px; border-radius: 10px; text-align: center; }
+    .stat h3 { margin: 0; font-size: 20px; color: #38bdf8; }
+    .stat p { margin: 4px 0 0; font-size: 12px; color: #94a3b8; }
+    input, select, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; }
+    button { background: #2563eb; border: none; font-weight: 600; cursor: pointer; }
+    .btn-export { background: #059669; }
+    .row { border-bottom: 1px solid #334155; padding: 10px 0; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h2 style="margin:0;font-size:19px;">Apna Technical Services — Owner Control</h2>
+    <p style="margin:4px 0 0;font-size:12px;color:#94a3b8;">All 4 Branches Live Analytics & Admin</p>
+  </header>
+
+  <div class="container">
+    <!-- Owner Auth -->
+    <div id="authBox" class="card">
+      <h3 style="margin-top:0;">Owner Login</h3>
+      <input type="email" id="ownerEmail" placeholder="Owner Email (apnatechnicalservice@gmail.com)" />
+      <input type="password" id="ownerPass" placeholder="Owner Master Passcode" />
+      <button onclick="verifyOwner()">लॉगिन करें</button>
+    </div>
+
+    <!-- Owner Dashboard -->
+    <div id="ownerDash" style="display:none;">
+      <div class="card">
+        <div class="grid">
+          <div class="stat"><h3 id="totalOrders">0</h3><p>कुल बुकिंग्स</p></div>
+          <div class="stat"><h3 id="totalRev">₹0</h3><p>कुल रेवेन्यू (Completed)</p></div>
+          <div class="stat"><h3 id="onlineStaffCount">0</h3><p>ऑनलाइन स्टाफ</p></div>
+          <div class="stat"><h3 id="pendingCount">0</h3><p>पेंडिंग ऑर्डर्स</p></div>
+        </div>
+        <button class="btn-export" onclick="exportCSV()">📥 सभी बुकिंग्स CSV डाउनलोड करें</button>
+      </div>
+
+      <!-- Rate & Commission Settings -->
+      <div class="card">
+        <h3 style="margin-top:0;">सर्विस रेट और स्टाफ शेयर सेटिंग</h3>
+        <label style="font-size:12px;">Default Visit Charge (₹)</label>
+        <input type="number" id="cfgVisit" value="200" />
+        <label style="font-size:12px;">Technician Share (%)</label>
+        <input type="number" id="cfgShare" value="70" />
+        <button onclick="saveSettings()">सेटिंग्स सेव करें</button>
+      </div>
+
+      <!-- Branch Filter & All Orders -->
+      <div class="card">
+        <h3 style="margin-top:0;">सभी ब्रांच ऑर्डर्स</h3>
+        <select id="filterBranch" onchange="renderOrders()">
+          <option value="ALL">सभी 4 ब्रांच (All Branches)</option>
+          <option value="Khagaria">Khagaria</option>
+          <option value="Maheshkhunt">Maheshkhunt</option>
+          <option value="Beldaur">Beldaur</option>
+          <option value="Alamnagar Khurhan">Alamnagar Khurhan</option>
+        </select>
+        <div id="allOrdersList" style="margin-top:10px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let cachedOrders = [];
+
+    window.verifyOwner = () => {
+      const email = document.getElementById("ownerEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("ownerPass").value.trim();
+      if (email !== "apnatechnicalservice@gmail.com" || pass !== "ATS@2026") {
+        alert("अमान्य Owner ईमेल या पासकोड!");
+        return;
+      }
+      document.getElementById("authBox").style.display = "none";
+      document.getElementById("ownerDash").style.display = "block";
+      initOwnerListeners();
+    };
+
+    function initOwnerListeners() {
+      onValue(ref(db, "bookings"), (snap) => {
+        const data = snap.val() || {};
+        cachedOrders = Object.values(data).reverse();
+        document.getElementById("totalOrders").textContent = cachedOrders.length;
+        document.getElementById("pendingCount").textContent = cachedOrders.filter(o => o.status === "Pending").length;
+        const rev = cachedOrders
+          .filter(o => o.status === "Completed")
+          .reduce((sum, o) => sum + (Number(o.finalAmount) || Number(o.visitCharge) || 0), 0);
+        document.getElementById("totalRev").textContent = "₹" + rev;
+        renderOrders();
+      });
+
+      onValue(ref(db, "staff_online"), (snap) => {
+        const staff = Object.values(snap.val() || {}).filter(s => s.online);
+        document.getElementById("onlineStaffCount").textContent = staff.length;
+      });
+    }
+
+    window.renderOrders = () => {
+      const branch = document.getElementById("filterBranch").value;
+      const box = document.getElementById("allOrdersList");
+      box.innerHTML = "";
+      const filtered = branch === "ALL" ? cachedOrders : cachedOrders.filter(o => o.branch === branch);
+      filtered.forEach(o => {
+        box.innerHTML += `
+          <div class="row">
+            <strong>${o.orderId}</strong> [${o.branch}] — <span style="color:#38bdf8;">${o.status}</span><br/>
+            ${o.service} | ${o.customerName} (${o.customerPhone})<br/>
+            स्टाफ: ${o.assignedStaff || "Pending"} | राशि: ₹${o.finalAmount || o.visitCharge}
+          </div>`;
+      });
+    };
+
+    window.saveSettings = async () => {
+      await set(ref(db, "settings"), {
+        visitCharge: Number(document.getElementById("cfgVisit").value),
+        staffSharePercent: Number(document.getElementById("cfgShare").value),
+        updatedAt: new Date().toISOString()
+      });
+      alert("रेट और शेयर सेटिंग्स अपडेट हो गईं!");
+    };
+
+    window.exportCSV = () => {
+      const headers = ["OrderID,Branch,Service,Customer,Phone,Status,Staff,Amount"];
+      const rows = cachedOrders.map(o =>
+        `${o.orderId},${o.branch},"${o.service}","${o.customerName}",${o.customerPhone},${o.status},"${o.assignedStaff || ""}",${o.finalAmount || o.visitCharge}`
+      );
+      const blob = new Blob([headers.concat(rows).join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "ATS_Orders_Report.csv";
+      a.click();
+    };
+  </script>
+</body>
+</html>
