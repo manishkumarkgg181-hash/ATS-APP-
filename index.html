@@ -52,7 +52,7 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
   border-radius: 10px;
   font-size: 12.5px;
   font-weight: 600;
-  z-index: 300;
+  z-index: 320;
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
   border-left: 4px solid var(--secondary);
 }
@@ -60,38 +60,38 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
 .top-appbar {
   background: #1d4ed8;
   color: #fff;
-  padding: 10px 12px;
+  padding: 8px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   position: sticky;
   top: 0;
   z-index: 120;
 }
-.top-appbar-left { display: flex; align-items: center; gap: 8px; }
+.top-appbar-left { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .menu-btn {
   background: rgba(255,255,255,0.14);
   border: 1px solid rgba(255,255,255,0.25);
   color: #fff;
-  font-size: 18px;
+  font-size: 17px;
   cursor: pointer;
   line-height: 1;
   border-radius: 7px;
   padding: 5px 8px;
 }
-.top-appbar-title { font-size: 17px; font-weight: 800; color: #facc15; letter-spacing: 0.4px; }
-.top-appbar-right { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+.top-appbar-title { font-size: 16px; font-weight: 800; color: #facc15; letter-spacing: 0.4px; }
+.top-appbar-right { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 .mini-role-icon-btn {
   background: rgba(255,255,255,0.16);
   color: #fff;
   border: 1px solid rgba(255,255,255,0.32);
-  border-radius: 7px;
-  padding: 4px 7px;
-  font-size: 11px;
+  border-radius: 6px;
+  padding: 4px 6px;
+  font-size: 10.5px;
   font-weight: 700;
   cursor: pointer;
-  line-height: 1.15;
+  line-height: 1.1;
 }
 .mini-role-icon-btn.active {
   background: #facc15;
@@ -99,12 +99,12 @@ body { background: #cbd5e1; display: flex; justify-content: center; min-height: 
   border-color: #facc15;
 }
 .logout-top-btn {
-  background: rgba(220,38,38,0.88);
+  background: rgba(220,38,38,0.92);
   color: #fff;
   border: 1px solid rgba(255,255,255,0.3);
-  border-radius: 7px;
-  padding: 5px 8px;
-  font-size: 11px;
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: 10.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -364,6 +364,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 .sig-preview-img { max-height: 85px; max-width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; padding: 3px; margin-top: 4px; }
 .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 200; justify-content: center; align-items: center; padding: 14px; overflow-y: auto; }
 .modal-backdrop.open { display: flex; }
+#confirmModal { z-index: 340; }
 .bill-sheet { background: white; width: 100%; max-width: 440px; border-radius: 12px; padding: 16px; max-height: 90vh; overflow-y: auto; }
 .bill-header { border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 10px; text-align: center; }
 .bill-row { display: flex; justify-content: space-between; font-size: 12.5px; padding: 5px 0; border-bottom: 1px dashed #e2e8f0; }
@@ -373,7 +374,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   .app-container { box-shadow: none; max-width: 100%; }
   .modal-backdrop { position: static; background: none; display: block !important; padding: 0; }
   .bill-sheet { max-width: 100%; box-shadow: none; }
-  .bill-sheet button, .bottom-nav, .logout-top-btn, .offline-banner, .toast-banner, .drawer-backdrop, .side-drawer { display: none; }
+  .bill-sheet button, .bottom-nav, .logout-top-btn, .offline-banner, .toast-banner, .drawer-backdrop, .side-drawer, #confirmModal { display: none; }
 }
 </style>
 </head>
@@ -1034,6 +1035,20 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   </div>
 </div>
 
+<!-- CUSTOM CONFIRM MODAL -->
+<div id="confirmModal" class="modal-backdrop">
+  <div class="bill-sheet" onclick="event.stopPropagation()">
+    <div class="bill-header">
+      <h3 style="color:#1e3a8a;">⚠️ Pushti Karein</h3>
+    </div>
+    <p id="confirmModalMessage" style="font-size:13.5px; color:#1e293b; line-height:1.5; margin-bottom:14px;"></p>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn btn-success btn-sm" id="confirmModalYesBtn" style="flex:1; margin-top:0;">✅ Haan, Jaari Rakhein</button>
+      <button type="button" class="btn btn-danger btn-sm" id="confirmModalNoBtn" style="flex:1; margin-top:0;">❌ Cancel</button>
+    </div>
+  </div>
+</div>
+
 <!-- JOB COMPLETION MODAL -->
 <div id="jobReportModal" class="modal-backdrop">
   <div class="bill-sheet" onclick="event.stopPropagation()">
@@ -1202,7 +1217,7 @@ const OWNER_ALLOWED_EMAIL = "apnatechnicalservice@gmail.com";
 const HELPLINE_EMAIL = "apnatechnicalservice@gmail.com";
 const HELPLINE_PHONES = ["7488778228", "9693654168"];
 const WHATSAPP_BUSINESS_LINK = "https://wa.me/919693654168";
-const SESSION_STORAGE_KEY = "ats_active_session_v4";
+const SESSION_STORAGE_KEY = "ats_active_session_v5";
 const LAST_CUST_PHONE_KEY = "ats_last_customer_phone_v1";
 
 const BRANCH_CODES = {
@@ -1223,7 +1238,7 @@ let firestorePanelPins = {};
 let pendingLoginAuth = null;
 let pendingStaffPanelRole = null;
 let otpConfirmationResult = null;
-let recaptchaVerifierInstance = null;
+const recaptchaVerifiers = {};
 let alertSoundEnabled = true;
 let toastTimer = null;
 
@@ -1308,7 +1323,7 @@ let bmListenerReady = false;
 
 let workerRegDocs = { aadhaarPhotoUrl: "", panPhotoUrl: "", selfiePhotoUrl: "", passbookPhotoUrl: "" };
 let bmRegDocs = { aadhaarPhotoUrl: "", panPhotoUrl: "", selfiePhotoUrl: "", passbookPhotoUrl: "" };
-let jobReportDraft = { docId: null, afterPhoto: "", partPhoto: "", hasSignature: false };
+let jobReportDraft = { docId: null, afterPhoto: "", partPhoto: "", hasSignature: false, existingSigUrl: "" };
 let coordsObj = null;
 let calculatedDistKm = null;
 let activeAssignBookingId = null;
@@ -1323,6 +1338,31 @@ function showToast(message) {
   toastTimer = setTimeout(() => {
     el.style.display = "none";
   }, 3200);
+}
+
+function askConfirm(message) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById("confirmModal");
+    const msgEl = document.getElementById("confirmModalMessage");
+    const yesBtn = document.getElementById("confirmModalYesBtn");
+    const noBtn = document.getElementById("confirmModalNoBtn");
+    if (!modal || !msgEl || !yesBtn || !noBtn) {
+      resolve(true);
+      return;
+    }
+    msgEl.innerText = message;
+    modal.classList.add("open");
+
+    const cleanup = (result) => {
+      modal.classList.remove("open");
+      yesBtn.onclick = null;
+      noBtn.onclick = null;
+      resolve(result);
+    };
+
+    yesBtn.onclick = () => cleanup(true);
+    noBtn.onclick = () => cleanup(false);
+  });
 }
 
 window.toggleSideDrawer = function(open) {
@@ -1386,11 +1426,11 @@ function saveSessionState() {
   try {
     if (currentCustomer) {
       localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ portal: "customer", customer: currentCustomer }));
-    } else if (activeWorker) {
+    } else if (activeWorker && activeWorker.pinVerified) {
       localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ portal: "technician", worker: activeWorker }));
-    } else if (activeBm) {
+    } else if (activeBm && activeBm.pinVerified) {
       localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ portal: "bm", bm: activeBm }));
-    } else if (currentOwner) {
+    } else if (currentOwner && currentOwner.email === OWNER_ALLOWED_EMAIL) {
       localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ portal: "owner", owner: currentOwner }));
     } else {
       localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -1631,7 +1671,7 @@ function notifyStaffNewBooking(booking) {
   );
 }
 
-function compressImageFile(file, maxWidth = 800, quality = 0.65) {
+function compressImageFile(file, maxWidth = 800, quality = 0.62) {
   return new Promise((resolve, reject) => {
     if (!file || !file.type.startsWith("image/")) return reject(new Error("Kripya valid image file chunein."));
     const reader = new FileReader();
@@ -1645,7 +1685,7 @@ function compressImageFile(file, maxWidth = 800, quality = 0.65) {
         const ctx = canvas.getContext("2d");
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         const compressedBase64 = canvas.toDataURL("image/jpeg", quality);
-        if (compressedBase64.length > 1400000) return reject(new Error("Photo size bahut bada hai."));
+        if (compressedBase64.length > 750000) return reject(new Error("Photo size bahut bada hai, kripya choti photo chunein."));
         resolve(compressedBase64);
       };
       img.onerror = () => reject(new Error("Image load nahi ho saki."));
@@ -1798,6 +1838,7 @@ window.openStaffRoleLogin = function(panelKey) {
   pendingStaffPanelRole = panelKey;
   pendingLoginAuth = null;
   otpConfirmationResult = null;
+  try { sessionStorage.setItem("ats_pending_panel_role", panelKey); } catch (_) {}
   const meta = PANEL_META[panelKey] || PANEL_META.technician;
   document.getElementById("staffLoginHeading").innerText = meta.title;
   document.getElementById("panelGoogleBtnLabel").innerText = meta.btn;
@@ -1824,8 +1865,8 @@ window.openStaffRoleLogin = function(panelKey) {
 };
 
 window.loginWithGoogleForSelectedStaffRole = async function() {
-  if (!pendingStaffPanelRole) return;
-  await loginWithGoogleForRole(pendingStaffPanelRole);
+  const role = pendingStaffPanelRole || sessionStorage.getItem("ats_pending_panel_role") || "technician";
+  await loginWithGoogleForRole(role);
 };
 
 function explainGoogleAuthError(err) {
@@ -1847,7 +1888,7 @@ function resetPostGmailPinSteps() {
 
 async function handleVerifiedLoginIdentity(identity, role) {
   if (!identity) return;
-  sessionStorage.removeItem("ats_gmail_role");
+  try { sessionStorage.removeItem("ats_gmail_role"); } catch (_) {}
   const email = (identity.email || "").trim().toLowerCase();
   const phone10 = normalizePhone10(identity.phone || "");
   const displayName = identity.displayName || (email ? email.split("@")[0] : (phone10 ? `User ${phone10.slice(-4)}` : ""));
@@ -1913,7 +1954,10 @@ window.loginWithGoogleForRole = async function(role) {
   if (btn) btn.disabled = true;
 
   try {
-    sessionStorage.setItem("ats_gmail_role", role);
+    try {
+      sessionStorage.setItem("ats_gmail_role", role);
+      if (role !== "customer") sessionStorage.setItem("ats_pending_panel_role", role);
+    } catch (_) {}
     const result = await signInWithPopup(auth, provider);
     await handleVerifiedLoginIdentity({
       email: result.user?.email || "",
@@ -1941,28 +1985,32 @@ window.loginWithGoogleForRole = async function(role) {
 getRedirectResult(auth)
   .then(async (result) => {
     if (result && result.user) {
-      const role = sessionStorage.getItem("ats_gmail_role") || "customer";
+      let savedRole = "customer";
+      try {
+        savedRole = sessionStorage.getItem("ats_gmail_role") || sessionStorage.getItem("ats_pending_panel_role") || "customer";
+      } catch (_) {}
       await handleVerifiedLoginIdentity({
         email: result.user.email || "",
         phone: result.user.phoneNumber || "",
         displayName: result.user.displayName || "",
         uid: result.user.uid || "",
         provider: "Gmail"
-      }, role);
+      }, savedRole);
     }
   })
   .catch(() => {});
 
 function getOrCreateRecaptcha(containerId) {
-  if (recaptchaVerifierInstance) {
-    try { recaptchaVerifierInstance.clear(); } catch (_) {}
-    recaptchaVerifierInstance = null;
+  if (recaptchaVerifiers[containerId]) {
+    try { recaptchaVerifiers[containerId].clear(); } catch (_) {}
+    delete recaptchaVerifiers[containerId];
   }
   const el = document.getElementById(containerId);
   if (!el) return null;
   el.innerHTML = "";
-  recaptchaVerifierInstance = new RecaptchaVerifier(auth, containerId, { size: "invisible" });
-  return recaptchaVerifierInstance;
+  const verifier = new RecaptchaVerifier(auth, containerId, { size: "invisible" });
+  recaptchaVerifiers[containerId] = verifier;
+  return verifier;
 }
 
 window.sendSmsOtpForLogin = async function(targetScope) {
@@ -1983,7 +2031,8 @@ window.sendSmsOtpForLogin = async function(targetScope) {
   }
 
   try {
-    const verifier = getOrCreateRecaptcha(isCust ? "custRecaptchaContainer" : "panelRecaptchaContainer");
+    const containerId = isCust ? "custRecaptchaContainer" : "panelRecaptchaContainer";
+    const verifier = getOrCreateRecaptcha(containerId);
     const fullPhone = "+91" + phone10;
     otpConfirmationResult = await signInWithPhoneNumber(auth, fullPhone, verifier);
     if (verifyRow) verifyRow.style.display = "block";
@@ -2166,7 +2215,11 @@ window.logoutToLoginPage = async function() {
   seenBmBookingKeys = new Set();
   bmListenerReady = false;
   detachBookingsListener();
-  saveSessionState();
+  try {
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+    sessionStorage.removeItem("ats_gmail_role");
+    sessionStorage.removeItem("ats_pending_panel_role");
+  } catch (_) {}
   try { await signOut(auth); } catch (_) {}
   await switchPortal("login");
 };
@@ -2186,9 +2239,9 @@ window.switchPortal = async function(portalName) {
   const allowed =
     portalName === "login" ||
     (portalName === "customer" && Boolean(currentCustomer)) ||
-    (portalName === "technician" && Boolean(activeWorker)) ||
-    (portalName === "bm" && Boolean(activeBm)) ||
-    (portalName === "owner" && Boolean(currentOwner));
+    (portalName === "technician" && Boolean(activeWorker && activeWorker.pinVerified)) ||
+    (portalName === "bm" && Boolean(activeBm && activeBm.pinVerified)) ||
+    (portalName === "owner" && Boolean(currentOwner && currentOwner.email === OWNER_ALLOWED_EMAIL));
 
   const target = allowed ? portalName : "login";
   currentPortal = target;
@@ -2356,6 +2409,10 @@ window.submitBooking = async function(e) {
   if (calculatedDistKm !== null && calculatedDistKm > MAX_RADIUS_KM) {
     return showToast(`⚠️ Yeh location ${branch} se ${calculatedDistKm} KM door hai (${MAX_RADIUS_KM} KM limit).`);
   }
+  if (!coordsObj) {
+    const proceedWithoutGps = await askConfirm("Aapne GPS location capture nahi ki hai. Kya aap bina GPS ke address ke aadhar par booking karna chahte hain?");
+    if (!proceedWithoutGps) return;
+  }
 
   const fee = getDefaultFeeForService();
   const btn = document.getElementById("bookBtn");
@@ -2390,6 +2447,7 @@ window.submitBooking = async function(e) {
       finalAmount: fee,
       assignedWorkerName: "",
       assignedWorkerPhone: "",
+      declinedByPhones: [],
       createdAt: Date.now()
     };
     await setDoc(doc(db, "bookings", bookingId), newBooking);
@@ -2466,7 +2524,8 @@ window.startCustomerLiveTracking = function(rawPhone = "") {
 };
 
 window.cancelBookingByCustomer = async function(docId) {
-  if (!confirm("⚠️ Kya aap is booking ko cancel karna chahte hain?")) return;
+  const ok = await askConfirm("Kya aap is booking ko cancel karna chahte hain?");
+  if (!ok) return;
   try {
     await ensureAnonAuth();
     await updateDoc(doc(db, "bookings", docId), { status: "Cancelled", cancelledAt: Date.now() });
@@ -2625,7 +2684,7 @@ window.handleStaffRegPhoto = async function(targetType, fieldName, inputEl) {
     : (activeWorker?.docKey || makeProfileDocKey(activeWorker?.email, document.getElementById("wRegPhone")?.value));
   try {
     inputEl.disabled = true;
-    const compressed = await compressImageFile(file, 800, 0.65);
+    const compressed = await compressImageFile(file, 800, 0.62);
     let finalUrl = compressed;
     try { finalUrl = await uploadImageToStorage(`${targetType}-docs`, docKey, fieldName, compressed); } catch (_) {}
     if (targetType === "bm") {
@@ -2769,6 +2828,7 @@ window.submitWorkerRegistration = async function(e) {
       selfiePhotoUrl: workerRegDocs.selfiePhotoUrl,
       passbookPhotoUrl: payoutMode === "Passbook" ? (workerRegDocs.passbookPhotoUrl || "") : "",
       isRegistered: true,
+      pinVerified: true,
       registeredAt: activeWorker.registeredAt || Date.now(),
       updatedAt: Date.now()
     };
@@ -3016,6 +3076,7 @@ window.submitBmRegistration = async function(e) {
       selfiePhotoUrl: bmRegDocs.selfiePhotoUrl,
       passbookPhotoUrl: payoutMode === "Passbook" ? (bmRegDocs.passbookPhotoUrl || "") : "",
       isRegistered: true,
+      pinVerified: true,
       registeredAt: activeBm.registeredAt || Date.now(),
       updatedAt: Date.now()
     };
@@ -3371,13 +3432,15 @@ window.submitOwnerDirectOrder = async function(e) {
     distKm: null, lat: null, lng: null, paymentMode: "Owner Direct Order", txnId: "DIRECT-ASSIGN",
     upiVerified: false, status: "Assigned", visitingFee: amount, partAmount: 0, partDetails: "",
     finalAmount: amount, assignedWorkerName: worker.name, assignedWorkerPhone: normalizePhone10(worker.phone) || "",
+    declinedByPhones: [],
     createdByOwner: true, createdAt: Date.now()
   };
   await setDoc(doc(db, "bookings", bookingId), newOrder);
   const waUrl = buildStaffAssignWhatsappUrl(newOrder, worker.phone);
   e.target.reset();
   closeDirectOrderModal();
-  if (confirm(`✅ Booking #${bookingId} ${worker.name} ko assign ho gayi! Kya aap staff ko WhatsApp alert bhejna chahte hain?`)) {
+  const sendWa = await askConfirm(`Booking #${bookingId} ${worker.name} ko assign ho gayi! Kya aap staff ko WhatsApp alert bhejna chahte hain?`);
+  if (sendWa) {
     window.open(waUrl, "_blank", "noopener");
   }
 };
@@ -3427,7 +3490,8 @@ function renderWorkersDirectory() {
 
 window.deleteBookingByOwner = async function(docId) {
   if (!currentOwner || currentPortal !== "owner") return;
-  if (!confirm("⚠️ Kya aap is booking ko permanently delete karna chahte hain?")) return;
+  const ok = await askConfirm("Kya aap is booking ko permanently delete karna chahte hain?");
+  if (!ok) return;
   await deleteDoc(doc(db, "bookings", docId));
   showToast("🗑️ Booking delete kar di gayi hai.");
 };
@@ -3552,7 +3616,8 @@ window.confirmAssignWorker = async function() {
   await updateDoc(doc(db, "bookings", activeAssignBookingId), updateData);
   const waUrl = buildStaffAssignWhatsappUrl({ ...existing, ...updateData }, worker.phone);
   closeAssignModal();
-  if (confirm(`✅ ${worker.name} ko booking assign kar di gayi hai! Kya aap staff ko WhatsApp alert bhejna chahte hain?`)) {
+  const sendWa = await askConfirm(`${worker.name} ko booking assign kar di gayi hai! Kya aap staff ko WhatsApp alert bhejna chahte hain?`);
+  if (sendWa) {
     window.open(waUrl, "_blank", "noopener");
   }
 };
@@ -3672,6 +3737,7 @@ window.clearCustomerSignaturePad = function() {
   if (!canvas || !sigCtx) return;
   sigCtx.clearRect(0, 0, canvas.width, canvas.height);
   jobReportDraft.hasSignature = false;
+  jobReportDraft.existingSigUrl = "";
 };
 
 window.recalcJobReportTotal = function() {
@@ -3691,7 +3757,13 @@ window.openJobReportModal = function(docId) {
   if (!activeWorker || currentPortal !== "technician" || !isWorkerRegistered(activeWorker)) return;
   const b = bookings.find(item => (item.docId || item.id) === docId);
   if (!b) return;
-  jobReportDraft = { docId, afterPhoto: b.afterPhoto || "", partPhoto: b.partPhoto || "", hasSignature: Boolean(b.customerSignature) };
+  jobReportDraft = {
+    docId,
+    afterPhoto: b.afterPhoto || "",
+    partPhoto: b.partPhoto || "",
+    hasSignature: Boolean(b.customerSignature),
+    existingSigUrl: b.customerSignature || ""
+  };
   document.getElementById("jobReportMeta").innerText = `Booking #${b.id || docId} — ${b.customerName || ""} (${b.service || ""})`;
   document.getElementById("jrWorkPhotoInput").value = "";
   document.getElementById("jrPartPhotoInput").value = "";
@@ -3701,7 +3773,20 @@ window.openJobReportModal = function(docId) {
   recalcJobReportTotal();
   renderJobReportPhotoPreviews();
   document.getElementById("jobReportModal").classList.add("open");
-  requestAnimationFrame(() => { initSignaturePad(); clearCustomerSignaturePad(); });
+  requestAnimationFrame(() => {
+    initSignaturePad();
+    const canvas = document.getElementById("customerSigCanvas");
+    if (!canvas || !sigCtx) return;
+    sigCtx.clearRect(0, 0, canvas.width, canvas.height);
+    if (jobReportDraft.existingSigUrl) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        sigCtx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      };
+      img.src = jobReportDraft.existingSigUrl;
+    }
+  });
 };
 
 window.closeJobReportModal = function() {
@@ -3714,7 +3799,7 @@ window.handleJobReportPhoto = async function(fieldName, inputEl) {
   if (!file) return;
   try {
     inputEl.disabled = true;
-    const compressed = await compressImageFile(file, 800, 0.65);
+    const compressed = await compressImageFile(file, 800, 0.62);
     let finalUrl = compressed;
     try { finalUrl = await uploadImageToStorage("work-proofs", jobReportDraft.docId || "job", fieldName, compressed); } catch (_) {}
     jobReportDraft[fieldName] = finalUrl;
@@ -3792,7 +3877,9 @@ window.acceptOpenJobByWorker = async function(docId) {
 
 window.declineJobByWorker = async function(docId, isAssignedToMe = false) {
   if (!activeWorker || currentPortal !== "technician" || !isWorkerRegistered(activeWorker)) return;
-  if (!confirm("⚠️ Kya aap is job ko decline (busy/not available) karna chahte hain?")) return;
+  const ok = await askConfirm("Kya aap is job ko decline (busy/not available) karna chahte hain?");
+  if (!ok) return;
+  const myPhone10 = normalizePhone10(activeWorker.phone);
   try {
     if (isAssignedToMe) {
       await updateDoc(doc(db, "bookings", docId), {
@@ -3802,8 +3889,12 @@ window.declineJobByWorker = async function(docId, isAssignedToMe = false) {
         declinedByWorker: activeWorker.name
       });
     } else {
+      const target = bookings.find(item => (item.docId || item.id) === docId) || {};
+      const prevList = Array.isArray(target.declinedByPhones) ? target.declinedByPhones : [];
+      const nextList = myPhone10 && !prevList.includes(myPhone10) ? [...prevList, myPhone10] : prevList;
       await updateDoc(doc(db, "bookings", docId), {
-        declinedByWorker: activeWorker.name
+        declinedByWorker: activeWorker.name,
+        declinedByPhones: nextList
       });
     }
     showToast("✅ Job decline update ho gaya.");
@@ -3836,7 +3927,12 @@ function renderAssignedJobs() {
 
   const openEl = document.getElementById("branchOpenJobsList");
   if (openEl) {
-    const openJobs = relevantBookings.filter(b => !b.assignedWorkerPhone && b.status !== "Completed" && b.status !== "Cancelled");
+    const openJobs = relevantBookings.filter(b => {
+      const notAssigned = !b.assignedWorkerPhone;
+      const activeStatus = b.status !== "Completed" && b.status !== "Cancelled";
+      const notSkippedByMe = !myPhone10 || !Array.isArray(b.declinedByPhones) || !b.declinedByPhones.includes(myPhone10);
+      return notAssigned && activeStatus && notSkippedByMe;
+    });
     openEl.innerHTML = openJobs.length ? openJobs.map(b => {
       const docKey = escapeHtml(b.docId || b.id);
       return `
@@ -3965,7 +4061,8 @@ function syncBookingsListenerScope() {
           list.forEach(item => {
             const key = `${item.docId || item.id}_${item.status || ""}`;
             const isMine = myPhone10 && normalizePhone10(item.assignedWorkerPhone) === myPhone10;
-            const isOpen = !item.assignedWorkerPhone && item.status !== "Completed" && item.status !== "Cancelled";
+            const notSkipped = !myPhone10 || !Array.isArray(item.declinedByPhones) || !item.declinedByPhones.includes(myPhone10);
+            const isOpen = !item.assignedWorkerPhone && item.status !== "Completed" && item.status !== "Cancelled" && notSkipped;
             if (!seenAssignedKeys.has(key) && (isMine || isOpen) && item.status !== "Completed") {
               seenAssignedKeys.add(key);
               notifyStaffNewBooking(item);
@@ -4028,7 +4125,7 @@ function initListeners() {
     if (currentPortal === "technician" && activeWorker) {
       const k = getWorkerKey(activeWorker);
       if (map[k]) {
-        activeWorker = { ...activeWorker, ...map[k] };
+        activeWorker = { ...activeWorker, ...map[k], pinVerified: true };
         syncWorkerUI();
       }
     }
@@ -4040,7 +4137,7 @@ function initListeners() {
     if (currentPortal === "bm" && activeBm) {
       const k = activeBm.docKey || makeProfileDocKey(activeBm.email, activeBm.phone);
       if (map[k]) {
-        activeBm = { ...activeBm, ...map[k] };
+        activeBm = { ...activeBm, ...map[k], pinVerified: true };
         syncBmUI();
       }
     }
@@ -4060,13 +4157,13 @@ async function restoreSavedSessionIfAny() {
       await switchPortal("customer");
       return true;
     }
-    if (saved.portal === "technician" && saved.worker) {
+    if (saved.portal === "technician" && saved.worker && saved.worker.pinVerified) {
       activeWorker = saved.worker;
       isEditingWorkerRegistration = !isWorkerRegistered(activeWorker);
       await switchPortal("technician");
       return true;
     }
-    if (saved.portal === "bm" && saved.bm) {
+    if (saved.portal === "bm" && saved.bm && saved.bm.pinVerified) {
       activeBm = saved.bm;
       isEditingBmRegistration = !isBmRegistered(activeBm);
       await switchPortal("bm");
