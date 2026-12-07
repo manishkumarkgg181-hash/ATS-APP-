@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATS Staff & Branch Manager App</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; }
+    header { background: #1e293b; color: #fff; padding: 14px; text-align: center; }
+    .container { max-width: 560px; margin: 14px auto; padding: 0 12px 40px; }
+    .card { background: #fff; border-radius: 12px; padding: 15px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+    input, select, button { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; }
+    button { border: none; font-weight: 600; cursor: pointer; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-orange { background: #ea580c; color: #fff; }
+    .job-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-top: 10px; background: #f8fafc; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; background: #fef3c7; color: #92400e; }
+  </style>
+</head>
+<body>
+  <header>
+    <h2 style="margin:0;font-size:18px;">ATS Staff & Branch Manager Panel</h2>
+    <p style="margin:4px 0 0;font-size:12px;color:#cbd5e1;">Technician • Mistri • Branch Manager</p>
+  </header>
+
+  <div class="container">
+    <!-- Login Box -->
+    <div id="loginCard" class="card">
+      <h3 style="margin:0 0 8px;">स्टाफ / BM लॉगिन</h3>
+      <select id="role">
+        <option value="staff">Technician / Mistri</option>
+        <option value="bm">Branch Manager (BM)</option>
+      </select>
+      <select id="branch">
+        <option value="Khagaria">Khagaria</option>
+        <option value="Maheshkhunt">Maheshkhunt</option>
+        <option value="Beldaur">Beldaur</option>
+        <option value="Alamnagar Khurhan">Alamnagar Khurhan</option>
+      </select>
+      <input type="text" id="staffName" placeholder="आपका नाम" />
+      <input type="tel" id="staffPhone" placeholder="मोबाइल नंबर" maxlength="10" />
+      <input type="password" id="pin" placeholder="ब्रांच PIN (जैसे: 1234)" />
+      <button class="btn-blue" onclick="loginStaff()">डैशबोर्ड खोलें</button>
+    </div>
+
+    <!-- Active Panel -->
+    <div id="panelCard" style="display:none;">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <strong id="userTitle"></strong><br/>
+            <span id="userBranch" style="font-size:13px;color:#475569;"></span>
+          </div>
+          <button class="btn-green" style="width:auto;padding:8px 14px;" onclick="toggleDuty()">🟢 Duty On / GPS Sync</button>
+        </div>
+        <div id="dutyInfo" style="font-size:12px;color:#15803d;margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;">ब्रांच की लाइव बुकिंग्स</h3>
+        <div id="branchJobs">लोड हो रहा है...</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, update, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const BRANCH_PINS = {
+      "Khagaria": "1111",
+      "Maheshkhunt": "2222",
+      "Beldaur": "3333",
+      "Alamnagar Khurhan": "4444"
+    };
+
+    let currentUser = null;
+
+    window.loginStaff = () => {
+      const role = document.getElementById("role").value;
+      const branch = document.getElementById("branch").value;
+      const name = document.getElementById("staffName").value.trim();
+      const phone = document.getElementById("staffPhone").value.trim();
+      const pin = document.getElementById("pin").value.trim();
+
+      if (!name || phone.length !== 10) {
+        alert("नाम और सही मोबाइल नंबर भरें।");
+        return;
+      }
+      if (role === "bm" && pin !== BRANCH_PINS[branch]) {
+        alert("गलत Branch Manager PIN!");
+        return;
+      }
+
+      currentUser = { role, branch, name, phone };
+      document.getElementById("loginCard").style.display = "none";
+      document.getElementById("panelCard").style.display = "block";
+      document.getElementById("userTitle").textContent = `${name} (${role.toUpperCase()})`;
+      document.getElementById("userBranch").textContent = `Branch: ${branch}`;
+      listenBranchJobs();
+    };
+
+    window.toggleDuty = () => {
+      if (!navigator.geolocation) return alert("GPS उपलब्ध नहीं है");
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        await set(ref(db, `staff_online/${currentUser.phone}`), {
+          name: currentUser.name,
+          role: currentUser.role,
+          branch: currentUser.branch,
+          online: true,
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          updatedAt: new Date().toISOString()
+        });
+        document.getElementById("dutyInfo").textContent = "आपकी लाइव GPS लोकेशन और Duty Active है।";
+      });
+    };
+
+    function listenBranchJobs() {
+      onValue(ref(db, "bookings"), (snapshot) => {
+        const list = document.getElementById("branchJobs");
+        list.innerHTML = "";
+        const all = snapshot.val() || {};
+        const entries = Object.entries(all).filter(([_, v]) => v.branch === currentUser.branch).reverse();
+
+        if (!entries.length) {
+          list.innerHTML = "<p style='color:#64748b;'>इस ब्रांच में अभी कोई ऑर्डर नहीं है।</p>";
+          return;
+        }
+
+        entries.forEach(([key, job]) => {
+          const mapLink = job.gps ? `<a href="https://maps.google.com/?q=${job.gps.lat},${job.gps.lng}" target="_blank">📍 ग्राहक मैप देखें</a>` : "";
+          list.innerHTML += `
+            <div class="job-card">
+              <strong>${job.orderId}</strong> • <span class="tag">${job.status}</span><br/>
+              <b>${job.service}</b> — ${job.customerName} (${job.customerPhone})<br/>
+              पता: ${job.address} ${mapLink}<br/>
+              स्टाफ: ${job.assignedStaff || "कोई नहीं"}
+              <div style="display:flex;gap:8px;margin-top:8px;">
+                <button class="btn-blue" onclick="acceptJob('${key}')">Accept / Assign Me</button>
+                <button class="btn-green" onclick="completeJob('${key}')">Mark Completed</button>
+              </div>
+            </div>`;
+        });
+      });
+    }
+
+    window.acceptJob = async (key) => {
+      await update(ref(db, `bookings/${key}`), {
+        status: "Assigned",
+        assignedStaff: `${currentUser.name} (${currentUser.phone})`
+      });
+    };
+
+    window.completeJob = async (key) => {
+      const totalBill = prompt("कुल बिल राशि दर्ज करें (₹):", "200");
+      if (!totalBill) return;
+      await update(ref(db, `bookings/${key}`), {
+        status: "Completed",
+        finalAmount: Number(totalBill),
+        completedAt: new Date().toISOString()
+      });
+    };
+  </script>
+</body>
+</html>
