@@ -374,7 +374,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
   .app-container { box-shadow: none; max-width: 100%; }
   .modal-backdrop { position: static; background: none; display: block !important; padding: 0; }
   .bill-sheet { max-width: 100%; box-shadow: none; }
-  .bill-sheet button, .bottom-nav, .logout-top-btn, .offline-banner, .toast-banner, .drawer-backdrop, .side-drawer, #confirmModal { display: none; }
+  .bill-sheet button, .bottom-nav, .logout-top-btn, .offline-banner, .toast-banner, .drawer-backdrop, .side-drawer, #confirmModal, #atsGlobalLoader { display: none !important; }
 }
 </style>
 </head>
@@ -1329,6 +1329,132 @@ let calculatedDistKm = null;
 let activeAssignBookingId = null;
 let activeDirectOrderWorkerPhone = null;
 
+// ==================== LOADING & ERROR HANDLING ====================
+function ensureLoadingOverlay() {
+  let overlay = document.getElementById("atsGlobalLoader");
+  if (overlay) return overlay;
+
+  overlay = document.createElement("div");
+  overlay.id = "atsGlobalLoader";
+  overlay.style.cssText = [
+    "display:none",
+    "position:fixed",
+    "inset:0",
+    "background:rgba(15, 23, 42, 0.55)",
+    "z-index:400",
+    "justify-content:center",
+    "align-items:center",
+    "padding:16px"
+  ].join(";");
+
+  overlay.innerHTML = `
+    <div style="background:#ffffff; color:#0f172a; padding:18px 22px; border-radius:12px; max-width:300px; width:100%; text-align:center; box-shadow:0 10px 25px rgba(0,0,0,0.25);">
+      <div id="atsLoaderText" style="font-size:14px; font-weight:700; margin-bottom:6px;">⏳ कृपया प्रतीक्षा करें...</div>
+      <div id="atsLoaderSub" style="font-size:12px; color:#64748b;">डेटा प्रोसेस हो रहा है</div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  return overlay;
+}
+
+let activeLoaderCount = 0;
+
+function showLoading(title = "⏳ कृपया प्रतीक्षा करें...", sub = "डेटा प्रोसेस हो रहा है") {
+  activeLoaderCount += 1;
+  const overlay = ensureLoadingOverlay();
+  const tEl = document.getElementById("atsLoaderText");
+  const sEl = document.getElementById("atsLoaderSub");
+  if (tEl) tEl.innerText = title;
+  if (sEl) sEl.innerText = sub;
+  overlay.style.display = "flex";
+}
+
+function hideLoading(force = false) {
+  activeLoaderCount = force ? 0 : Math.max(0, activeLoaderCount - 1);
+  if (activeLoaderCount === 0) {
+    const overlay = document.getElementById("atsGlobalLoader");
+    if (overlay) overlay.style.display = "none";
+  }
+}
+
+function getFriendlyErrorMessage(err, fallback = "कुछ गड़बड़ हो गई है, कृपया दोबारा कोशिश करें।") {
+  if (!navigator.onLine) {
+    return "इंटरनेट कनेक्शन नहीं है। कृपया नेटवर्क चेक करके दोबारा प्रयास करें।";
+  }
+  const code = String(err?.code || "").toLowerCase();
+  const msg = String(err?.message || "").toLowerCase();
+
+  if (code.includes("permission-denied") || msg.includes("permission") || msg.includes("insufficient permissions")) {
+    return "अनुमति (Permission) नहीं मिली। कृपया सही लॉगिन/पिन या Firebase नियम चेक करें।";
+  }
+  if (code.includes("unavailable") || code.includes("network-request-failed") || msg.includes("network")) {
+    return "नेटवर्क धीमा या अस्थायी रूप से उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।";
+  }
+  if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("invalid-verification-code")) {
+    return "लॉगिन विवरण या OTP/PIN सही नहीं है। कृपया दोबारा जाँचें।";
+  }
+  if (code.includes("too-many-requests")) {
+    return "बहुत ज़्यादा प्रयास हो चुके हैं। कृपया कुछ देर रुककर दोबारा कोशिश करें।";
+  }
+  return err?.message ? `${fallback} (${err.message})` : fallback;
+}
+
+async function runWithLoading(taskFn, options = {}) {
+  const {
+    loadingTitle = "⏳ कृपया प्रतीक्षा करें...",
+    loadingSub = "डेटा सेव हो रहा है",
+    buttonEl = null,
+    buttonLoadingText = "⏳ प्रोसेस हो रहा है...",
+    fallbackError = "कार्य पूरा नहीं हो सका।"
+  } = options;
+
+  const prevBtnText = buttonEl ? buttonEl.innerText : "";
+  if (buttonEl) {
+    buttonEl.disabled = true;
+    buttonEl.innerText = buttonLoadingText;
+  }
+  showLoading(loadingTitle, loadingSub);
+
+  try {
+    return await taskFn();
+  } catch (err) {
+    const friendly = getFriendlyErrorMessage(err, fallbackError);
+    showToast("❌ " + friendly);
+    return null;
+  } finally {
+    hideLoading();
+    if (buttonEl) {
+      buttonEl.disabled = false;
+      if (prevBtnText) buttonEl.innerText = prevBtnText;
+    }
+  }
+}
+
+function openExternalLinkSafe(url) {
+  if (!url) return;
+  try {
+    const win = window.open(url, "_blank", "noopener");
+    if (!win) {
+      window.location.href = url;
+    }
+  } catch (_) {
+    window.location.href = url;
+  }
+}
+
+window.addEventListener("unhandledrejection", (event) => {
+  console.error("Unhandled Promise Error:", event.reason);
+  hideLoading(true);
+  showToast("⚠️ " + getFriendlyErrorMessage(event.reason));
+});
+
+window.addEventListener("error", (event) => {
+  if (event?.message) {
+    console.error("Runtime Error:", event.message);
+    hideLoading(true);
+  }
+});
+
 function showToast(message) {
   const el = document.getElementById("toastBanner");
   if (!el) return;
@@ -1539,18 +1665,28 @@ window.saveVisitingFeeSetting = async function() {
   const shareVal = Number(document.getElementById("ownerStaffShareInput")?.value ?? 80);
   if (!Number.isFinite(val) || val < 50) return showToast("⚠️ Sahi Visit Charge (कम से कम ₹50) daalein.");
   if (!Number.isFinite(shareVal) || shareVal < 10 || shareVal > 100) return showToast("⚠️ Staff Share 10% se 100% ke beech rakhein.");
-  await ensureAnonAuth();
-  await setDoc(doc(db, "settings", "appConfig"), {
-    visitingFee: val,
-    staffSharePercent: shareVal,
-    updatedAt: Date.now()
-  }, { merge: true });
-  visitingFeeConfig = val;
-  staffSharePercentConfig = shareVal;
-  updateFeeLabelsEverywhere();
-  renderServiceTiles();
-  renderOwnerAll();
-  showToast(`✅ Visit ₹${val} aur Staff Share ${shareVal}% save ho gaya!`);
+
+  await runWithLoading(
+    async () => {
+      await ensureAnonAuth();
+      await setDoc(doc(db, "settings", "appConfig"), {
+        visitingFee: val,
+        staffSharePercent: shareVal,
+        updatedAt: Date.now()
+      }, { merge: true });
+      visitingFeeConfig = val;
+      staffSharePercentConfig = shareVal;
+      updateFeeLabelsEverywhere();
+      renderServiceTiles();
+      renderOwnerAll();
+      showToast(`✅ Visit ₹${val} aur Staff Share ${shareVal}% save ho gaya!`);
+    },
+    {
+      loadingTitle: "⏳ सेटिंग सेव हो रही है...",
+      loadingSub: "Visit charge और staff share अपडेट हो रहा है",
+      fallbackError: "सेटिंग सेव नहीं हो सकी।"
+    }
+  );
 };
 
 function isWorkerRegistered(worker) {
@@ -1653,7 +1789,9 @@ window.requestStaffNotificationPermission = async function() {
       new Notification("ATS Alert On", { body: "Ab aapko nayi booking / update ka alert milega." });
       showToast("🔔 Notifications enable ho gayi hain.");
     }
-  } catch (_) {}
+  } catch (err) {
+    showToast("⚠️ " + getFriendlyErrorMessage(err, "Notification permission nahi mil saki."));
+  }
 };
 
 function triggerSystemAlert(title, body, urgent = false) {
@@ -1874,7 +2012,7 @@ function explainGoogleAuthError(err) {
   if (code === "auth/operation-not-allowed") return "Firebase Console > Authentication > Sign-in method me Google enable karein.";
   if (code === "auth/unauthorized-domain") return "Is website domain ko Firebase Console > Authorized domains me add karein.";
   if (code === "auth/popup-blocked") return "Popup block ho gaya hai, redirect se Gmail login khul raha hai...";
-  return err?.message || "Gmail login error";
+  return getFriendlyErrorMessage(err, "Gmail login error");
 }
 
 function resetPostGmailPinSteps() {
@@ -1951,37 +2089,49 @@ window.loginWithGoogleForRole = async function(role) {
   const btn = role === "customer"
     ? document.getElementById("custGoogleLoginBtn")
     : document.getElementById("panelGoogleLoginBtn");
-  if (btn) btn.disabled = true;
 
   try {
+    sessionStorage.setItem("ats_gmail_role", role);
+    if (role !== "customer") sessionStorage.setItem("ats_pending_panel_role", role);
+  } catch (_) {}
+
+  // WebView / APK environment me redirect zyada stable rehta hai
+  const isStandaloneOrWebView = window.matchMedia("(display-mode: standalone)").matches ||
+    /wv|webview/i.test(navigator.userAgent || "");
+
+  if (isStandaloneOrWebView) {
+    showLoading("⏳ Gmail Login खुल रहा है...", "कृपया प्रतीक्षा करें");
     try {
-      sessionStorage.setItem("ats_gmail_role", role);
-      if (role !== "customer") sessionStorage.setItem("ats_pending_panel_role", role);
-    } catch (_) {}
-    const result = await signInWithPopup(auth, provider);
-    await handleVerifiedLoginIdentity({
-      email: result.user?.email || "",
-      phone: result.user?.phoneNumber || "",
-      displayName: result.user?.displayName || "",
-      uid: result.user?.uid || "",
-      provider: "Gmail"
-    }, role);
-  } catch (err) {
-    if (err?.code === "auth/popup-blocked" || err?.code === "auth/cancelled-popup-request") {
-      try {
-        await signInWithRedirect(auth, provider);
-        return;
-      } catch (redirErr) {
-        showToast("❌ Gmail Login Error: " + explainGoogleAuthError(redirErr));
-      }
-    } else if (err?.code !== "auth/popup-closed-by-user") {
-      showToast("❌ Gmail Login Error: " + explainGoogleAuthError(err));
+      await signInWithRedirect(auth, provider);
+      return;
+    } catch (redirErr) {
+      hideLoading(true);
+      showToast("❌ Gmail Login Error: " + explainGoogleAuthError(redirErr));
+      return;
     }
-  } finally {
-    if (btn) btn.disabled = false;
   }
+
+  await runWithLoading(
+    async () => {
+      const result = await signInWithPopup(auth, provider);
+      await handleVerifiedLoginIdentity({
+        email: result.user?.email || "",
+        phone: result.user?.phoneNumber || "",
+        displayName: result.user?.displayName || "",
+        uid: result.user?.uid || "",
+        provider: "Gmail"
+      }, role);
+    },
+    {
+      loadingTitle: "⏳ Gmail Login हो रहा है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      buttonEl: btn,
+      fallbackError: "Gmail login पूरा नहीं हो सका।"
+    }
+  );
 };
 
+showLoading("⏳ लॉगिन स्टेटस जाँचा जा रहा है...", "कृपया प्रतीक्षा करें");
 getRedirectResult(auth)
   .then(async (result) => {
     if (result && result.user) {
@@ -1998,7 +2148,12 @@ getRedirectResult(auth)
       }, savedRole);
     }
   })
-  .catch(() => {});
+  .catch((err) => {
+    showToast("⚠️ " + getFriendlyErrorMessage(err, "Redirect login पूरा नहीं हो सका।"));
+  })
+  .finally(() => {
+    hideLoading(true);
+  });
 
 function getOrCreateRecaptcha(containerId) {
   if (recaptchaVerifiers[containerId]) {
@@ -2025,26 +2180,24 @@ window.sendSmsOtpForLogin = async function(targetScope) {
 
   const sendBtn = document.getElementById(isCust ? "custSendOtpBtn" : "panelSendOtpBtn");
   const verifyRow = document.getElementById(isCust ? "custOtpVerifyRow" : "panelOtpVerifyRow");
-  if (sendBtn) {
-    sendBtn.disabled = true;
-    sendBtn.innerText = "⏳ OTP...";
-  }
 
-  try {
-    const containerId = isCust ? "custRecaptchaContainer" : "panelRecaptchaContainer";
-    const verifier = getOrCreateRecaptcha(containerId);
-    const fullPhone = "+91" + phone10;
-    otpConfirmationResult = await signInWithPhoneNumber(auth, fullPhone, verifier);
-    if (verifyRow) verifyRow.style.display = "block";
-    showToast(`📲 ${phone10} number par SMS OTP bhej diya gaya hai.`);
-  } catch (err) {
-    showToast("❌ SMS OTP Error: " + (err?.message || "Phone auth check karein."));
-  } finally {
-    if (sendBtn) {
-      sendBtn.disabled = false;
-      sendBtn.innerText = "📲 OTP Bhejein";
+  await runWithLoading(
+    async () => {
+      const containerId = isCust ? "custRecaptchaContainer" : "panelRecaptchaContainer";
+      const verifier = getOrCreateRecaptcha(containerId);
+      const fullPhone = "+91" + phone10;
+      otpConfirmationResult = await signInWithPhoneNumber(auth, fullPhone, verifier);
+      if (verifyRow) verifyRow.style.display = "block";
+      showToast(`📲 ${phone10} number par SMS OTP bhej diya gaya hai.`);
+    },
+    {
+      loadingTitle: "⏳ SMS OTP भेजा जा रहा है...",
+      loadingSub: `नंबर: ${phone10}`,
+      buttonEl: sendBtn,
+      buttonLoadingText: "⏳ OTP...",
+      fallbackError: "SMS OTP नहीं भेजा जा सका।"
     }
-  }
+  );
 };
 
 window.verifySmsOtpForLogin = async function(targetScope) {
@@ -2059,30 +2212,28 @@ window.verifySmsOtpForLogin = async function(targetScope) {
   if (!code || code.length < 4) return showToast("⚠️ Sahi SMS OTP code daalein.");
 
   const verifyBtn = document.getElementById(isCust ? "custVerifyOtpBtn" : "panelVerifyOtpBtn");
-  if (verifyBtn) {
-    verifyBtn.disabled = true;
-    verifyBtn.innerText = "⏳...";
-  }
 
-  try {
-    const cred = await otpConfirmationResult.confirm(code);
-    const verifiedPhone10 = normalizePhone10(cred?.user?.phoneNumber || phone10);
-    const role = isCust ? "customer" : (pendingStaffPanelRole || "technician");
-    await handleVerifiedLoginIdentity({
-      email: "",
-      phone: verifiedPhone10,
-      displayName: "",
-      uid: cred?.user?.uid || "",
-      provider: "SMS OTP"
-    }, role);
-  } catch (err) {
-    showToast("❌ Invalid OTP: " + (err?.message || "Sahi OTP daalein."));
-  } finally {
-    if (verifyBtn) {
-      verifyBtn.disabled = false;
-      verifyBtn.innerText = "✅ Verify OTP";
+  await runWithLoading(
+    async () => {
+      const cred = await otpConfirmationResult.confirm(code);
+      const verifiedPhone10 = normalizePhone10(cred?.user?.phoneNumber || phone10);
+      const role = isCust ? "customer" : (pendingStaffPanelRole || "technician");
+      await handleVerifiedLoginIdentity({
+        email: "",
+        phone: verifiedPhone10,
+        displayName: "",
+        uid: cred?.user?.uid || "",
+        provider: "SMS OTP"
+      }, role);
+    },
+    {
+      loadingTitle: "⏳ OTP वेरिफाई हो रहा है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      buttonEl: verifyBtn,
+      buttonLoadingText: "⏳...",
+      fallbackError: "OTP वेरिफाई नहीं हो सका।"
     }
-  }
+  );
 };
 
 window.unlockSelectedPanelWithPin = async function(e) {
@@ -2091,111 +2242,136 @@ window.unlockSelectedPanelWithPin = async function(e) {
     return showToast("⚠️ Pehle Gmail ya Mobile SMS OTP se login karein.");
   }
   const role = pendingLoginAuth.role;
+  const unlockBtn = document.getElementById("panelUnlockSubmitBtn");
+
   if (role === "owner") {
     if (pendingLoginAuth.email !== OWNER_ALLOWED_EMAIL) {
       return showToast(`❌ Owner panel sirf ${OWNER_ALLOWED_EMAIL} se khulega.`);
     }
-    const name = document.getElementById("ownerPinName").value.trim() || pendingLoginAuth.displayName || "Owner";
-    await ensureAnonAuth();
-    currentOwner = { name, email: OWNER_ALLOWED_EMAIL, unlockedAt: Date.now() };
-    resetPostGmailPinSteps();
-    await switchPortal("owner");
+    await runWithLoading(
+      async () => {
+        const name = document.getElementById("ownerPinName").value.trim() || pendingLoginAuth.displayName || "Owner";
+        await ensureAnonAuth();
+        currentOwner = { name, email: OWNER_ALLOWED_EMAIL, unlockedAt: Date.now() };
+        resetPostGmailPinSteps();
+        await switchPortal("owner");
+      },
+      {
+        loadingTitle: "⏳ Owner Panel खुल रहा है...",
+        loadingSub: "कृपया प्रतीक्षा करें",
+        buttonEl: unlockBtn,
+        fallbackError: "Owner panel नहीं खुल सका।"
+      }
+    );
     return;
   }
 
   const branch = document.getElementById("panelPinBranch").value;
   const branchCode = BRANCH_CODES[branch] || "KGG";
-  await fetchLatestPanelPins();
-  const expectedPin = getExpectedManagerPinFromFirebase(role, branch);
   const enteredPin = document.getElementById("panelAccessPinInput").value.trim();
 
-  if (!expectedPin) {
-    return showToast(`⚠️ Firestore (settings/panelPins) me ${branchCode} ${role} ka PIN set nahi hai.`);
-  }
-  if (enteredPin !== expectedPin) {
-    return showToast(`❌ Galat Manager PIN! ${branch} (${branchCode}) ke liye sahi PIN daalein.`);
-  }
+  await runWithLoading(
+    async () => {
+      await fetchLatestPanelPins();
+      const expectedPin = getExpectedManagerPinFromFirebase(role, branch);
 
-  await ensureAnonAuth();
-  const docKey = makeProfileDocKey(pendingLoginAuth.email, pendingLoginAuth.phone);
+      if (!expectedPin) {
+        showToast(`⚠️ Firestore (settings/panelPins) me ${branchCode} ${role} ka PIN set nahi hai.`);
+        return;
+      }
+      if (enteredPin !== expectedPin) {
+        showToast(`❌ Galat Manager PIN! ${branch} (${branchCode}) ke liye sahi PIN daalein.`);
+        return;
+      }
 
-  if (role === "bm") {
-    let existing = bmProfiles[docKey] ||
-      Object.values(bmProfiles).find(b =>
-        (pendingLoginAuth.email && b.email && b.email.toLowerCase() === pendingLoginAuth.email) ||
-        (pendingLoginAuth.phone && normalizePhone10(b.phone) === pendingLoginAuth.phone)
-      ) || null;
-    if (!existing) {
-      try {
-        const snap = await getDoc(doc(db, "bmProfiles", docKey));
-        if (snap.exists()) existing = snap.data();
-      } catch (_) {}
+      await ensureAnonAuth();
+      const docKey = makeProfileDocKey(pendingLoginAuth.email, pendingLoginAuth.phone);
+
+      if (role === "bm") {
+        let existing = bmProfiles[docKey] ||
+          Object.values(bmProfiles).find(b =>
+            (pendingLoginAuth.email && b.email && b.email.toLowerCase() === pendingLoginAuth.email) ||
+            (pendingLoginAuth.phone && normalizePhone10(b.phone) === pendingLoginAuth.phone)
+          ) || null;
+        if (!existing) {
+          try {
+            const snap = await getDoc(doc(db, "bmProfiles", docKey));
+            if (snap.exists()) existing = snap.data();
+          } catch (_) {}
+        }
+
+        const baseBmSession = {
+          ...(existing || {}),
+          docKey,
+          email: pendingLoginAuth.email || (existing && existing.email) || "",
+          phone: pendingLoginAuth.phone || (existing && existing.phone) || "",
+          name: (existing && existing.name) || pendingLoginAuth.displayName || "",
+          branch,
+          role: "BM",
+          gmailVerified: Boolean(pendingLoginAuth.email),
+          phoneVerified: Boolean(pendingLoginAuth.phone),
+          pinVerified: true,
+          lastLoginAt: Date.now()
+        };
+        await setDoc(doc(db, "bmProfiles", docKey), baseBmSession, { merge: true });
+        activeBm = baseBmSession;
+        isEditingBmRegistration = !isBmRegistered(activeBm);
+        seenBmBookingKeys = new Set();
+        bmListenerReady = false;
+        resetPostGmailPinSteps();
+        await switchPortal("bm");
+        return;
+      }
+
+      let existing = workerProfiles[docKey] ||
+        Object.values(workerProfiles).find(w =>
+          (pendingLoginAuth.email && w.email && w.email.toLowerCase() === pendingLoginAuth.email) ||
+          (pendingLoginAuth.phone && normalizePhone10(w.phone) === pendingLoginAuth.phone)
+        ) || null;
+      if (!existing) {
+        try {
+          const snap = await getDoc(doc(db, "workerProfiles", docKey));
+          if (snap.exists()) existing = snap.data();
+        } catch (_) {}
+      }
+
+      let defaultSubRole = "LED TV & Dish TV Technician";
+      if (role === "mistri") defaultSubRole = "Plumber Mistri";
+      else if (role === "lever") defaultSubRole = "Labour (Lever) - Fan Repair";
+
+      const isMistriOrLever = role === "mistri" || role === "lever";
+      const baseSession = {
+        ...(existing || {}),
+        docKey,
+        email: pendingLoginAuth.email || (existing && existing.email) || "",
+        phone: pendingLoginAuth.phone || (existing && existing.phone) || "",
+        name: (existing && existing.name) || pendingLoginAuth.displayName || "",
+        branch,
+        panelType: role,
+        accessGroup: isMistriOrLever ? "mistri_lever" : "technician",
+        subRole: (existing && existing.subRole) || defaultSubRole,
+        gmailVerified: Boolean(pendingLoginAuth.email),
+        phoneVerified: Boolean(pendingLoginAuth.phone),
+        pinVerified: true,
+        lastLoginAt: Date.now()
+      };
+
+      await setDoc(doc(db, "workerProfiles", docKey), baseSession, { merge: true });
+      activeWorker = baseSession;
+      isEditingWorkerRegistration = !isWorkerRegistered(activeWorker);
+      resetPostGmailPinSteps();
+      seenAssignedKeys = new Set();
+      assignedListenerReady = false;
+      await switchPortal("technician");
+      updateNotifStatusLabel();
+    },
+    {
+      loadingTitle: "⏳ Manager PIN वेरिफाई हो रहा है...",
+      loadingSub: `${branchCode} पैनल तैयार किया जा रहा है`,
+      buttonEl: unlockBtn,
+      fallbackError: "पैनल लॉगिन पूरा नहीं हो सका।"
     }
-
-    const baseBmSession = {
-      ...(existing || {}),
-      docKey,
-      email: pendingLoginAuth.email || (existing && existing.email) || "",
-      phone: pendingLoginAuth.phone || (existing && existing.phone) || "",
-      name: (existing && existing.name) || pendingLoginAuth.displayName || "",
-      branch,
-      role: "BM",
-      gmailVerified: Boolean(pendingLoginAuth.email),
-      phoneVerified: Boolean(pendingLoginAuth.phone),
-      pinVerified: true,
-      lastLoginAt: Date.now()
-    };
-    await setDoc(doc(db, "bmProfiles", docKey), baseBmSession, { merge: true });
-    activeBm = baseBmSession;
-    isEditingBmRegistration = !isBmRegistered(activeBm);
-    seenBmBookingKeys = new Set();
-    bmListenerReady = false;
-    resetPostGmailPinSteps();
-    await switchPortal("bm");
-    return;
-  }
-
-  let existing = workerProfiles[docKey] ||
-    Object.values(workerProfiles).find(w =>
-      (pendingLoginAuth.email && w.email && w.email.toLowerCase() === pendingLoginAuth.email) ||
-      (pendingLoginAuth.phone && normalizePhone10(w.phone) === pendingLoginAuth.phone)
-    ) || null;
-  if (!existing) {
-    try {
-      const snap = await getDoc(doc(db, "workerProfiles", docKey));
-      if (snap.exists()) existing = snap.data();
-    } catch (_) {}
-  }
-
-  let defaultSubRole = "LED TV & Dish TV Technician";
-  if (role === "mistri") defaultSubRole = "Plumber Mistri";
-  else if (role === "lever") defaultSubRole = "Labour (Lever) - Fan Repair";
-
-  const isMistriOrLever = role === "mistri" || role === "lever";
-  const baseSession = {
-    ...(existing || {}),
-    docKey,
-    email: pendingLoginAuth.email || (existing && existing.email) || "",
-    phone: pendingLoginAuth.phone || (existing && existing.phone) || "",
-    name: (existing && existing.name) || pendingLoginAuth.displayName || "",
-    branch,
-    panelType: role,
-    accessGroup: isMistriOrLever ? "mistri_lever" : "technician",
-    subRole: (existing && existing.subRole) || defaultSubRole,
-    gmailVerified: Boolean(pendingLoginAuth.email),
-    phoneVerified: Boolean(pendingLoginAuth.phone),
-    pinVerified: true,
-    lastLoginAt: Date.now()
-  };
-
-  await setDoc(doc(db, "workerProfiles", docKey), baseSession, { merge: true });
-  activeWorker = baseSession;
-  isEditingWorkerRegistration = !isWorkerRegistered(activeWorker);
-  resetPostGmailPinSteps();
-  seenAssignedKeys = new Set();
-  assignedListenerReady = false;
-  await switchPortal("technician");
-  updateNotifStatusLabel();
+  );
 };
 
 window.logoutToLoginPage = async function() {
@@ -2379,13 +2555,18 @@ window.updateDistancePreview = function() {
 
 window.captureCustomerLocation = function() {
   if (!navigator.geolocation) return showToast("⚠️ Aapka browser GPS support nahi karta.");
+  showLoading("⏳ GPS लोकेशन ली जा रही है...", "कृपया लोकेशन अनुमति दें");
   navigator.geolocation.getCurrentPosition(
     (pos) => {
+      hideLoading(true);
       coordsObj = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       document.getElementById("custCoords").value = `${coordsObj.lat.toFixed(5)}, ${coordsObj.lng.toFixed(5)}`;
       updateDistancePreview();
     },
-    () => showToast("⚠️ GPS location allow karein ya address sahi likhein.")
+    (err) => {
+      hideLoading(true);
+      showToast("⚠️ " + getFriendlyErrorMessage(err, "GPS location allow karein ya address sahi likhein."));
+    }
   );
 };
 
@@ -2416,70 +2597,73 @@ window.submitBooking = async function(e) {
 
   const fee = getDefaultFeeForService();
   const btn = document.getElementById("bookBtn");
-  btn.disabled = true;
-  btn.innerText = "⏳ Booking save ho rahi hai...";
 
-  try {
-    const sessionUser = auth.currentUser || await ensureAnonAuth();
-    const bookingId = "ATS" + Date.now().toString().slice(-6);
-    const newBooking = {
-      id: bookingId,
-      docId: bookingId,
-      customerUid: sessionUser?.uid || currentCustomer?.uid || "",
-      customerEmail: (currentCustomer?.email || "").toLowerCase(),
-      customerName: name,
-      customerPhone: phone10,
-      branch,
-      branchCode: BRANCH_CODES[branch] || "KGG",
-      service,
-      address,
-      date,
-      distKm: calculatedDistKm,
-      lat: coordsObj?.lat ?? null,
-      lng: coordsObj?.lng ?? null,
-      paymentMode,
-      txnId,
-      upiVerified: false,
-      status: "Pending",
-      visitingFee: fee,
-      partAmount: 0,
-      partDetails: "",
-      finalAmount: fee,
-      assignedWorkerName: "",
-      assignedWorkerPhone: "",
-      declinedByPhones: [],
-      createdAt: Date.now()
-    };
-    await setDoc(doc(db, "bookings", bookingId), newBooking);
-    try { localStorage.setItem(LAST_CUST_PHONE_KEY, phone10); } catch (_) {}
-    currentCustomer.phone = phone10;
-    saveSessionState();
-    document.getElementById("trackPhoneInput").value = phone10;
-    document.getElementById("bookingForm").reset();
-    if (currentCustomer) {
-      document.getElementById("custName").value = currentCustomer.name;
-      document.getElementById("custPhone").value = phone10;
-    }
-    document.getElementById("custDate").value = getLocalTodayString();
-    coordsObj = null;
-    calculatedDistKm = null;
-    updateDistancePreview();
+  await runWithLoading(
+    async () => {
+      const sessionUser = auth.currentUser || await ensureAnonAuth();
+      const bookingId = "ATS" + Date.now().toString().slice(-6);
+      const newBooking = {
+        id: bookingId,
+        docId: bookingId,
+        customerUid: sessionUser?.uid || currentCustomer?.uid || "",
+        customerEmail: (currentCustomer?.email || "").toLowerCase(),
+        customerName: name,
+        customerPhone: phone10,
+        branch,
+        branchCode: BRANCH_CODES[branch] || "KGG",
+        service,
+        address,
+        date,
+        distKm: calculatedDistKm,
+        lat: coordsObj?.lat ?? null,
+        lng: coordsObj?.lng ?? null,
+        paymentMode,
+        txnId,
+        upiVerified: false,
+        status: "Pending",
+        visitingFee: fee,
+        partAmount: 0,
+        partDetails: "",
+        finalAmount: fee,
+        assignedWorkerName: "",
+        assignedWorkerPhone: "",
+        declinedByPhones: [],
+        createdAt: Date.now()
+      };
+      await setDoc(doc(db, "bookings", bookingId), newBooking);
+      try { localStorage.setItem(LAST_CUST_PHONE_KEY, phone10); } catch (_) {}
+      currentCustomer.phone = phone10;
+      saveSessionState();
+      document.getElementById("trackPhoneInput").value = phone10;
+      document.getElementById("bookingForm").reset();
+      if (currentCustomer) {
+        document.getElementById("custName").value = currentCustomer.name;
+        document.getElementById("custPhone").value = phone10;
+      }
+      document.getElementById("custDate").value = getLocalTodayString();
+      coordsObj = null;
+      calculatedDistKm = null;
+      updateDistancePreview();
 
-    const waBanner = document.getElementById("lastBookingWaBanner");
-    if (waBanner) {
-      waBanner.style.display = "block";
-      waBanner.innerHTML = `
-        <strong>✅ Booking #${escapeHtml(bookingId)} Confirm!</strong> (Visit Charge: ₹${fee})<br/>
-        <a href="${escapeHtml(buildWhatsappAlertLink(newBooking))}" target="_blank" rel="noopener" class="btn btn-success btn-sm" style="margin-top:8px;">📲 WhatsApp Par Details Bhejein</a>
-      `;
+      const waBanner = document.getElementById("lastBookingWaBanner");
+      if (waBanner) {
+        waBanner.style.display = "block";
+        waBanner.innerHTML = `
+          <strong>✅ Booking #${escapeHtml(bookingId)} Confirm!</strong> (Visit Charge: ₹${fee})<br/>
+          <a href="${escapeHtml(buildWhatsappAlertLink(newBooking))}" target="_blank" rel="noopener" class="btn btn-success btn-sm" style="margin-top:8px;">📲 WhatsApp Par Details Bhejein</a>
+        `;
+      }
+      showToast(`✅ Booking Confirm! ID: #${bookingId}`);
+    },
+    {
+      loadingTitle: "⏳ बुकिंग कन्फर्म हो रही है...",
+      loadingSub: `${service} • ${branch}`,
+      buttonEl: btn,
+      buttonLoadingText: "⏳ Booking save ho rahi hai...",
+      fallbackError: "बुकिंग सेव नहीं हो सकी।"
     }
-    showToast(`✅ Booking Confirm! ID: #${bookingId}`);
-  } catch (err) {
-    showToast("❌ Booking Error: " + err.message);
-  } finally {
-    btn.disabled = false;
-    syncSelectedServiceFeePreview();
-  }
+  );
+  syncSelectedServiceFeePreview();
 };
 
 function detachCustomerTrackListener() {
@@ -2518,7 +2702,7 @@ window.startCustomerLiveTracking = function(rawPhone = "") {
       renderCustomerBookings(phone10);
     },
     (err) => {
-      if (syncNote) syncNote.innerText = `⚠️ Sync Issue: ${err.message}`;
+      if (syncNote) syncNote.innerText = `⚠️ ${getFriendlyErrorMessage(err, "Live sync में दिक्कत आई है।")}`;
     }
   );
 };
@@ -2526,13 +2710,18 @@ window.startCustomerLiveTracking = function(rawPhone = "") {
 window.cancelBookingByCustomer = async function(docId) {
   const ok = await askConfirm("Kya aap is booking ko cancel karna chahte hain?");
   if (!ok) return;
-  try {
-    await ensureAnonAuth();
-    await updateDoc(doc(db, "bookings", docId), { status: "Cancelled", cancelledAt: Date.now() });
-    showToast("✅ Booking cancel kar di gayi hai.");
-  } catch (err) {
-    showToast("❌ Cancel Error: " + err.message);
-  }
+  await runWithLoading(
+    async () => {
+      await ensureAnonAuth();
+      await updateDoc(doc(db, "bookings", docId), { status: "Cancelled", cancelledAt: Date.now() });
+      showToast("✅ Booking cancel kar di gayi hai.");
+    },
+    {
+      loadingTitle: "⏳ बुकिंग कैंसिल हो रही है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      fallbackError: "बुकिंग कैंसिल नहीं हो सकी।"
+    }
+  );
 };
 
 window.renderCustomerBookings = function(forcedPhone = "") {
@@ -2614,19 +2803,28 @@ window.renderCustomerBookings = function(forcedPhone = "") {
 window.submitFeedback = async function(e) {
   e.preventDefault();
   if (!currentCustomer) return switchPortal("login");
-  await ensureAnonAuth();
-  const item = {
-    name: document.getElementById("fbName").value.trim(),
-    rating: Number(document.getElementById("fbRating").value),
-    comment: document.getElementById("fbComment").value.trim(),
-    createdAt: Date.now()
-  };
-  await addDoc(collection(db, "feedbacks"), item);
-  feedbacks = [item, ...feedbacks];
-  e.target.reset();
-  if (currentCustomer) document.getElementById("fbName").value = currentCustomer.name;
-  renderPublicFeedbacks();
-  showToast("⭐ Dhanyawad! Aapka feedback save ho gaya hai.");
+  await runWithLoading(
+    async () => {
+      await ensureAnonAuth();
+      const item = {
+        name: document.getElementById("fbName").value.trim(),
+        rating: Number(document.getElementById("fbRating").value),
+        comment: document.getElementById("fbComment").value.trim(),
+        createdAt: Date.now()
+      };
+      await addDoc(collection(db, "feedbacks"), item);
+      feedbacks = [item, ...feedbacks];
+      e.target.reset();
+      if (currentCustomer) document.getElementById("fbName").value = currentCustomer.name;
+      renderPublicFeedbacks();
+      showToast("⭐ Dhanyawad! Aapka feedback save ho gaya hai.");
+    },
+    {
+      loadingTitle: "⏳ फीडबैक भेजा जा रहा है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      fallbackError: "फीडबैक सेव नहीं हो सका।"
+    }
+  );
 };
 
 function renderPublicFeedbacks() {
@@ -2682,23 +2880,27 @@ window.handleStaffRegPhoto = async function(targetType, fieldName, inputEl) {
   const docKey = targetType === "bm"
     ? (activeBm?.docKey || makeProfileDocKey(activeBm?.email, document.getElementById("bmRegPhone")?.value))
     : (activeWorker?.docKey || makeProfileDocKey(activeWorker?.email, document.getElementById("wRegPhone")?.value));
-  try {
-    inputEl.disabled = true;
-    const compressed = await compressImageFile(file, 800, 0.62);
-    let finalUrl = compressed;
-    try { finalUrl = await uploadImageToStorage(`${targetType}-docs`, docKey, fieldName, compressed); } catch (_) {}
-    if (targetType === "bm") {
-      bmRegDocs[fieldName] = finalUrl;
-      renderDocsPreview("bmRegDocsPreview", bmRegDocs);
-    } else {
-      workerRegDocs[fieldName] = finalUrl;
-      renderDocsPreview("wRegDocsPreview", workerRegDocs);
+
+  await runWithLoading(
+    async () => {
+      const compressed = await compressImageFile(file, 800, 0.62);
+      let finalUrl = compressed;
+      try { finalUrl = await uploadImageToStorage(`${targetType}-docs`, docKey, fieldName, compressed); } catch (_) {}
+      if (targetType === "bm") {
+        bmRegDocs[fieldName] = finalUrl;
+        renderDocsPreview("bmRegDocsPreview", bmRegDocs);
+      } else {
+        workerRegDocs[fieldName] = finalUrl;
+        renderDocsPreview("wRegDocsPreview", workerRegDocs);
+      }
+    },
+    {
+      loadingTitle: "⏳ फोटो अपलोड हो रही है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      fallbackError: "फोटो अपलोड नहीं हो सकी।"
     }
-  } catch (err) {
-    showToast("❌ Photo Error: " + err.message);
-  } finally {
-    inputEl.disabled = false;
-  }
+  );
+  inputEl.value = "";
 };
 
 function formatPayoutAndDocsText(record) {
@@ -2804,51 +3006,53 @@ window.submitWorkerRegistration = async function(e) {
   }
 
   const btn = document.getElementById("wRegSubmitBtn");
-  btn.disabled = true;
-  btn.innerText = "⏳ Registration save ho rahi hai...";
 
-  try {
-    await ensureAnonAuth();
-    const docKey = activeWorker.docKey || makeProfileDocKey(activeWorker.email, phone10);
-    const updatedProfile = {
-      ...activeWorker,
-      docKey,
-      name,
-      phone: phone10,
-      subRole,
-      aadhaarLast4,
-      panNumber,
-      payoutMode,
-      bankAccountNumber: payoutMode === "Passbook" ? bankAccountNumber : "",
-      bankIfsc: payoutMode === "Passbook" ? bankIfsc : "",
-      bankHolderName: payoutMode === "Passbook" ? bankHolderName : "",
-      upiId: payoutMode === "UPI" ? upiId : "",
-      aadhaarPhotoUrl: workerRegDocs.aadhaarPhotoUrl,
-      panPhotoUrl: workerRegDocs.panPhotoUrl,
-      selfiePhotoUrl: workerRegDocs.selfiePhotoUrl,
-      passbookPhotoUrl: payoutMode === "Passbook" ? (workerRegDocs.passbookPhotoUrl || "") : "",
-      isRegistered: true,
-      pinVerified: true,
-      registeredAt: activeWorker.registeredAt || Date.now(),
-      updatedAt: Date.now()
-    };
-    delete updatedProfile.aadhaarNumber;
+  await runWithLoading(
+    async () => {
+      await ensureAnonAuth();
+      const docKey = activeWorker.docKey || makeProfileDocKey(activeWorker.email, phone10);
+      const updatedProfile = {
+        ...activeWorker,
+        docKey,
+        name,
+        phone: phone10,
+        subRole,
+        aadhaarLast4,
+        panNumber,
+        payoutMode,
+        bankAccountNumber: payoutMode === "Passbook" ? bankAccountNumber : "",
+        bankIfsc: payoutMode === "Passbook" ? bankIfsc : "",
+        bankHolderName: payoutMode === "Passbook" ? bankHolderName : "",
+        upiId: payoutMode === "UPI" ? upiId : "",
+        aadhaarPhotoUrl: workerRegDocs.aadhaarPhotoUrl,
+        panPhotoUrl: workerRegDocs.panPhotoUrl,
+        selfiePhotoUrl: workerRegDocs.selfiePhotoUrl,
+        passbookPhotoUrl: payoutMode === "Passbook" ? (workerRegDocs.passbookPhotoUrl || "") : "",
+        isRegistered: true,
+        pinVerified: true,
+        registeredAt: activeWorker.registeredAt || Date.now(),
+        updatedAt: Date.now()
+      };
+      delete updatedProfile.aadhaarNumber;
 
-    await setDoc(doc(db, "workerProfiles", docKey), updatedProfile, { merge: true });
-    activeWorker = updatedProfile;
-    saveSessionState();
-    isEditingWorkerRegistration = false;
-    seenAssignedKeys = new Set();
-    assignedListenerReady = false;
-    syncBookingsListenerScope();
-    syncWorkerUI();
-    showToast("✅ Registration Complete! Ab aapko aapka kaam dikh raha hai.");
-  } catch (err) {
-    showToast("❌ Registration Error: " + err.message);
-  } finally {
-    btn.disabled = false;
-    btn.innerText = "✅ Register Karein & Mera Kaam Dekhein";
-  }
+      await setDoc(doc(db, "workerProfiles", docKey), updatedProfile, { merge: true });
+      activeWorker = updatedProfile;
+      saveSessionState();
+      isEditingWorkerRegistration = false;
+      seenAssignedKeys = new Set();
+      assignedListenerReady = false;
+      syncBookingsListenerScope();
+      syncWorkerUI();
+      showToast("✅ Registration Complete! Ab aapko aapka kaam dikh raha hai.");
+    },
+    {
+      loadingTitle: "⏳ रजिस्ट्रेशन सेव हो रही है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      buttonEl: btn,
+      buttonLoadingText: "⏳ Registration save ho rahi hai...",
+      fallbackError: "रजिस्ट्रेशन सेव नहीं हो सकी।"
+    }
+  );
 };
 
 function stopAutoGpsLoop() {
@@ -2907,19 +3111,24 @@ window.toggleWorkerOnlineDuty = async function() {
   if (!activeWorker || !isWorkerRegistered(activeWorker)) return;
   const key = getWorkerKey(activeWorker);
   const nextOnline = !isWorkerCurrentlyOnline(activeWorker);
-  try {
-    await setDoc(doc(db, "workerProfiles", key), { isOnline: nextOnline, onlineUpdatedAt: Date.now() }, { merge: true });
-    activeWorker.isOnline = nextOnline;
-    if (nextOnline) {
-      shareWorkerLocation(false);
-      startAutoGpsLoop();
-    } else {
-      stopAutoGpsLoop();
-      syncWorkerOnlineDutyBadge();
+  await runWithLoading(
+    async () => {
+      await setDoc(doc(db, "workerProfiles", key), { isOnline: nextOnline, onlineUpdatedAt: Date.now() }, { merge: true });
+      activeWorker.isOnline = nextOnline;
+      if (nextOnline) {
+        shareWorkerLocation(false);
+        startAutoGpsLoop();
+      } else {
+        stopAutoGpsLoop();
+        syncWorkerOnlineDutyBadge();
+      }
+    },
+    {
+      loadingTitle: nextOnline ? "⏳ ऑनलाइन किया जा रहा है..." : "⏳ ऑफलाइन किया जा रहा है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      fallbackError: "ड्यूटी स्टेटस अपडेट नहीं हो सका।"
     }
-  } catch (err) {
-    showToast("❌ Status Update Error: " + err.message);
-  }
+  );
 };
 
 function syncWorkerUI() {
@@ -2969,21 +3178,33 @@ window.shareWorkerLocation = function(silent = false) {
   const key = getWorkerKey(activeWorker);
   const phone10 = normalizePhone10(activeWorker.phone);
   const label = document.getElementById("gpsStatusLabel");
-  if (!silent && label) label.innerText = "⏳ GPS fetch ho raha hai...";
+  if (!silent) {
+    if (label) label.innerText = "⏳ GPS fetch ho raha hai...";
+    showLoading("⏳ लाइव GPS अपडेट हो रहा है...", "कृपया प्रतीक्षा करें");
+  }
   navigator.geolocation.getCurrentPosition(async (pos) => {
-    const lat = pos.coords.latitude;
-    const lng = pos.coords.longitude;
-    const nowTs = Date.now();
-    await setDoc(doc(db, "workerLocations", key), { lat, lng, updatedAt: nowTs }, { merge: true });
-    if (isValidIndianMobile10(phone10) && phone10 !== key) {
-      await setDoc(doc(db, "workerLocations", phone10), { lat, lng, updatedAt: nowTs }, { merge: true });
+    try {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      const nowTs = Date.now();
+      await setDoc(doc(db, "workerLocations", key), { lat, lng, updatedAt: nowTs }, { merge: true });
+      if (isValidIndianMobile10(phone10) && phone10 !== key) {
+        await setDoc(doc(db, "workerLocations", phone10), { lat, lng, updatedAt: nowTs }, { merge: true });
+      }
+      await setDoc(doc(db, "workerProfiles", key), { isOnline: true, onlineUpdatedAt: nowTs }, { merge: true });
+      activeWorker.isOnline = true;
+      syncWorkerOnlineDutyBadge();
+      if (label) label.innerText = `✅ Live (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+    } catch (err) {
+      if (label) label.innerText = "⚠️ GPS save error";
+      if (!silent) showToast("⚠️ " + getFriendlyErrorMessage(err, "GPS लोकेशन सेव नहीं हो सकी।"));
+    } finally {
+      if (!silent) hideLoading(true);
     }
-    await setDoc(doc(db, "workerProfiles", key), { isOnline: true, onlineUpdatedAt: nowTs }, { merge: true });
-    activeWorker.isOnline = true;
-    syncWorkerOnlineDutyBadge();
-    if (label) label.innerText = `✅ Live (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
-  }, () => {
+  }, (err) => {
+    if (!silent) hideLoading(true);
     if (label) label.innerText = "❌ GPS permission denied";
+    if (!silent) showToast("⚠️ " + getFriendlyErrorMessage(err, "GPS अनुमति नहीं मिली।"));
   });
 };
 
@@ -3053,50 +3274,52 @@ window.submitBmRegistration = async function(e) {
   }
 
   const btn = document.getElementById("bmRegSubmitBtn");
-  btn.disabled = true;
-  btn.innerText = "⏳ Registration save ho rahi hai...";
 
-  try {
-    await ensureAnonAuth();
-    const docKey = activeBm.docKey || makeProfileDocKey(activeBm.email, phone10);
-    const updatedBm = {
-      ...activeBm,
-      docKey,
-      name,
-      phone: phone10,
-      aadhaarLast4,
-      panNumber,
-      payoutMode,
-      bankAccountNumber: payoutMode === "Passbook" ? bankAccountNumber : "",
-      bankIfsc: payoutMode === "Passbook" ? bankIfsc : "",
-      bankHolderName: payoutMode === "Passbook" ? bankHolderName : "",
-      upiId: payoutMode === "UPI" ? upiId : "",
-      aadhaarPhotoUrl: bmRegDocs.aadhaarPhotoUrl,
-      panPhotoUrl: bmRegDocs.panPhotoUrl,
-      selfiePhotoUrl: bmRegDocs.selfiePhotoUrl,
-      passbookPhotoUrl: payoutMode === "Passbook" ? (bmRegDocs.passbookPhotoUrl || "") : "",
-      isRegistered: true,
-      pinVerified: true,
-      registeredAt: activeBm.registeredAt || Date.now(),
-      updatedAt: Date.now()
-    };
-    delete updatedBm.aadhaarNumber;
+  await runWithLoading(
+    async () => {
+      await ensureAnonAuth();
+      const docKey = activeBm.docKey || makeProfileDocKey(activeBm.email, phone10);
+      const updatedBm = {
+        ...activeBm,
+        docKey,
+        name,
+        phone: phone10,
+        aadhaarLast4,
+        panNumber,
+        payoutMode,
+        bankAccountNumber: payoutMode === "Passbook" ? bankAccountNumber : "",
+        bankIfsc: payoutMode === "Passbook" ? bankIfsc : "",
+        bankHolderName: payoutMode === "Passbook" ? bankHolderName : "",
+        upiId: payoutMode === "UPI" ? upiId : "",
+        aadhaarPhotoUrl: bmRegDocs.aadhaarPhotoUrl,
+        panPhotoUrl: bmRegDocs.panPhotoUrl,
+        selfiePhotoUrl: bmRegDocs.selfiePhotoUrl,
+        passbookPhotoUrl: payoutMode === "Passbook" ? (bmRegDocs.passbookPhotoUrl || "") : "",
+        isRegistered: true,
+        pinVerified: true,
+        registeredAt: activeBm.registeredAt || Date.now(),
+        updatedAt: Date.now()
+      };
+      delete updatedBm.aadhaarNumber;
 
-    await setDoc(doc(db, "bmProfiles", docKey), updatedBm, { merge: true });
-    activeBm = updatedBm;
-    saveSessionState();
-    isEditingBmRegistration = false;
-    seenBmBookingKeys = new Set();
-    bmListenerReady = false;
-    syncBookingsListenerScope();
-    syncBmUI();
-    showToast("✅ BM Registration Complete! Ab aapko aapki branch ka kaam dikh raha hai.");
-  } catch (err) {
-    showToast("❌ BM Registration Error: " + err.message);
-  } finally {
-    btn.disabled = false;
-    btn.innerText = "✅ Register Karein & Branch Kaam Dekhein";
-  }
+      await setDoc(doc(db, "bmProfiles", docKey), updatedBm, { merge: true });
+      activeBm = updatedBm;
+      saveSessionState();
+      isEditingBmRegistration = false;
+      seenBmBookingKeys = new Set();
+      bmListenerReady = false;
+      syncBookingsListenerScope();
+      syncBmUI();
+      showToast("✅ BM Registration Complete! Ab aapko aapki branch ka kaam dikh raha hai.");
+    },
+    {
+      loadingTitle: "⏳ BM रजिस्ट्रेशन सेव हो रही है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      buttonEl: btn,
+      buttonLoadingText: "⏳ Registration save ho rahi hai...",
+      fallbackError: "BM रजिस्ट्रेशन सेव नहीं हो सकी।"
+    }
+  );
 };
 
 function updateBmStats() {
@@ -3148,13 +3371,22 @@ function syncBmUI() {
 
 window.confirmOrderByBm = async function(docId) {
   if (!activeBm || currentPortal !== "bm" || !isBmRegistered(activeBm)) return;
-  const updateData = {
-    status: "Confirmed",
-    confirmedByBm: `${activeBm.name} (${activeBm.email || activeBm.phone || "BM"})`,
-    confirmedAt: Date.now()
-  };
-  await updateDoc(doc(db, "bookings", docId), updateData);
-  showToast("✅ Order Confirm ho gaya hai! Ab aap Staff Assign kar sakte hain.");
+  await runWithLoading(
+    async () => {
+      const updateData = {
+        status: "Confirmed",
+        confirmedByBm: `${activeBm.name} (${activeBm.email || activeBm.phone || "BM"})`,
+        confirmedAt: Date.now()
+      };
+      await updateDoc(doc(db, "bookings", docId), updateData);
+      showToast("✅ Order Confirm ho gaya hai! Ab aap Staff Assign kar sakte hain.");
+    },
+    {
+      loadingTitle: "⏳ ऑर्डर कन्फर्म हो रहा है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      fallbackError: "ऑर्डर कन्फर्म नहीं हो सका।"
+    }
+  );
 };
 
 window.renderBmBookings = function() {
@@ -3300,32 +3532,37 @@ function getPeriodFilteredBookings() {
 
 window.exportBookingsCsv = function() {
   if (!currentOwner || currentPortal !== "owner") return;
-  const list = getPeriodFilteredBookings();
-  const headers = ["ID", "Date", "Branch", "Service", "Status", "CustomerName", "CustomerPhone", "Address", "PaymentMode", "UpiVerified", "AssignedWorker", "Amount"];
-  const rows = list.map(b => [
-    b.id || b.docId || "",
-    b.date || "",
-    b.branch || "",
-    b.service || "",
-    b.status || "Pending",
-    b.customerName || "",
-    b.customerPhone || "",
-    b.address || "",
-    b.paymentMode || "",
-    b.upiVerified ? "Yes" : "No",
-    b.assignedWorkerName || "",
-    b.status === "Cancelled" ? 0 : getBookingAmount(b)
-  ]);
-  const csvContent = [headers, ...rows]
-    .map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
-    .join("\n");
-  const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `ATS_Bookings_${getLocalTodayString()}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
+  try {
+    const list = getPeriodFilteredBookings();
+    const headers = ["ID", "Date", "Branch", "Service", "Status", "CustomerName", "CustomerPhone", "Address", "PaymentMode", "UpiVerified", "AssignedWorker", "Amount"];
+    const rows = list.map(b => [
+      b.id || b.docId || "",
+      b.date || "",
+      b.branch || "",
+      b.service || "",
+      b.status || "Pending",
+      b.customerName || "",
+      b.customerPhone || "",
+      b.address || "",
+      b.paymentMode || "",
+      b.upiVerified ? "Yes" : "No",
+      b.assignedWorkerName || "",
+      b.status === "Cancelled" ? 0 : getBookingAmount(b)
+    ]);
+    const csvContent = [headers, ...rows]
+      .map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `ATS_Bookings_${getLocalTodayString()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("✅ CSV रिपोर्ट डाउनलोड हो गई है।");
+  } catch (err) {
+    showToast("❌ " + getFriendlyErrorMessage(err, "CSV रिपोर्ट डाउनलोड नहीं हो सकी।"));
+  }
 };
 
 function renderRevenueSummary(scopedBookings) {
@@ -3417,32 +3654,41 @@ window.submitOwnerDirectOrder = async function(e) {
   const custPhone = normalizePhone10(document.getElementById("doCustPhone").value);
   if (!isValidIndianMobile10(custPhone)) return showToast("⚠️ Sahi 10-digit Indian customer mobile number daalein.");
 
-  const bookingId = "ATS" + Date.now().toString().slice(-6);
-  const amount = Number(document.getElementById("doAmount").value) || (visitingFeeConfig || 200);
-  const branchVal = document.getElementById("doBranch").value;
-  const newOrder = {
-    id: bookingId, docId: bookingId, customerUid: "",
-    customerName: document.getElementById("doCustName").value.trim(),
-    customerPhone: custPhone,
-    branch: branchVal,
-    branchCode: BRANCH_CODES[branchVal] || "KGG",
-    service: document.getElementById("doService").value,
-    address: document.getElementById("doAddress").value.trim(),
-    date: document.getElementById("doDate").value,
-    distKm: null, lat: null, lng: null, paymentMode: "Owner Direct Order", txnId: "DIRECT-ASSIGN",
-    upiVerified: false, status: "Assigned", visitingFee: amount, partAmount: 0, partDetails: "",
-    finalAmount: amount, assignedWorkerName: worker.name, assignedWorkerPhone: normalizePhone10(worker.phone) || "",
-    declinedByPhones: [],
-    createdByOwner: true, createdAt: Date.now()
-  };
-  await setDoc(doc(db, "bookings", bookingId), newOrder);
-  const waUrl = buildStaffAssignWhatsappUrl(newOrder, worker.phone);
-  e.target.reset();
-  closeDirectOrderModal();
-  const sendWa = await askConfirm(`Booking #${bookingId} ${worker.name} ko assign ho gayi! Kya aap staff ko WhatsApp alert bhejna chahte hain?`);
-  if (sendWa) {
-    window.open(waUrl, "_blank", "noopener");
-  }
+  await runWithLoading(
+    async () => {
+      const bookingId = "ATS" + Date.now().toString().slice(-6);
+      const amount = Number(document.getElementById("doAmount").value) || (visitingFeeConfig || 200);
+      const branchVal = document.getElementById("doBranch").value;
+      const newOrder = {
+        id: bookingId, docId: bookingId, customerUid: "",
+        customerName: document.getElementById("doCustName").value.trim(),
+        customerPhone: custPhone,
+        branch: branchVal,
+        branchCode: BRANCH_CODES[branchVal] || "KGG",
+        service: document.getElementById("doService").value,
+        address: document.getElementById("doAddress").value.trim(),
+        date: document.getElementById("doDate").value,
+        distKm: null, lat: null, lng: null, paymentMode: "Owner Direct Order", txnId: "DIRECT-ASSIGN",
+        upiVerified: false, status: "Assigned", visitingFee: amount, partAmount: 0, partDetails: "",
+        finalAmount: amount, assignedWorkerName: worker.name, assignedWorkerPhone: normalizePhone10(worker.phone) || "",
+        declinedByPhones: [],
+        createdByOwner: true, createdAt: Date.now()
+      };
+      await setDoc(doc(db, "bookings", bookingId), newOrder);
+      const waUrl = buildStaffAssignWhatsappUrl(newOrder, worker.phone);
+      e.target.reset();
+      closeDirectOrderModal();
+      const sendWa = await askConfirm(`Booking #${bookingId} ${worker.name} ko assign ho gayi! Kya aap staff ko WhatsApp alert bhejna chahte hain?`);
+      if (sendWa) {
+        openExternalLinkSafe(waUrl);
+      }
+    },
+    {
+      loadingTitle: "⏳ डायरेक्ट ऑर्डर बुक हो रहा है...",
+      loadingSub: `Staff: ${worker.name}`,
+      fallbackError: "डायरेक्ट ऑर्डर बुक नहीं हो सका।"
+    }
+  );
 };
 
 function renderOwnerAll() {
@@ -3492,8 +3738,17 @@ window.deleteBookingByOwner = async function(docId) {
   if (!currentOwner || currentPortal !== "owner") return;
   const ok = await askConfirm("Kya aap is booking ko permanently delete karna chahte hain?");
   if (!ok) return;
-  await deleteDoc(doc(db, "bookings", docId));
-  showToast("🗑️ Booking delete kar di gayi hai.");
+  await runWithLoading(
+    async () => {
+      await deleteDoc(doc(db, "bookings", docId));
+      showToast("🗑️ Booking delete kar di gayi hai.");
+    },
+    {
+      loadingTitle: "⏳ बुकिंग डिलीट हो रही है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      fallbackError: "बुकिंग डिलीट नहीं हो सकी।"
+    }
+  );
 };
 
 window.renderBookings = function() {
@@ -3559,13 +3814,31 @@ window.renderBookings = function() {
 
 window.verifyUpi = async function(docId) {
   if (!currentOwner && !activeBm) return;
-  await updateDoc(doc(db, "bookings", docId), { upiVerified: true });
-  showToast("✅ UPI Payment Verified!");
+  await runWithLoading(
+    async () => {
+      await updateDoc(doc(db, "bookings", docId), { upiVerified: true });
+      showToast("✅ UPI Payment Verified!");
+    },
+    {
+      loadingTitle: "⏳ UPI वेरिफाई हो रहा है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      fallbackError: "UPI वेरिफाई नहीं हो सका।"
+    }
+  );
 };
 window.updateStatus = async function(docId, status) {
   if (!currentOwner && !activeBm) return;
-  await updateDoc(doc(db, "bookings", docId), { status });
-  showToast(`✅ Status updated: ${status}`);
+  await runWithLoading(
+    async () => {
+      await updateDoc(doc(db, "bookings", docId), { status });
+      showToast(`✅ Status updated: ${status}`);
+    },
+    {
+      loadingTitle: "⏳ स्टेटस अपडेट हो रहा है...",
+      loadingSub: `नया स्टेटस: ${status}`,
+      fallbackError: "स्टेटस अपडेट नहीं हो सका।"
+    }
+  );
 };
 
 window.openAssignModal = function(docId) {
@@ -3611,15 +3884,25 @@ window.confirmAssignWorker = async function() {
   if (!selectedPhone) return showToast("⚠️ Kripya staff select karein.");
   const worker = getStaffList().find(w => (normalizePhone10(w.phone) || getWorkerKey(w)) === selectedPhone);
   if (!worker) return showToast("⚠️ Staff profile nahi mila.");
-  const updateData = { status: "Assigned", assignedWorkerName: worker.name, assignedWorkerPhone: normalizePhone10(worker.phone) || "" };
-  if (currentPortal === "bm" && activeBm) updateData.updatedByBm = `${activeBm.name} (${activeBm.email || activeBm.phone || "BM"})`;
-  await updateDoc(doc(db, "bookings", activeAssignBookingId), updateData);
-  const waUrl = buildStaffAssignWhatsappUrl({ ...existing, ...updateData }, worker.phone);
-  closeAssignModal();
-  const sendWa = await askConfirm(`${worker.name} ko booking assign kar di gayi hai! Kya aap staff ko WhatsApp alert bhejna chahte hain?`);
-  if (sendWa) {
-    window.open(waUrl, "_blank", "noopener");
-  }
+
+  await runWithLoading(
+    async () => {
+      const updateData = { status: "Assigned", assignedWorkerName: worker.name, assignedWorkerPhone: normalizePhone10(worker.phone) || "" };
+      if (currentPortal === "bm" && activeBm) updateData.updatedByBm = `${activeBm.name} (${activeBm.email || activeBm.phone || "BM"})`;
+      await updateDoc(doc(db, "bookings", activeAssignBookingId), updateData);
+      const waUrl = buildStaffAssignWhatsappUrl({ ...existing, ...updateData }, worker.phone);
+      closeAssignModal();
+      const sendWa = await askConfirm(`${worker.name} ko booking assign kar di gayi hai! Kya aap staff ko WhatsApp alert bhejna chahte hain?`);
+      if (sendWa) {
+        openExternalLinkSafe(waUrl);
+      }
+    },
+    {
+      loadingTitle: "⏳ स्टाफ असाइन हो रहा है...",
+      loadingSub: `Staff: ${worker.name}`,
+      fallbackError: "स्टाफ असाइन नहीं हो सका।"
+    }
+  );
 };
 window.closeAssignModal = function() {
   activeAssignBookingId = null;
@@ -3797,18 +4080,21 @@ window.closeJobReportModal = function() {
 window.handleJobReportPhoto = async function(fieldName, inputEl) {
   const file = inputEl.files && inputEl.files[0];
   if (!file) return;
-  try {
-    inputEl.disabled = true;
-    const compressed = await compressImageFile(file, 800, 0.62);
-    let finalUrl = compressed;
-    try { finalUrl = await uploadImageToStorage("work-proofs", jobReportDraft.docId || "job", fieldName, compressed); } catch (_) {}
-    jobReportDraft[fieldName] = finalUrl;
-    renderJobReportPhotoPreviews();
-  } catch (err) {
-    showToast("❌ Photo Error: " + err.message);
-  } finally {
-    inputEl.disabled = false;
-  }
+  await runWithLoading(
+    async () => {
+      const compressed = await compressImageFile(file, 800, 0.62);
+      let finalUrl = compressed;
+      try { finalUrl = await uploadImageToStorage("work-proofs", jobReportDraft.docId || "job", fieldName, compressed); } catch (_) {}
+      jobReportDraft[fieldName] = finalUrl;
+      renderJobReportPhotoPreviews();
+    },
+    {
+      loadingTitle: "⏳ प्रूफ फोटो अपलोड हो रही है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      fallbackError: "फोटो अपलोड नहीं हो सकी।"
+    }
+  );
+  inputEl.value = "";
 };
 
 window.submitJobCompletionReport = async function(e) {
@@ -3825,54 +4111,62 @@ window.submitJobCompletionReport = async function(e) {
   const sigDataUrl = exportWhiteBackgroundSignatureDataUrl(document.getElementById("customerSigCanvas"));
 
   const btn = document.getElementById("jrSubmitBtn");
-  btn.disabled = true;
-  btn.innerText = "⏳ Save & WhatsApp khul raha hai...";
-  try {
-    const afterPhotoUrl = await uploadImageToStorage("work-proofs", jobReportDraft.docId, "after_photo", jobReportDraft.afterPhoto);
-    const partPhotoUrl = jobReportDraft.partPhoto
-      ? await uploadImageToStorage("work-proofs", jobReportDraft.docId, "part_photo", jobReportDraft.partPhoto)
-      : "";
-    const signatureUrl = await uploadImageToStorage("work-proofs", jobReportDraft.docId, "customer_signature", sigDataUrl);
 
-    const updatedFields = {
-      status: "Completed",
-      afterPhoto: afterPhotoUrl,
-      partPhoto: partPhotoUrl,
-      partDetails,
-      visitingFee: vFee,
-      partAmount: pAmt,
-      finalAmount: totalBill,
-      customerSignature: signatureUrl,
-      completedAt: Date.now()
-    };
+  await runWithLoading(
+    async () => {
+      const afterPhotoUrl = await uploadImageToStorage("work-proofs", jobReportDraft.docId, "after_photo", jobReportDraft.afterPhoto);
+      const partPhotoUrl = jobReportDraft.partPhoto
+        ? await uploadImageToStorage("work-proofs", jobReportDraft.docId, "part_photo", jobReportDraft.partPhoto)
+        : "";
+      const signatureUrl = await uploadImageToStorage("work-proofs", jobReportDraft.docId, "customer_signature", sigDataUrl);
 
-    await updateDoc(doc(db, "bookings", jobReportDraft.docId), updatedFields);
-    const fullBooking = { ...existingBooking, ...updatedFields, docId: jobReportDraft.docId };
-    const waUrl = buildOwnerWhatsappUrl(fullBooking);
+      const updatedFields = {
+        status: "Completed",
+        afterPhoto: afterPhotoUrl,
+        partPhoto: partPhotoUrl,
+        partDetails,
+        visitingFee: vFee,
+        partAmount: pAmt,
+        finalAmount: totalBill,
+        customerSignature: signatureUrl,
+        completedAt: Date.now()
+      };
 
-    closeJobReportModal();
-    window.open(waUrl, "_blank", "noopener");
-  } catch (err) {
-    showToast("❌ Submit Error: " + err.message);
-  } finally {
-    btn.disabled = false;
-    btn.innerText = "📲 Save & WhatsApp Par Bhejein";
-  }
+      await updateDoc(doc(db, "bookings", jobReportDraft.docId), updatedFields);
+      const fullBooking = { ...existingBooking, ...updatedFields, docId: jobReportDraft.docId };
+      const waUrl = buildOwnerWhatsappUrl(fullBooking);
+
+      closeJobReportModal();
+      openExternalLinkSafe(waUrl);
+    },
+    {
+      loadingTitle: "⏳ बिल और प्रूफ सेव हो रहा है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      buttonEl: btn,
+      buttonLoadingText: "⏳ Save & WhatsApp khul raha hai...",
+      fallbackError: "रिपोर्ट सेव नहीं हो सकी।"
+    }
+  );
 };
 
 window.acceptOpenJobByWorker = async function(docId) {
   if (!activeWorker || currentPortal !== "technician" || !isWorkerRegistered(activeWorker)) return;
-  try {
-    await updateDoc(doc(db, "bookings", docId), {
-      status: "Assigned",
-      assignedWorkerName: activeWorker.name,
-      assignedWorkerPhone: normalizePhone10(activeWorker.phone) || "",
-      acceptedAt: Date.now()
-    });
-    showToast("✅ Booking aapne accept kar li hai!");
-  } catch (err) {
-    showToast("❌ Accept Error: " + err.message);
-  }
+  await runWithLoading(
+    async () => {
+      await updateDoc(doc(db, "bookings", docId), {
+        status: "Assigned",
+        assignedWorkerName: activeWorker.name,
+        assignedWorkerPhone: normalizePhone10(activeWorker.phone) || "",
+        acceptedAt: Date.now()
+      });
+      showToast("✅ Booking aapne accept kar li hai!");
+    },
+    {
+      loadingTitle: "⏳ बुकिंग एक्सेप्ट हो रही है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      fallbackError: "बुकिंग एक्सेप्ट नहीं हो सकी।"
+    }
+  );
 };
 
 window.declineJobByWorker = async function(docId, isAssignedToMe = false) {
@@ -3880,27 +4174,32 @@ window.declineJobByWorker = async function(docId, isAssignedToMe = false) {
   const ok = await askConfirm("Kya aap is job ko decline (busy/not available) karna chahte hain?");
   if (!ok) return;
   const myPhone10 = normalizePhone10(activeWorker.phone);
-  try {
-    if (isAssignedToMe) {
-      await updateDoc(doc(db, "bookings", docId), {
-        status: "Confirmed",
-        assignedWorkerName: "",
-        assignedWorkerPhone: "",
-        declinedByWorker: activeWorker.name
-      });
-    } else {
-      const target = bookings.find(item => (item.docId || item.id) === docId) || {};
-      const prevList = Array.isArray(target.declinedByPhones) ? target.declinedByPhones : [];
-      const nextList = myPhone10 && !prevList.includes(myPhone10) ? [...prevList, myPhone10] : prevList;
-      await updateDoc(doc(db, "bookings", docId), {
-        declinedByWorker: activeWorker.name,
-        declinedByPhones: nextList
-      });
+  await runWithLoading(
+    async () => {
+      if (isAssignedToMe) {
+        await updateDoc(doc(db, "bookings", docId), {
+          status: "Confirmed",
+          assignedWorkerName: "",
+          assignedWorkerPhone: "",
+          declinedByWorker: activeWorker.name
+        });
+      } else {
+        const target = bookings.find(item => (item.docId || item.id) === docId) || {};
+        const prevList = Array.isArray(target.declinedByPhones) ? target.declinedByPhones : [];
+        const nextList = myPhone10 && !prevList.includes(myPhone10) ? [...prevList, myPhone10] : prevList;
+        await updateDoc(doc(db, "bookings", docId), {
+          declinedByWorker: activeWorker.name,
+          declinedByPhones: nextList
+        });
+      }
+      showToast("✅ Job decline update ho gaya.");
+    },
+    {
+      loadingTitle: "⏳ स्टेटस अपडेट हो रहा है...",
+      loadingSub: "कृपया प्रतीक्षा करें",
+      fallbackError: "जॉब डिक्लाइन नहीं हो सकी।"
     }
-    showToast("✅ Job decline update ho gaya.");
-  } catch (err) {
-    showToast("❌ Decline Error: " + err.message);
-  }
+  );
 };
 
 function renderWorkerEarningsStats(mineAll) {
@@ -4004,7 +4303,7 @@ function syncBookingsListenerScope() {
       updateOwnerSyncStatus(`✅ Live Connected • Total Bookings: ${bookings.length}`);
       if (currentPortal === "owner" && currentOwner) renderOwnerAll();
     }, (err) => {
-      updateOwnerSyncStatus("❌ Booking Load Error: " + err.message, true);
+      updateOwnerSyncStatus("❌ " + getFriendlyErrorMessage(err, "Booking load नहीं हो सकी।"), true);
     });
     return;
   }
@@ -4038,7 +4337,9 @@ function syncBookingsListenerScope() {
 
         if (currentPortal === "bm" && activeBm && isBmRegistered(activeBm)) renderBmBookings();
       },
-      (err) => console.error("BM Live Sync Error:", err)
+      (err) => {
+        showToast("⚠️ " + getFriendlyErrorMessage(err, "BM लाइव बुकिंग सिंक में समस्या आई है।"));
+      }
     );
     return;
   }
@@ -4072,7 +4373,9 @@ function syncBookingsListenerScope() {
 
         if (currentPortal === "technician" && activeWorker && isWorkerRegistered(activeWorker)) renderAssignedJobs();
       },
-      (err) => console.error("Tech Sync Error:", err)
+      (err) => {
+        showToast("⚠️ " + getFriendlyErrorMessage(err, "स्टाफ बुकिंग सिंक में समस्या आई है।"));
+      }
     );
   }
 }
