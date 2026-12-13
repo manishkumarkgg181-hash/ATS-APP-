@@ -25,7 +25,6 @@
             text-align: center;
         }
 
-        /* Fireworks Canvas */
         #fireworksCanvas {
             position: fixed;
             top: 0;
@@ -46,7 +45,6 @@
             max-width: 480px;
         }
 
-        /* Glowing Beating Heart */
         .heart-wrapper {
             position: relative;
             width: 210px;
@@ -109,22 +107,23 @@
             65% { transform: scale(1.15); }
         }
 
-        /* Input Area */
-        .input-group {
+        .input-group, .voice-settings {
             display: flex;
             gap: 8px;
             width: 100%;
-            margin-bottom: 16px;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
         }
 
-        .input-group input {
+        .input-group input, .voice-settings select {
             flex: 1;
-            padding: 12px 15px;
+            min-width: 150px;
+            padding: 11px 14px;
             border-radius: 12px;
             border: 1px solid rgba(255, 105, 180, 0.5);
-            background: rgba(255, 255, 255, 0.12);
+            background: rgba(25, 5, 30, 0.85);
             color: #fff;
-            font-size: 15px;
+            font-size: 14px;
             outline: none;
             backdrop-filter: blur(8px);
         }
@@ -134,11 +133,11 @@
         }
 
         .btn {
-            padding: 11px 16px;
+            padding: 10px 14px;
             border: none;
             border-radius: 12px;
             font-weight: bold;
-            font-size: 14px;
+            font-size: 13.5px;
             cursor: pointer;
             color: white;
             transition: all 0.25s ease;
@@ -158,6 +157,17 @@
             border: 1px solid rgba(255, 255, 255, 0.25);
         }
 
+        .btn-music-on {
+            background: linear-gradient(45deg, #7b2cbf, #ff007f);
+            border: 1px solid rgba(255, 165, 220, 0.5);
+        }
+
+        .btn-music-off {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            opacity: 0.75;
+        }
+
         .btn-whatsapp {
             background: linear-gradient(45deg, #1ebe5d, #25d366);
             box-shadow: 0 4px 15px rgba(37, 211, 102, 0.35);
@@ -171,7 +181,6 @@
             filter: brightness(1.1);
         }
 
-        /* Shayari Card */
         .card {
             width: 100%;
             background: rgba(255, 255, 255, 0.08);
@@ -203,9 +212,10 @@
 
         .action-row {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             justify-content: center;
             margin-top: 15px;
+            flex-wrap: wrap;
         }
     </style>
 </head>
@@ -214,7 +224,6 @@
     <canvas id="fireworksCanvas"></canvas>
 
     <div class="container">
-        <!-- Dil (Touch karne par patakhe phootenge) -->
         <div class="heart-wrapper" onclick="burstAtCenter()" title="Dil par click karein!">
             <div class="heart"></div>
             <div class="heart-text">
@@ -223,13 +232,23 @@
             </div>
         </div>
 
-        <!-- Naam Enter Karne Ka Option -->
         <div class="input-group">
             <input type="text" id="nameInput" placeholder="Apna ya unka naam likhein...">
             <button class="btn btn-primary" onclick="updateAndSpeak()">✨ Wish Karein</button>
         </div>
 
-        <!-- Shayari Card -->
+        <!-- Hindi Female Priority Voice & Style -->
+        <div class="voice-settings">
+            <select id="voiceSelect" title="Voice chunein">
+                <option value="auto">👩 Hindi Female (Auto)</option>
+            </select>
+            <select id="toneSelect" title="Bolne ka style">
+                <option value="romantic">💖 Soft & Romantic</option>
+                <option value="energetic">🎉 Joshila (Energetic)</option>
+                <option value="deep">🌙 Shant & Deep</option>
+            </select>
+        </div>
+
         <div class="card">
             <div class="greeting-title" id="greetingTitle">Happy New Year 2027! ❤️</div>
             <div class="shayari-text" id="shayariDisplay">
@@ -241,7 +260,9 @@
 
             <div class="action-row">
                 <button class="btn btn-secondary" onclick="nextShayari()">🔄 Agli Shayari</button>
-                <button class="btn btn-secondary" onclick="speakAll()">🔊 Suno (Read)</button>
+                <button class="btn btn-secondary" onclick="speakAll()">🔊 Suno + Music</button>
+                <button class="btn btn-music-on" id="musicToggleBtn" onclick="toggleMusicEnabled()">🎵 Music: ON</button>
+                <button class="btn btn-secondary" onclick="stopAll()">⏹️ Roko</button>
             </div>
 
             <button class="btn btn-whatsapp" onclick="shareOnWhatsApp()">📲 Apne Naam Se WhatsApp Par Bhejein</button>
@@ -249,7 +270,6 @@
     </div>
 
     <script>
-        // Shayari Collection
         const shayaris = [
             `"Naya saal aaye banke ujala,<br>Khul jaye aapki kismat ka tala,<br>Hamesha aap par rahe meharban upar wala,<br>Yahi dua karta hai yeh chahne wala!" ❤️✨`,
             `"Beete saal ko wida is kadar karte hain,<br>Jo nahi kiya ab tak wo bhi kar guzarte hain,<br>Naya saal aane ki khushiyan to sab manate hain,<br>Chalo hum is baar dil se ek doosre ko yaad karte hain!" 💖🎆`,
@@ -259,8 +279,168 @@
 
         let currentShayariIndex = 0;
         let currentName = "";
+        let availableVoices = [];
+        let bestHindiFemaleIndex = -1;
 
-        // URL se naam check karna (agar kisi ne link share kiya ho)
+        // --- Soft Romantic Background Music (Web Audio API) ---
+        let audioCtx = null;
+        let musicInterval = null;
+        let musicEnabled = true;
+        let isMusicPlaying = false;
+
+        // Soft romantic melody notes (Hz)
+        const melodyNotes = [
+            261.63, 329.63, 392.00, 493.88, // C4, E4, G4, B4
+            440.00, 392.00, 329.63, 293.66, // A4, G4, E4, D4
+            261.63, 329.63, 392.00, 523.25, // C4, E4, G4, C5
+            493.88, 392.00, 329.63, 261.63  // B4, G4, E4, C4
+        ];
+        let noteIndex = 0;
+
+        function playSoftNote(freq, duration = 0.75) {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === "suspended") {
+                audioCtx.resume();
+            }
+
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now);
+
+            // Soft attack aur gentle fade out taaki voice ke saath disturb na kare
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(0.035, now + 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        }
+
+        function startBackgroundMusic() {
+            if (!musicEnabled) return;
+            stopBackgroundMusic();
+            isMusicPlaying = true;
+            noteIndex = 0;
+
+            playSoftNote(melodyNotes[noteIndex], 0.8);
+            noteIndex = (noteIndex + 1) % melodyNotes.length;
+
+            musicInterval = setInterval(() => {
+                if (!isMusicPlaying || !musicEnabled) return;
+                playSoftNote(melodyNotes[noteIndex], 0.85);
+                noteIndex = (noteIndex + 1) % melodyNotes.length;
+            }, 650);
+        }
+
+        function stopBackgroundMusic() {
+            isMusicPlaying = false;
+            if (musicInterval) {
+                clearInterval(musicInterval);
+                musicInterval = null;
+            }
+        }
+
+        function toggleMusicEnabled() {
+            musicEnabled = !musicEnabled;
+            const btn = document.getElementById("musicToggleBtn");
+            if (musicEnabled) {
+                btn.textContent = "🎵 Music: ON";
+                btn.className = "btn btn-music-on";
+                if (window.speechSynthesis && window.speechSynthesis.speaking) {
+                    startBackgroundMusic();
+                }
+            } else {
+                btn.textContent = "🔇 Music: OFF";
+                btn.className = "btn btn-music-off";
+                stopBackgroundMusic();
+            }
+        }
+
+        // --- Voice Selection Logic ---
+        function isFemaleVoiceName(name) {
+            const lower = (name || "").toLowerCase();
+            return (
+                lower.includes("female") ||
+                lower.includes("woman") ||
+                lower.includes("girl") ||
+                lower.includes("lekha") ||
+                lower.includes("swara") ||
+                lower.includes("aditi") ||
+                lower.includes("riya") ||
+                lower.includes("priya") ||
+                lower.includes("neerja") ||
+                lower.includes("heera") ||
+                lower.includes("google हिन्दी") ||
+                lower.includes("google hindi")
+            );
+        }
+
+        function findBestHindiFemaleVoice(voices) {
+            let idx = voices.findIndex(v => v.lang.toLowerCase().startsWith("hi") && isFemaleVoiceName(v.name));
+            if (idx !== -1) return idx;
+
+            idx = voices.findIndex(v => v.lang.toLowerCase().startsWith("hi"));
+            if (idx !== -1) return idx;
+
+            idx = voices.findIndex(v => v.lang.toLowerCase() === "en-in" && isFemaleVoiceName(v.name));
+            if (idx !== -1) return idx;
+
+            idx = voices.findIndex(v => isFemaleVoiceName(v.name));
+            return idx;
+        }
+
+        function loadVoices() {
+            if (!("speechSynthesis" in window)) return;
+            availableVoices = window.speechSynthesis.getVoices();
+            if (!availableVoices.length) return;
+
+            bestHindiFemaleIndex = findBestHindiFemaleVoice(availableVoices);
+            const select = document.getElementById("voiceSelect");
+            const previousValue = select.value;
+
+            select.innerHTML = `<option value="auto">👩 Hindi Female (Auto)</option>`;
+
+            const sortedVoices = [...availableVoices].sort((a, b) => {
+                const aIsHi = a.lang.toLowerCase().startsWith("hi") ? 0 : 1;
+                const bIsHi = b.lang.toLowerCase().startsWith("hi") ? 0 : 1;
+                if (aIsHi !== bIsHi) return aIsHi - bIsHi;
+
+                const aIsFem = isFemaleVoiceName(a.name) ? 0 : 1;
+                const bIsFem = isFemaleVoiceName(b.name) ? 0 : 1;
+                return aIsFem - bIsFem;
+            });
+
+            sortedVoices.forEach((voice) => {
+                const originalIndex = availableVoices.indexOf(voice);
+                const opt = document.createElement("option");
+                opt.value = originalIndex;
+                const tag = isFemaleVoiceName(voice.name) ? " 👩" : "";
+                opt.textContent = `${voice.name} (${voice.lang})${tag}`;
+                select.appendChild(opt);
+            });
+
+            if (previousValue && select.querySelector(`option[value="${previousValue}"]`)) {
+                select.value = previousValue;
+            } else {
+                select.value = "auto";
+            }
+        }
+
+        if ("speechSynthesis" in window) {
+            loadVoices();
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
         window.addEventListener("DOMContentLoaded", () => {
             const params = new URLSearchParams(window.location.search);
             const urlName = params.get("name");
@@ -290,30 +470,94 @@
             burstAtCenter();
         }
 
+        function getToneSettings() {
+            const tone = document.getElementById("toneSelect").value;
+            if (tone === "energetic") {
+                return { rate: 1.1, pitch: 1.25 };
+            } else if (tone === "deep") {
+                return { rate: 0.88, pitch: 0.95 };
+            }
+            return { rate: 0.95, pitch: 1.18 };
+        }
+
         function speakAll() {
             if (!("speechSynthesis" in window)) return;
             window.speechSynthesis.cancel();
+            stopBackgroundMusic();
+
+            if (!availableVoices.length) {
+                availableVoices = window.speechSynthesis.getVoices();
+                bestHindiFemaleIndex = findBestHindiFemaleVoice(availableVoices);
+            }
 
             const plainShayari = shayaris[currentShayariIndex]
                 .replace(/<br>/g, " ")
                 .replace(/["❤️✨💖🎆🌟🌹💫]/g, "");
 
-            const prefix = currentName 
-                ? `Happy New Year 2027, ${currentName}! ` 
+            const prefix = currentName
+                ? `Happy New Year 2027, ${currentName}! `
                 : "Happy New Year 2027! ";
 
             const utterance = new SpeechSynthesisUtterance(prefix + plainShayari);
-            utterance.lang = "hi-IN";
-            utterance.rate = 0.95;
-            utterance.pitch = 1.05;
+            const selectedVoiceVal = document.getElementById("voiceSelect").value;
+
+            if (selectedVoiceVal === "auto" || selectedVoiceVal === "") {
+                if (bestHindiFemaleIndex !== -1 && availableVoices[bestHindiFemaleIndex]) {
+                    utterance.voice = availableVoices[bestHindiFemaleIndex];
+                    utterance.lang = availableVoices[bestHindiFemaleIndex].lang;
+                } else {
+                    utterance.lang = "hi-IN";
+                }
+            } else {
+                const idx = parseInt(selectedVoiceVal, 10);
+                if (!Number.isNaN(idx) && availableVoices[idx]) {
+                    utterance.voice = availableVoices[idx];
+                    utterance.lang = availableVoices[idx].lang;
+                } else {
+                    utterance.lang = "hi-IN";
+                }
+            }
+
+            const toneSettings = getToneSettings();
+            utterance.rate = toneSettings.rate;
+            utterance.pitch = toneSettings.pitch;
+
+            utterance.onstart = () => {
+                startBackgroundMusic();
+            };
+            utterance.onend = () => {
+                setTimeout(() => {
+                    if (!window.speechSynthesis.speaking) {
+                        stopBackgroundMusic();
+                    }
+                }, 400);
+            };
+            utterance.onerror = () => {
+                stopBackgroundMusic();
+            };
+
             window.speechSynthesis.speak(utterance);
+
+            // Backup trigger agar kisi mobile browser mein onstart late fire ho
+            setTimeout(() => {
+                if (window.speechSynthesis.speaking && !isMusicPlaying && musicEnabled) {
+                    startBackgroundMusic();
+                }
+            }, 250);
+        }
+
+        function stopAll() {
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+            }
+            stopBackgroundMusic();
         }
 
         function shareOnWhatsApp() {
             const name = document.getElementById("nameInput").value.trim();
             const baseUrl = window.location.href.split("?")[0];
             const shareUrl = name ? `${baseUrl}?name=${encodeURIComponent(name)}` : baseUrl;
-            const text = name 
+            const text = name
                 ? `❤️ *${name}* ne aapke liye *Happy New Year 2027* ka ek khaas dil wala paigham bheja hai! Neeche touch karke dekhein aur sunein 👇\n${shareUrl}`
                 : `❤️ Aapke liye *Happy New Year 2027* ka ek khaas dil wala paigham! Neeche touch karke dekhein aur sunein 👇\n${shareUrl}`;
 
@@ -354,14 +598,12 @@
             createFirework(canvas.width / 2, canvas.height * 0.3);
         }
 
-        // Screen par kahin bhi click karne par patakha phootega
         window.addEventListener("click", (e) => {
-            if (e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") {
+            if (!["INPUT", "BUTTON", "SELECT"].includes(e.target.tagName)) {
                 createFirework(e.clientX, e.clientY);
             }
         });
 
-        // Har 1.8 second mein automatic patakha
         setInterval(() => {
             const x = Math.random() * canvas.width * 0.8 + canvas.width * 0.1;
             const y = Math.random() * canvas.height * 0.45 + 40;
@@ -376,7 +618,7 @@
                 const p = particles[i];
                 p.x += p.vx;
                 p.y += p.vy;
-                p.vy += 0.04; // gravity
+                p.vy += 0.04;
                 p.alpha -= 0.015;
 
                 ctx.globalAlpha = Math.max(p.alpha, 0);
