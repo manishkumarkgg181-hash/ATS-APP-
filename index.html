@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ATS Customer App - Apna Technical Services</title>
+<style>
+:root {
+  --primary: #0f172a;
+  --accent: #2563eb;
+  --secondary: #f59e0b;
+  --bg: #f1f5f9;
+  --success: #16a34a;
+  --danger: #dc2626;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+body { background: #cbd5e1; display: flex; justify-content: center; min-height: 100vh; }
+.app-container {
+  width: 100%;
+  max-width: 480px;
+  background: var(--bg);
+  min-height: 100vh;
+  box-shadow: 0 0 25px rgba(0,0,0,0.15);
+  padding-bottom: 84px;
+  position: relative;
+}
+.offline-banner {
+  display: none;
+  background: #991b1b;
+  color: #fff;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 10px;
+  position: sticky;
+  top: 0;
+  z-index: 150;
+}
+.toast-banner {
+  display: none;
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 28px);
+  max-width: 452px;
+  background: #0f172a;
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  z-index: 320;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.28);
+  border-left: 4px solid var(--secondary);
+}
+.top-appbar {
+  background: #1d4ed8;
+  color: #fff;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 120;
+}
+.top-appbar-left { display: flex; align-items: center; gap: 8px; }
+.menu-btn {
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.25);
+  color: #fff;
+  font-size: 17px;
+  cursor: pointer;
+  line-height: 1;
+  border-radius: 7px;
+  padding: 5px 8px;
+}
+.top-appbar-title { font-size: 15.5px; font-weight: 800; color: #facc15; letter-spacing: 0.4px; }
+.logout-top-btn {
+  background: rgba(220,38,38,0.92);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.drawer-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  z-index: 250;
+}
+.drawer-backdrop.open { display: block; }
+.side-drawer {
+  position: fixed;
+  top: 0;
+  left: -300px;
+  width: 285px;
+  max-width: 85vw;
+  height: 100vh;
+  background: #ffffff;
+  z-index: 260;
+  padding: 16px 14px;
+  overflow-y: auto;
+  box-shadow: 4px 0 20px rgba(0,0,0,0.2);
+  transition: left 0.2s ease;
+}
+.side-drawer.open { left: 0; }
+.drawer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1.5px solid #e2e8f0;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+.drawer-section-title {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  margin: 12px 0 6px;
+}
+.drawer-item-btn {
+  width: 100%;
+  text-align: left;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+  cursor: pointer;
+  margin-bottom: 6px;
+  display: block;
+}
+.drawer-item-btn:hover { background: #eff6ff; border-color: #93c5fd; }
+.helpline-box {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 12px;
+  color: #14532d;
+  margin-top: 8px;
+}
+.helpline-link-btn {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  margin-top: 6px;
+}
+.brand-banner {
+  background: linear-gradient(135deg, #0f172a, #1e3a8a);
+  color: #fff;
+  padding: 12px 14px 10px;
+}
+.banner-top { display: flex; justify-content: space-between; align-items: center; }
+.banner-top h1 { font-size: 15.5px; font-weight: 700; }
+.badge-pill {
+  background: var(--secondary);
+  color: #000;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.banner-sub { font-size: 11px; opacity: 0.92; margin-top: 4px; line-height: 1.35; }
+.google-btn {
+  width: 100%;
+  padding: 12px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  margin-bottom: 10px;
+}
+.google-btn:hover { background: #f8fafc; border-color: #2563eb; }
+.otp-box {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 11px;
+  margin-top: 8px;
+}
+.chip-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 12px 6px;
+  background: #e2e8f0;
+  scrollbar-width: none;
+}
+.chip-bar::-webkit-scrollbar { display: none; }
+.chip-btn {
+  border: none;
+  background: #fff;
+  color: #1e293b;
+  padding: 6px 13px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+.chip-btn.active { background: #1e3a8a; color: #fff; }
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 10px 12px 14px;
+}
+.service-tile {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 12px 8px;
+  text-align: center;
+  box-shadow: 0 2px 7px rgba(15, 23, 42, 0.08);
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 122px;
+}
+.service-tile:hover, .service-tile:active { transform: translateY(-1px); border-color: #2563eb; }
+.service-icon { font-size: 28px; line-height: 1.1; margin-bottom: 7px; }
+.service-name { font-size: 12px; font-weight: 700; color: #0f172a; line-height: 1.25; }
+.service-price { font-size: 11.5px; font-weight: 800; color: #16a34a; margin-top: 4px; }
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border-top: 1px solid #cbd5e1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  z-index: 130;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+}
+.bnav-btn {
+  border: none;
+  background: transparent;
+  padding: 7px 2px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+}
+.bnav-btn.active { background: #eff6ff; color: #1d4ed8; }
+.bnav-ico { font-size: 18px; line-height: 1; }
+.container { padding: 14px; }
+.card { background: white; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+.card h3 { font-size: 15.5px; margin-bottom: 10px; color: #1e3a8a; }
+label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #475569; }
+input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 11px; font-size: 14px; background: #fff; }
+.btn { width: 100%; padding: 11px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; background: var(--accent); color: white; text-decoration: none; display: inline-block; text-align: center; }
+.btn:disabled { opacity: 0.65; cursor: not-allowed; }
+.btn-success { background: var(--success); }
+.btn-warning { background: var(--secondary); color: #000; }
+.btn-danger { background: var(--danger); }
+.btn-loc { background: #0284c7; color: #fff; }
+.btn-dark { background: #334155; color: #fff; }
+.btn-upi { background: #5f259f; color: #fff; }
+.btn-sm { padding: 6px 10px; font-size: 12px; width: auto; margin-right: 5px; margin-top: 6px; }
+.row-inline { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.row-inline input { margin-bottom: 0; }
+.info-box { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 11px; line-height: 1.45; }
+.wa-alert-box { background: #dcfce7; border: 1px solid #86efac; color: #14532d; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 11px; line-height: 1.45; }
+.order-item { border-left: 4px solid var(--accent); background: #f8fafc; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 12.5px; line-height: 1.45; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; background: #e2e8f0; color: #1e293b; }
+.badge-paid { background: #dcfce7; color: #166534; }
+.badge-pending { background: #fef3c7; color: #92400e; }
+.badge-cancel { background: #fee2e2; color: #991b1b; }
+.proof-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.proof-card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px; text-align: center; font-size: 11px; }
+.proof-card img { width: 100%; height: 85px; object-fit: cover; border-radius: 6px; margin-top: 4px; }
+.modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); z-index: 200; justify-content: center; align-items: center; padding: 14px; overflow-y: auto; }
+.modal-backdrop.open { display: flex; }
+#confirmModal { z-index: 340; }
+.bill-sheet { background: white; width: 100%; max-width: 440px; border-radius: 12px; padding: 16px; max-height: 90vh; overflow-y: auto; }
+.bill-header { border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 10px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="app-container">
+  <div id="offlineBanner" class="offline-banner">⚠️ इंटरनेट कनेक्शन बंद है। नेटवर्क आने पर डेटा सिंक होगा।</div>
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <div class="top-appbar">
+    <div class="top-appbar-left">
+      <button type="button" class="menu-btn" onclick="toggleSideDrawer(true)" aria-label="Menu">☰</button>
+      <div class="top-appbar-title">ATS CUSTOMER</div>
+    </div>
+    <button type="button" class="logout-top-btn" id="topLogoutBtn" style="display:none;" onclick="logoutCustomer()">🚪 Logout</button>
+  </div>
+
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleSideDrawer(false)"></div>
+  <aside id="sideDrawer" class="side-drawer" aria-label="Customer Menu">
+    <div class="drawer-header">
+      <div>
+        <strong style="color:#0f172a; font-size:15px;">🛠️ ATS Customer</strong>
+        <div style="font-size:11px; color:#64748b;">Apna Technical Services</div>
+      </div>
+      <button type="button" class="btn btn-dark btn-sm" style="margin-top:0;" onclick="toggleSideDrawer(false)">✕</button>
+    </div>
+
+    <div class="drawer-section-title">Customer Menu</div>
+    <button type="button" class="drawer-item-btn" onclick="menuOpenSubTab('bookings')">📦 My Booking</button>
+    <button type="button" class="drawer-item-btn" onclick="menuOpenSubTab('services')">🧰 Service Category</button>
+    <button type="button" class="drawer-item-btn" onclick="menuOpenSubTab('book')">📅 Service Book</button>
+    <button type="button" class="drawer-item-btn" onclick="menuOpenSubTab('review')">⭐ Review</button>
+
+    <div class="helpline-box">
+      <strong>📞 Customer Helpline</strong>
+      <div style="margin-top:4px; font-weight:700;">7488778228 / 9693654168</div>
+      <div style="font-size:11.5px; margin-top:2px;">✉️ apnatechnicalservice@gmail.com</div>
+      <a href="tel:7488778228" class="helpline-link-btn btn-success">📞 Direct Call: 7488778228</a>
+      <a href="tel:9693654168" class="helpline-link-btn btn-loc">📞 Direct Call: 9693654168</a>
+      <a href="mailto:apnatechnicalservice@gmail.com?subject=Apna%20Technical%20Services%20Support" class="helpline-link-btn btn-dark">✉️ Mail: apnatechnicalservice@gmail.com</a>
+    </div>
+  </aside>
+
+  <div class="brand-banner">
+    <div class="banner-top">
+      <h1>🛠️ Apna Technical Services</h1>
+      <span class="badge-pill" id="headerModeBadge">Customer App</span>
+    </div>
+    <div class="banner-sub" id="bannerConfigSub">Visit Charge: ₹200 | Helpline: 7488778228 / 9693654168 | apnatechnicalservice@gmail.com</div>
+  </div>
+
+  <!-- CUSTOMER LOGIN -->
+  <div id="portal-login" class="container">
+    <div class="card">
+      <h3>🔐 Customer Login Karein</h3>
+      <div class="info-box">
+        Apna Technical Services me swagat hai! <strong>Gmail</strong> ya <strong>Mobile Number (SMS OTP)</strong> se login karein.<br/>
+        <strong>Visit Charge:</strong> <span id="loginVisitFeeLabel">₹200</span> • <strong>Helpline:</strong> 7488778228 / 9693654168
+      </div>
+
+      <button type="button" class="google-btn" id="custGoogleLoginBtn" onclick="loginWithGoogleCustomer()">
+        <span style="font-size:18px;">🔵</span>
+        <span>Continue with Gmail (Customer)</span>
+      </button>
+
+      <div class="otp-box">
+        <label>Ya Mobile Number Se Login Karein (Same Number Par SMS OTP)</label>
+        <div class="row-inline">
+          <input type="tel" id="custLoginPhone" placeholder="10-digit mobile number" maxlength="15" />
+          <button type="button" class="btn btn-sm" id="custSendOtpBtn" style="margin-top:0; white-space:nowrap;" onclick="sendSmsOtpCustomer()">📲 OTP Bhejein</button>
+        </div>
+        <div id="custOtpVerifyRow" style="display:none;">
+          <label>SMS OTP Code Daalein</label>
+          <div class="row-inline">
+            <input type="text" id="custOtpCodeInput" placeholder="6-digit OTP" maxlength="8" />
+            <button type="button" class="btn btn-success btn-sm" id="custVerifyOtpBtn" style="margin-top:0; white-space:nowrap;" onclick="verifySmsOtpCustomer()">✅ Verify OTP</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="custRecaptchaContainer" style="margin-top:8px;"></div>
+
+      <div style="margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <a href="tel:7488778228" class="btn btn-success btn-sm" style="margin-top:0;">📞 Call 7488778228</a>
+        <a href="tel:9693654168" class="btn btn-loc btn-sm" style="margin-top:0;">📞 Call 9693654168</a>
+      </div>
+      <a href="mailto:apnatechnicalservice@gmail.com" class="btn btn-dark btn-sm" style="width:100%; margin-top:8px;">✉️ Mail: apnatechnicalservice@gmail.com</a>
+    </div>
+  </div>
+
+  <!-- CUSTOMER APP MAIN -->
+  <div id="portal-customer" style="display:none;">
+    <div class="container" style="padding-bottom:0;">
+      <div class="card" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div>
+          <strong id="custWelcomeTitle">Namaste, Customer!</strong>
+          <div id="custWelcomeMeta" style="font-size:11.5px; color:#64748b;">Customer Service Booking • Visit Charge: ₹200</div>
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutCustomer()">Logout</button>
+      </div>
+    </div>
+
+    <div id="cust-sub-services">
+      <div class="chip-bar" id="serviceChipBar">
+        <button type="button" class="chip-btn active" data-cat="All" onclick="filterServiceCategory('All', this)">All</button>
+        <button type="button" class="chip-btn" data-cat="Appliances & TV" onclick="filterServiceCategory('Appliances & TV', this)">Appliances &amp; TV</button>
+        <button type="button" class="chip-btn" data-cat="Bijli & Motor" onclick="filterServiceCategory('Bijli & Motor', this)">Bijli &amp; Motor</button>
+        <button type="button" class="chip-btn" data-cat="Mistri & Lever" onclick="filterServiceCategory('Mistri & Lever', this)">Mistri &amp; Lever</button>
+      </div>
+      <div class="services-grid" id="servicesGrid"></div>
+    </div>
+
+    <div id="cust-sub-book" style="display:none;" class="container">
+      <div class="card">
+        <h3>📝 Service Book Karein</h3>
+        <div class="info-box">
+          <strong>Visit Charge:</strong> <span id="custVisitingFeeLabel">₹200</span> • <strong>Service Radius:</strong> 25 KM • <strong>Helpline:</strong> 7488778228 / 9693654168
+        </div>
+        <div id="lastBookingWaBanner" style="display:none;" class="wa-alert-box"></div>
+        <form id="bookingForm" onsubmit="submitBooking(event)">
+          <label>Aapka Naam</label>
+          <input type="text" id="custName" placeholder="Apna naam likhein" required />
+
+          <label>Mobile Number (10-digit)</label>
+          <input type="tel" id="custPhone" placeholder="10-digit mobile number" maxlength="15" required />
+
+          <label>Branch Chunein</label>
+          <select id="custBranch" onchange="updateDistancePreview()">
+            <option value="Khagaria Main Branch">1. Khagaria (Main Branch)</option>
+            <option value="Maheshkhunt Branch">2. Maheshkhunt Branch</option>
+            <option value="Beldaur Branch">3. Beldaur Branch</option>
+            <option value="Alamnagar - Khurhan Branch">4. Alamnagar - Khurhan Branch</option>
+          </select>
+
+          <label>Service Chunein</label>
+          <select id="custService" onchange="syncSelectedServiceFeePreview()">
+            <option value="Fan Repair">Fan Repair</option>
+            <option value="Fridge & Freezer Repair">Fridge &amp; Freezer Repair</option>
+            <option value="AC Repair & Service">AC Repair &amp; Service</option>
+            <option value="Cooler Repair">Cooler Repair</option>
+            <option value="LED TV Repair & Installation">LED TV Repair &amp; Installation</option>
+            <option value="Washing Machine Repair">Washing Machine Repair</option>
+            <option value="Inverter & Battery Repair">Inverter &amp; Battery Repair</option>
+            <option value="Printer Repair">Printer Repair</option>
+            <option value="Bijli ka Kaam">Bijli ka Kaam</option>
+            <option value="Bijli Wiring">Bijli Wiring</option>
+            <option value="Motor & Pump Repair">Motor &amp; Pump Repair</option>
+            <option value="Plumber ka Kaam">Plumber ka Kaam</option>
+            <option value="Raj Mistri">Raj Mistri</option>
+            <option value="Putty & Painting Work">Putty &amp; Painting Work</option>
+            <option value="Dish TV Repair & Installation">Dish TV Repair &amp; Installation</option>
+            <option value="Tiles Mistri">Tiles Mistri</option>
+          </select>
+
+          <label>Pura Address</label>
+          <input type="text" id="custAddress" placeholder="Gaon / Mohalla, Post, Thana" required />
+
+          <label>GPS Location &amp; Distance (Max 25 KM)</label>
+          <div class="row-inline">
+            <input type="text" id="custCoords" placeholder="GPS capture karein" readonly />
+            <button type="button" class="btn btn-loc btn-sm" style="margin-top:0; white-space:nowrap;" onclick="captureCustomerLocation()">📍 GPS Lein</button>
+          </div>
+          <div id="distInfoText" style="font-size:12px; color:#475569; margin-bottom:10px;">GPS Distance: Not Captured (25 KM radius)</div>
+
+          <label>Preferred Date</label>
+          <input type="date" id="custDate" required />
+
+          <label>Payment Mode</label>
+          <select id="custPaymentMode" onchange="toggleTxnField()">
+            <option value="UPI">UPI (manishkumarkgg181@ybl)</option>
+            <option value="Cash After Visit">Cash After Visit</option>
+          </select>
+
+          <div id="txnBox">
+            <button type="button" class="btn btn-upi" style="margin-bottom:8px;" onclick="openDirectUpiApp()">💜 Pay Visit Charge via UPI</button>
+            <label>UPI Transaction / UTR ID</label>
+            <input type="text" id="custTxnId" placeholder="Payment ke baad UTR / Txn ID daalein" />
+          </div>
+
+          <button type="submit" class="btn btn-success" id="bookBtn">✅ Booking Confirm Karein</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="cust-sub-bookings" style="display:none;" class="container">
+      <div class="card">
+        <h3>📦 Meri Bookings Live Track Karein</h3>
+        <label>Apna Mobile Number Daalein (Live Status, Bill &amp; Proof):</label>
+        <div class="row-inline">
+          <input type="tel" id="trackPhoneInput" placeholder="10-digit mobile number" oninput="startCustomerLiveTracking(this.value)" />
+          <button type="button" class="btn btn-sm" style="margin-top:0; white-space:nowrap;" onclick="startCustomerLiveTracking(document.getElementById('trackPhoneInput').value)">🔍 Live Track</button>
+        </div>
+        <div id="custLiveSyncNote" style="font-size:11px; color:#15803d; margin-bottom:8px;"></div>
+        <div id="customerBookingsList"></div>
+      </div>
+    </div>
+
+    <div id="cust-sub-review" style="display:none;" class="container">
+      <div class="card">
+        <h3>⭐ Review / Feedback Dein</h3>
+        <form onsubmit="submitFeedback(event)">
+          <label>Aapka Naam</label>
+          <input type="text" id="fbName" placeholder="Naam likhein" required />
+          <label>Rating</label>
+          <select id="fbRating">
+            <option value="5">⭐⭐⭐⭐⭐ (5 - Bahut Accha)</option>
+            <option value="4">⭐⭐⭐⭐ (4 - Accha)</option>
+            <option value="3">⭐⭐⭐ (3 - Theek)</option>
+          </select>
+          <label>Aapka Anubhav</label>
+          <textarea id="fbComment" rows="2" placeholder="Service kaisi lagi?" required></textarea>
+          <button type="submit" class="btn btn-warning">⭐ Feedback Bhejein</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>💬 Customers Ke Reviews</h3>
+        <div id="publicFeedbacksList"></div>
+      </div>
+    </div>
+
+    <nav class="bottom-nav" aria-label="Customer Navigation">
+      <button type="button" class="bnav-btn" id="bnav-services" onclick="openCustomerSubTab('services')">
+        <span class="bnav-ico">🧰</span>
+        <span>Category</span>
+      </button>
+      <button type="button" class="bnav-btn active" id="bnav-book" onclick="openCustomerSubTab('book')">
+        <span class="bnav-ico">📅</span>
+        <span>Book</span>
+      </button>
+      <button type="button" class="bnav-btn" id="bnav-bookings" onclick="openCustomerSubTab('bookings')">
+        <span class="bnav-ico">📦</span>
+        <span>My Booking</span>
+      </button>
+      <button type="button" class="bnav-btn" id="bnav-review" onclick="openCustomerSubTab('review')">
+        <span class="bnav-ico">⭐</span>
+        <span>Review</span>
+      </button>
+    </nav>
+  </div>
+</div>
+
+<div id="confirmModal" class="modal-backdrop">
+  <div class="bill-sheet" onclick="event.stopPropagation()">
+    <div class="bill-header"><h3 style="color:#1e3a8a;">⚠️ Pushti Karein</h3></div>
+    <p id="confirmModalMessage" style="font-size:13.5px; color:#1e293b; line-height:1.5; margin-bottom:14px;"></p>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn btn-success btn-sm" id="confirmModalYesBtn" style="flex:1; margin-top:0;">✅ Haan, Jaari Rakhein</button>
+      <button type="button" class="btn btn-danger btn-sm" id="confirmModalNoBtn" style="flex:1; margin-top:0;">❌ Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {
+  getAuth,
+  signInAnonymously,
+  onAuthStateChanged,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAJYk1Erwez8NqNz3CzHXHZRHkQtZ-iOG8",
+  authDomain: "ats-1-5bf41.firebaseapp.com",
+  projectId: "ats-1-5bf41",
+  storageBucket: "ats-1-5bf41.firebasestorage.app",
+  messagingSenderId: "799588192664",
+  appId: "1:799588192664:android:85fa9b30bbab6095d5dbed"
+};
+
+const UPI_PAYEE_ID = "manishkumarkgg181@ybl";
+const UPI_PAYEE_NAME = "Apna Technical Services";
+const HELPLINE_EMAIL = "apnatechnicalservice@gmail.com";
+const HELPLINE_PHONES = ["7488778228", "9693654168"];
+const WHATSAPP_BUSINESS_LINK = "https://wa.me/919693654168";
+const SESSION_KEY = "ats_customer_app_session_v1";
+const LAST_PHONE_KEY = "ats_last_customer_phone_v1";
+const MAX_RADIUS_KM = 25;
+const ONLINE_STALE_MS = 30 * 60 * 1000;
+
+const BRANCH_CODES = {
+  "Khagaria Main Branch": "KGG",
+  "Maheshkhunt Branch": "MHT",
+  "Beldaur Branch": "BDR",
+  "Alamnagar - Khurhan Branch": "ALM"
+};
+
+const BRANCH_COORDS = {
+  "Khagaria Main Branch": { lat: 25.5026, lng: 86.4767 },
+  "Maheshkhunt Branch": { lat: 25.4320, lng: 86.4040 },
+  "Beldaur Branch": { lat: 25.4950, lng: 86.7250 },
+  "Alamnagar - Khurhan Branch": { lat: 25.5550, lng: 86.9350 }
+};
+
+const SERVICE_CATALOG = [
+  { name: "Fan Repair", icon: "🪭", category: "Mistri & Lever" },
+  { name: "Fridge & Freezer Repair", icon: "❄️", category: "Appliances & TV" },
+  { name: "AC Repair & Service", icon: "🌬️", category: "Appliances & TV" },
+  { name: "Cooler Repair", icon: "🌀", category: "Appliances & TV" },
+  { name: "LED TV Repair & Installation", label: "LED TV Repair", icon: "📺", category: "Appliances & TV" },
+  { name: "Washing Machine Repair", icon: "🧺", category: "Appliances & TV" },
+  { name: "Inverter & Battery Repair", icon: "🔋", category: "Bijli & Motor" },
+  { name: "Printer Repair", icon: "🖨️", category: "Appliances & TV" },
+  { name: "Bijli ka Kaam", icon: "⚡", category: "Bijli & Motor" },
+  { name: "Bijli Wiring", icon: "🔌", category: "Bijli & Motor" },
+  { name: "Motor & Pump Repair", icon: "⚙️", category: "Bijli & Motor" },
+  { name: "Plumber ka Kaam", icon: "🚰", category: "Mistri & Lever" },
+  { name: "Raj Mistri", icon: "🧱", category: "Mistri & Lever" },
+  { name: "Putty & Painting Work", icon: "🖌️", category: "Mistri & Lever" },
+  { name: "Dish TV Repair & Installation", icon: "📡", category: "Appliances & TV" },
+  { name: "Tiles Mistri", icon: "⬜", category: "Mistri & Lever" }
+];
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+let visitingFeeConfig = 200;
+let currentCustomer = null;
+let currentSubTab = "book";
+let selectedCategory = "All";
+let otpConfirmationResult = null;
+let recaptchaVerifier = null;
+let coordsObj = null;
+let calculatedDistKm = null;
+let customerTrackedBookings = [];
+let customerTrackUnsub = null;
+let feedbacks = [];
+let workerLocations = {};
+let workerProfiles = {};
+let toastTimer = null;
+let loaderCount = 0;
+
+function ensureLoader() {
+  let el = document.getElementById("atsGlobalLoader");
+  if (el) return el;
+  el = document.createElement("div");
+  el.id = "atsGlobalLoader";
+  el.style.cssText = "display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:400;justify-content:center;align-items:center;padding:16px;";
+  el.innerHTML = `<div style="background:#fff;color:#0f172a;padding:18px 22px;border-radius:12px;max-width:300px;width:100%;text-align:center;"><div id="atsLoaderText" style="font-size:14px;font-weight:700;margin-bottom:6px;">⏳ कृपया प्रतीक्षा करें...</div><div id="atsLoaderSub" style="font-size:12px;color:#64748b;">डेटा प्रोसेस हो रहा है</div></div>`;
+  document.body.appendChild(el);
+  return el;
+}
+
+function showLoading(title = "⏳ कृपया प्रतीक्षा करें...", sub = "डेटा प्रोसेस हो रहा है") {
+  loaderCount += 1;
+  const el = ensureLoader();
+  document.getElementById("atsLoaderText").innerText = title;
+  document.getElementById("atsLoaderSub").innerText = sub;
+  el.style.display = "flex";
+}
+
+function hideLoading(force = false) {
+  loaderCount = force ? 0 : Math.max(0, loaderCount - 1);
+  if (loaderCount === 0) {
+    const el = document.getElementById("atsGlobalLoader");
+    if (el) el.style.display = "none";
+  }
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toastBanner");
+  if (!el) return;
+  el.innerText = msg;
+  el.style.display = "block";
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = "none"; }, 3200);
+}
+
+function askConfirm(message) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById("confirmModal");
+    document.getElementById("confirmModalMessage").innerText = message;
+    modal.classList.add("open");
+    const yesBtn = document.getElementById("confirmModalYesBtn");
+    const noBtn = document.getElementById("confirmModalNoBtn");
+    const done = (v) => {
+      modal.classList.remove("open");
+      yesBtn.onclick = null;
+      noBtn.onclick = null;
+      resolve(v);
+    };
+    yesBtn.onclick = () => done(true);
+    noBtn.onclick = () => done(false);
+  });
+}
+
+function escapeHtml(str) {
+  return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function normalizePhone10(p) { return (p || "").replace(/\D/g, "").slice(-10); }
+function isValidIndianMobile10(p) { return /^[6-9]\d{9}$/.test(p); }
+function getLocalTodayString() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function getCreatedAtMs(b) {
+  if (typeof b.createdAt === "number") return b.createdAt;
+  if (b.createdAt && typeof b.createdAt.toMillis === "function") return b.createdAt.toMillis();
+  return 0;
+}
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const toRad = d => (d * Math.PI) / 180;
+  const R = 6371;
+  const a = Math.sin(toRad(lat2 - lat1) / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(toRad(lon2 - lon1) / 2) ** 2;
+  return Number((R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1));
+}
+function getBookingAmount(b) {
+  const amt = Number(b.finalAmount);
+  return Number.isFinite(amt) && amt > 0 ? amt : (visitingFeeConfig || 200);
+}
+function buildUpiPayLink(amount, noteText = "ATS Service") {
+  const safeAmt = Math.max(1, Number(amount) || (visitingFeeConfig || 200));
+  return `upi://pay?pa=${encodeURIComponent(UPI_PAYEE_ID)}&pn=${encodeURIComponent(UPI_PAYEE_NAME)}&am=${encodeURIComponent(safeAmt)}&cu=INR&tn=${encodeURIComponent(noteText)}`;
+}
+function buildWhatsappAlertLink(booking) {
+  if (!booking) return WHATSAPP_BUSINESS_LINK;
+  const lines = [
+    `*Apna Technical Services*`,
+    `Booking ID: #${booking.id || booking.docId || ""}`,
+    `Service: ${booking.service || "N/A"}`,
+    `Branch: ${booking.branch || "N/A"}`,
+    `Date: ${booking.date || "N/A"}`,
+    `Status: ${booking.status || "Pending"}`,
+    `Customer: ${booking.customerName || "N/A"} (${booking.customerPhone || ""})`,
+    `Address: ${booking.address || "N/A"}`,
+    `Total Bill: ₹${getBookingAmount(booking)}`
+  ];
+  return `https://wa.me/919693654168?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
+function updateFeeLabelsEverywhere() {
+  const fee = visitingFeeConfig || 200;
+  document.getElementById("bannerConfigSub").innerText = `Visit Charge: ₹${fee} | Helpline: ${HELPLINE_PHONES.join(" / ")} | ${HELPLINE_EMAIL}`;
+  document.getElementById("loginVisitFeeLabel").innerText = `₹${fee}`;
+  document.getElementById("custVisitingFeeLabel").innerText = `₹${fee}`;
+  const btn = document.getElementById("bookBtn");
+  if (btn && !btn.disabled) btn.innerText = `✅ Booking Confirm Karein (Visit ₹${fee})`;
+}
+
+async function ensureAnonAuth() {
+  if (auth.currentUser) return auth.currentUser;
+  if (currentCustomer?.uid || currentCustomer?.phone) return null;
+  try {
+    const cred = await signInAnonymously(auth);
+    return cred.user;
+  } catch (_) { return null; }
+}
+
+window.toggleSideDrawer = function(open) {
+  const backdrop = document.getElementById("drawerBackdrop");
+  const drawer = document.getElementById("sideDrawer");
+  const shouldOpen = typeof open === "boolean" ? open : !drawer.classList.contains("open");
+  backdrop.classList.toggle("open", shouldOpen);
+  drawer.classList.toggle("open", shouldOpen);
+};
+
+window.menuOpenSubTab = async function(tab) {
+  toggleSideDrawer(false);
+  if (!currentCustomer) return renderCustomerPortal(false);
+  await renderCustomerPortal(true);
+  openCustomerSubTab(tab);
+};
+
+async function handleVerifiedCustomer(identity) {
+  const phone10 = normalizePhone10(identity.phone || "");
+  const email = (identity.email || "").trim().toLowerCase();
+  const name = identity.displayName || (email ? email.split("@")[0] : (phone10 ? `Customer ${phone10.slice(-4)}` : "Customer"));
+  currentCustomer = { name, phone: phone10, email, uid: identity.uid || "", provider: identity.provider || "Gmail" };
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentCustomer)); } catch (_) {}
+  if (phone10) {
+    try { localStorage.setItem(LAST_PHONE_KEY, phone10); } catch (_) {}
+    document.getElementById("custPhone").value = phone10;
+    document.getElementById("trackPhoneInput").value = phone10;
+  }
+  document.getElementById("custName").value = name;
+  document.getElementById("fbName").value = name;
+  await renderCustomerPortal(true);
+  openCustomerSubTab("book");
+}
+
+window.loginWithGoogleCustomer = async function() {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  const isStandaloneOrWebView = window.matchMedia("(display-mode: standalone)").matches || /wv|webview/i.test(navigator.userAgent || "");
+  if (isStandaloneOrWebView) {
+    showLoading("⏳ Gmail Login खुल रहा है...", "कृपया प्रतीक्षा करें");
+    await signInWithRedirect(auth, provider);
+    return;
+  }
+  showLoading("⏳ Gmail Login हो रहा है...", "कृपया प्रतीक्षा करें");
+  try {
+    const res = await signInWithPopup(auth, provider);
+    await handleVerifiedCustomer({
+      email: res.user?.email || "",
+      phone: res.user?.phoneNumber || "",
+      displayName: res.user?.displayName || "",
+      uid: res.user?.uid || "",
+      provider: "Gmail"
+    });
+  } catch (err) {
+    showToast("❌ Gmail Login Error: " + (err?.message || "Failed"));
+  } finally {
+    hideLoading(true);
+  }
+};
+
+getRedirectResult(auth).then(async (res) => {
+  if (res && res.user) {
+    await handleVerifiedCustomer({
+      email: res.user.email || "",
+      phone: res.user.phoneNumber || "",
+      displayName: res.user.displayName || "",
+      uid: res.user.uid || "",
+      provider: "Gmail"
+    });
+  }
+}).catch(() => {});
+
+window.sendSmsOtpCustomer = async function() {
+  const phone10 = normalizePhone10(document.getElementById("custLoginPhone").value);
+  if (!isValidIndianMobile10(phone10)) return showToast("⚠️ Sahi 10-digit Indian mobile number daalein.");
+  showLoading("⏳ SMS OTP भेजा जा रहा है...", `नंबर: ${phone10}`);
+  try {
+    if (recaptchaVerifier) { try { recaptchaVerifier.clear(); } catch (_) {} }
+    document.getElementById("custRecaptchaContainer").innerHTML = "";
+    recaptchaVerifier = new RecaptchaVerifier(auth, "custRecaptchaContainer", { size: "invisible" });
+    otpConfirmationResult = await signInWithPhoneNumber(auth, "+91" + phone10, recaptchaVerifier);
+    document.getElementById("custOtpVerifyRow").style.display = "block";
+    showToast(`📲 ${phone10} number par SMS OTP bhej diya gaya hai.`);
+  } catch (err) {
+    showToast("❌ OTP Error: " + (err?.message || "Failed"));
+  } finally {
+    hideLoading(true);
+  }
+};
+
+window.verifySmsOtpCustomer = async function() {
+  const code = (document.getElementById("custOtpCodeInput").value || "").trim();
+  const phone10 = normalizePhone10(document.getElementById("custLoginPhone").value);
+  if (!otpConfirmationResult) return showToast("⚠️ Pehle OTP bhejein.");
+  if (!code || code.length < 4) return showToast("⚠️ Sahi OTP code daalein.");
+  showLoading("⏳ OTP वेरिफाई हो रहा है...", "कृपया प्रतीक्षा करें");
+  try {
+    const cred = await otpConfirmationResult.confirm(code);
+    await handleVerifiedCustomer({
+      email: "",
+      phone: normalizePhone10(cred?.user?.phoneNumber || phone10),
+      displayName: "",
+      uid: cred?.user?.uid || "",
+      provider: "SMS OTP"
+    });
+  } catch (err) {
+    showToast("❌ OTP Verify Error: " + (err?.message || "Invalid OTP"));
+  } finally {
+    hideLoading(true);
+  }
+};
+
+window.logoutCustomer = async function() {
+  if (customerTrackUnsub) { try { customerTrackUnsub(); } catch (_) {} customerTrackUnsub = null; }
+  currentCustomer = null;
+  try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+  try { await signOut(auth); } catch (_) {}
+  await renderCustomerPortal(false);
+};
+
+async function renderCustomerPortal(loggedIn) {
+  document.getElementById("portal-login").style.display = loggedIn ? "none" : "block";
+  document.getElementById("portal-customer").style.display = loggedIn ? "block" : "none";
+  document.getElementById("topLogoutBtn").style.display = loggedIn ? "inline-block" : "none";
+  document.getElementById("headerModeBadge").innerText = loggedIn ? "Customer" : "Customer Login";
+  if (loggedIn && currentCustomer) {
+    await ensureAnonAuth();
+    document.getElementById("custWelcomeTitle").innerText = `Namaste, ${currentCustomer.name}!`;
+    const parts = [];
+    if (currentCustomer.email) parts.push(`✉️ ${currentCustomer.email}`);
+    if (currentCustomer.phone) parts.push(`📞 ${currentCustomer.phone}`);
+    parts.push(`Visit ₹${visitingFeeConfig || 200}`);
+    document.getElementById("custWelcomeMeta").innerText = parts.join(" • ");
+    openCustomerSubTab(currentSubTab || "book");
+  }
+}
+
+window.openCustomerSubTab = function(subTab) {
+  currentSubTab = subTab;
+  const map = {
+    services: "cust-sub-services",
+    book: "cust-sub-book",
+    bookings: "cust-sub-bookings",
+    review: "cust-sub-review"
+  };
+  Object.entries(map).forEach(([key, id]) => {
+    document.getElementById(id).style.display = key === subTab ? "block" : "none";
+    const btn = document.getElementById("bnav-" + key);
+    if (btn) btn.classList.toggle("active", key === subTab);
+  });
+  if (subTab === "services") renderServiceTiles();
+  if (subTab === "book") updateFeeLabelsEverywhere();
+  if (subTab === "bookings") {
+    const phone = currentCustomer?.phone || localStorage.getItem(LAST_PHONE_KEY) || "";
+    const inp = document.getElementById("trackPhoneInput");
+    if (inp && !inp.value && phone) inp.value = phone;
+    startCustomerLiveTracking(inp ? inp.value : phone);
+  }
+  if (subTab === "review") renderPublicFeedbacks();
+};
+
+window.filterServiceCategory = function(cat, btnEl) {
+  selectedCategory = cat;
+  document.querySelectorAll("#serviceChipBar .chip-btn").forEach(b => b.classList.remove("active"));
+  if (btnEl) btnEl.classList.add("active");
+  renderServiceTiles();
+};
+
+function renderServiceTiles() {
+  const grid = document.getElementById("servicesGrid");
+  if (!grid) return;
+  const items = selectedCategory === "All" ? SERVICE_CATALOG : SERVICE_CATALOG.filter(s => s.category === selectedCategory);
+  const fee = visitingFeeConfig || 200;
+  grid.innerHTML = items.map(it => {
+    const title = it.label || it.name;
+    return `
+      <div class="service-tile" onclick="selectServiceAndBook('${escapeHtml(it.name)}')">
+        <div class="service-icon">${it.icon}</div>
+        <div class="service-name">${escapeHtml(title)}</div>
+        <div class="service-price">Visit ₹${fee}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+window.selectServiceAndBook = function(serviceName) {
+  const sel = document.getElementById("custService");
+  if (sel) sel.value = serviceName;
+  openCustomerSubTab("book");
+};
+
+window.toggleTxnField = function() {
+  const mode = document.getElementById("custPaymentMode").value;
+  document.getElementById("txnBox").style.display = mode === "UPI" ? "block" : "none";
+};
+
+window.openDirectUpiApp = function() {
+  const srv = document.getElementById("custService")?.value || "ATS Service";
+  window.location.href = buildUpiPayLink(visitingFeeConfig || 200, srv);
+};
+
+window.updateDistancePreview = function() {
+  const el = document.getElementById("distInfoText");
+  if (!coordsObj) {
+    calculatedDistKm = null;
+    el.style.color = "#475569";
+    el.innerText = "GPS Distance: Not Captured (25 KM radius)";
+    return;
+  }
+  const branch = document.getElementById("custBranch").value;
+  const bCoord = BRANCH_COORDS[branch];
+  if (!bCoord) return;
+  calculatedDistKm = haversineKm(coordsObj.lat, coordsObj.lng, bCoord.lat, bCoord.lng);
+  const ok = calculatedDistKm <= MAX_RADIUS_KM;
+  el.style.color = ok ? "#15803d" : "#dc2626";
+  el.innerText = `Distance from ${branch}: ${calculatedDistKm} KM (${ok ? "Service Available" : "25 KM limit se bahar"})`;
+};
+
+window.captureCustomerLocation = function() {
+  if (!navigator.geolocation) return showToast("⚠️ Aapka browser GPS support nahi karta.");
+  showLoading("⏳ GPS लोकेशन ली जा रही है...", "कृपया लोकेशन अनुमति दें");
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      hideLoading(true);
+      coordsObj = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      document.getElementById("custCoords").value = `${coordsObj.lat.toFixed(5)}, ${coordsObj.lng.toFixed(5)}`;
+      updateDistancePreview();
+    },
+    (err) => {
+      hideLoading(true);
+      showToast("⚠️ " + (err?.message || "GPS location allow karein."));
+    }
+  );
+};
+
+window.submitBooking = async function(e) {
+  e.preventDefault();
+  if (!currentCustomer) return renderCustomerPortal(false);
+  const name = document.getElementById("custName").value.trim();
+  const phone10 = normalizePhone10(document.getElementById("custPhone").value);
+  const branch = document.getElementById("custBranch").value;
+  const service = document.getElementById("custService").value;
+  const address = document.getElementById("custAddress").value.trim();
+  const date = document.getElementById("custDate").value;
+  const paymentMode = document.getElementById("custPaymentMode").value;
+  const txnId = paymentMode === "UPI" ? (document.getElementById("custTxnId").value.trim() || "UPI-PENDING") : "CASH-ON-VISIT";
+
+  if (!name || name.length < 2) return showToast("⚠️ Kripya apna pura naam likhein.");
+  if (!isValidIndianMobile10(phone10)) return showToast("⚠️ Sahi 10-digit Indian mobile number daalein.");
+  if (!address || address.length < 4) return showToast("⚠️ Kripya pura address likhein.");
+  if (calculatedDistKm !== null && calculatedDistKm > MAX_RADIUS_KM) {
+    return showToast(`⚠️ Yeh location ${branch} se ${calculatedDistKm} KM door hai (${MAX_RADIUS_KM} KM limit).`);
+  }
+  if (!coordsObj) {
+    const ok = await askConfirm("Aapne GPS location capture nahi ki hai. Kya aap bina GPS ke booking karna chahte hain?");
+    if (!ok) return;
+  }
+
+  const fee = visitingFeeConfig || 200;
+  showLoading("⏳ बुकिंग कन्फर्म हो रही है...", `${service} • ${branch}`);
+  try {
+    const u = auth.currentUser || await ensureAnonAuth();
+    const bookingId = "ATS" + Date.now().toString().slice(-6);
+    const newBooking = {
+      id: bookingId,
+      docId: bookingId,
+      customerUid: u?.uid || currentCustomer?.uid || "",
+      customerEmail: (currentCustomer?.email || "").toLowerCase(),
+      customerName: name,
+      customerPhone: phone10,
+      branch,
+      branchCode: BRANCH_CODES[branch] || "KGG",
+      service,
+      address,
+      date,
+      distKm: calculatedDistKm,
+      lat: coordsObj?.lat ?? null,
+      lng: coordsObj?.lng ?? null,
+      paymentMode,
+      txnId,
+      upiVerified: false,
+      status: "Pending",
+      visitingFee: fee,
+      partAmount: 0,
+      partDetails: "",
+      finalAmount: fee,
+      assignedWorkerName: "",
+      assignedWorkerPhone: "",
+      declinedByPhones: [],
+      createdAt: Date.now()
+    };
+    await setDoc(doc(db, "bookings", bookingId), newBooking);
+    try { localStorage.setItem(LAST_PHONE_KEY, phone10); } catch (_) {}
+    currentCustomer.phone = phone10;
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentCustomer)); } catch (_) {}
+    document.getElementById("trackPhoneInput").value = phone10;
+    document.getElementById("bookingForm").reset();
+    document.getElementById("custName").value = currentCustomer.name;
+    document.getElementById("custPhone").value = phone10;
+    document.getElementById("custDate").value = getLocalTodayString();
+    coordsObj = null;
+    calculatedDistKm = null;
+    updateDistancePreview();
+
+    const waBanner = document.getElementById("lastBookingWaBanner");
+    waBanner.style.display = "block";
+    waBanner.innerHTML = `
+      <strong>✅ Booking #${escapeHtml(bookingId)} Confirm!</strong> (Visit Charge: ₹${fee})<br/>
+      <a href="${escapeHtml(buildWhatsappAlertLink(newBooking))}" target="_blank" rel="noopener" class="btn btn-success btn-sm" style="margin-top:8px;">📲 WhatsApp Par Details Bhejein</a>
+    `;
+    showToast(`✅ Booking Confirm! ID: #${bookingId}`);
+  } catch (err) {
+    showToast("❌ Booking Error: " + (err?.message || "Failed"));
+  } finally {
+    hideLoading(true);
+    updateFeeLabelsEverywhere();
+  }
+};
+
+window.startCustomerLiveTracking = function(rawPhone = "") {
+  const phone10 = normalizePhone10(rawPhone || document.getElementById("trackPhoneInput")?.value);
+  const listEl = document.getElementById("customerBookingsList");
+  const syncNote = document.getElementById("custLiveSyncNote");
+  if (!isValidIndianMobile10(phone10)) {
+    if (customerTrackUnsub) { try { customerTrackUnsub(); } catch (_) {} customerTrackUnsub = null; }
+    customerTrackedBookings = [];
+    if (syncNote) syncNote.innerText = "";
+    listEl.innerHTML = `<p style="font-size:12px; color:#64748b;">Sahi 10-digit mobile number daalkar apni bookings live dekhein.</p>`;
+    return;
+  }
+  try { localStorage.setItem(LAST_PHONE_KEY, phone10); } catch (_) {}
+  if (customerTrackUnsub) { try { customerTrackUnsub(); } catch (_) {} customerTrackUnsub = null; }
+  if (syncNote) syncNote.innerText = `🟢 Live Status Active for ${phone10}`;
+
+  customerTrackUnsub = onSnapshot(query(collection(db, "bookings"), where("customerPhone", "==", phone10)), (snap) => {
+    customerTrackedBookings = snap.docs
+      .map(d => ({ docId: d.id, ...d.data() }))
+      .filter(b => normalizePhone10(b.customerPhone) === phone10)
+      .sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a));
+    renderCustomerBookings(phone10);
+  });
+};
+
+window.cancelBookingByCustomer = async function(docId) {
+  const ok = await askConfirm("Kya aap is booking ko cancel karna chahte hain?");
+  if (!ok) return;
+  showLoading("⏳ बुकिंग कैंसिल हो रही है...", "कृपया प्रतीक्षा करें");
+  try {
+    await updateDoc(doc(db, "bookings", docId), { status: "Cancelled", cancelledAt: Date.now() });
+    showToast("✅ Booking cancel kar di gayi hai.");
+  } catch (err) {
+    showToast("❌ Cancel Error: " + (err?.message || "Failed"));
+  } finally {
+    hideLoading(true);
+  }
+};
+
+function isStaffOnline(wPhone) {
+  const p = normalizePhone10(wPhone);
+  const prof = Object.values(workerProfiles).find(w => normalizePhone10(w.phone) === p) || {};
+  const loc = workerLocations[p] || workerLocations[prof.docKey];
+  const recent = loc && typeof loc.updatedAt === "number" && (Date.now() - loc.updatedAt) <= ONLINE_STALE_MS;
+  return Boolean(prof.isOnline === true && recent);
+}
+
+window.renderCustomerBookings = function(forcedPhone = "") {
+  const phone10 = normalizePhone10(forcedPhone || document.getElementById("trackPhoneInput")?.value);
+  const listEl = document.getElementById("customerBookingsList");
+  if (!listEl) return;
+  const list = customerTrackedBookings.filter(b => normalizePhone10(b.customerPhone) === phone10);
+  if (!list.length) {
+    listEl.innerHTML = `<p style="font-size:12px; color:#64748b;">Is number (${escapeHtml(phone10)}) par koi booking nahi mili.</p>`;
+    return;
+  }
+  listEl.innerHTML = list.map(b => {
+    const docKey = escapeHtml(b.docId || b.id);
+    const status = b.status || "Pending";
+    const vFee = Number(b.visitingFee ?? (visitingFeeConfig || 200)) || 0;
+    const pAmt = Number(b.partAmount ?? 0) || 0;
+    const totalAmt = getBookingAmount(b);
+    const payBadge = b.upiVerified ? `<span class="badge badge-paid">UPI Verified</span>` : `<span class="badge badge-pending">${escapeHtml(b.paymentMode || "Pending")}</span>`;
+    const statusBadgeClass = status === "Cancelled" ? "badge-cancel" : (status === "Completed" ? "badge-paid" : "");
+
+    let staffLine = `<div><strong>Staff:</strong> Jaldi assign kiya jayega</div>`;
+    if (b.assignedWorkerName) {
+      const wPhone = normalizePhone10(b.assignedWorkerPhone);
+      const online = isStaffOnline(wPhone);
+      const loc = workerLocations[wPhone];
+      const gpsHtml = (online && loc && typeof loc.lat === "number" && typeof loc.lng === "number")
+        ? ` • <a href="https://maps.google.com/?q=${encodeURIComponent(loc.lat)},${encodeURIComponent(loc.lng)}" target="_blank" rel="noopener">📍 Staff Live GPS</a>`
+        : "";
+      staffLine = `<div><strong>Staff:</strong> ${escapeHtml(b.assignedWorkerName)} ${isValidIndianMobile10(wPhone) ? `(📞 <a href="tel:${escapeHtml(wPhone)}">${escapeHtml(wPhone)}</a>)` : ""} <span class="badge ${online ? "badge-paid" : ""}">${online ? "Online" : "Offline"}</span>${gpsHtml}</div>`;
+    }
+
+    const billLine = pAmt > 0
+      ? `<div><strong>Bill Breakup:</strong> Visit ₹${vFee} + Samaan ₹${pAmt}${b.partDetails ? ` (${escapeHtml(b.partDetails)})` : ""} = <strong>₹${totalAmt}</strong></div>`
+      : `<div><strong>Branch:</strong> ${escapeHtml(b.branch)} | <strong>Total Bill:</strong> ₹${totalAmt}</div>`;
+
+    const proofs = (b.afterPhoto || b.partPhoto || b.customerSignature)
+      ? `<div class="proof-grid">
+          ${b.afterPhoto ? `<div class="proof-card"><strong>Kaam Photo</strong><img src="${escapeHtml(b.afterPhoto)}" alt="Kaam"/></div>` : ""}
+          ${b.partPhoto ? `<div class="proof-card"><strong>Samaan Photo</strong><img src="${escapeHtml(b.partPhoto)}" alt="Samaan"/></div>` : ""}
+          ${b.customerSignature ? `<div class="proof-card"><strong>Signature</strong><img src="${escapeHtml(b.customerSignature)}" alt="Signature"/></div>` : ""}
+        </div>`
+      : "";
+
+    const cancelBtn = (status !== "Completed" && status !== "Cancelled")
+      ? `<button type="button" class="btn btn-danger btn-sm" onclick="cancelBookingByCustomer('${docKey}')">❌ Cancel Booking</button>`
+      : "";
+    const upiBtn = (!b.upiVerified && status !== "Cancelled")
+      ? `<a href="${escapeHtml(buildUpiPayLink(totalAmt, `${b.service || "ATS"} #${b.id || ""}`))}" class="btn btn-upi btn-sm">💜 Pay ₹${totalAmt} (UPI)</a>`
+      : "";
+
+    return `
+      <div class="order-item">
+        <div style="display:flex; justify-content:space-between;">
+          <strong>#${escapeHtml(b.id)} - ${escapeHtml(b.service)}</strong>
+          <span class="badge ${statusBadgeClass}">${escapeHtml(status)}</span>
+        </div>
+        ${billLine}
+        <div><strong>Date:</strong> ${escapeHtml(b.date)} | ${payBadge}</div>
+        ${staffLine}
+        ${proofs}
+        ${upiBtn}
+        <a href="${escapeHtml(buildWhatsappAlertLink(b))}" target="_blank" rel="noopener" class="btn btn-success btn-sm">📲 WhatsApp</a>
+        ${cancelBtn}
+      </div>
+    `;
+  }).join("");
+};
+
+window.submitFeedback = async function(e) {
+  e.preventDefault();
+  showLoading("⏳ फीडबैक भेजा जा रहा है...", "कृपया प्रतीक्षा करें");
+  try {
+    const item = {
+      name: document.getElementById("fbName").value.trim(),
+      rating: Number(document.getElementById("fbRating").value),
+      comment: document.getElementById("fbComment").value.trim(),
+      createdAt: Date.now()
+    };
+    await addDoc(collection(db, "feedbacks"), item);
+    feedbacks = [item, ...feedbacks];
+    e.target.reset();
+    if (currentCustomer) document.getElementById("fbName").value = currentCustomer.name;
+    renderPublicFeedbacks();
+    showToast("⭐ Dhanyawad! Aapka feedback save ho gaya hai.");
+  } catch (err) {
+    showToast("❌ Feedback Error: " + (err?.message || "Failed"));
+  } finally {
+    hideLoading(true);
+  }
+};
+
+function renderPublicFeedbacks() {
+  const el = document.getElementById("publicFeedbacksList");
+  if (!el) return;
+  if (!feedbacks.length) {
+    el.innerHTML = `<p style="font-size:12px; color:#64748b;">Abhi koi review nahi hai.</p>`;
+    return;
+  }
+  el.innerHTML = feedbacks.slice(0, 15).map(f => `
+    <div class="order-item">
+      <div style="display:flex; justify-content:space-between;">
+        <strong>${escapeHtml(f.name || "Customer")}</strong>
+        <span>${"⭐".repeat(Math.max(1, Math.min(5, Number(f.rating) || 5)))}</span>
+      </div>
+      <div style="margin-top:4px;">${escapeHtml(f.comment || "")}</div>
+    </div>
+  `).join("");
+}
+
+window.addEventListener("online", () => { document.getElementById("offlineBanner").style.display = "none"; });
+window.addEventListener("offline", () => { document.getElementById("offlineBanner").style.display = "block"; });
+if (!navigator.onLine) document.getElementById("offlineBanner").style.display = "block";
+
+onSnapshot(doc(db, "settings", "appConfig"), (snap) => {
+  if (snap.exists() && typeof snap.data().visitingFee === "number") {
+    visitingFeeConfig = snap.data().visitingFee;
+    updateFeeLabelsEverywhere();
+    renderServiceTiles();
+  }
+}, () => {});
+
+onSnapshot(collection(db, "feedbacks"), (snap) => {
+  feedbacks = snap.docs.map(d => d.data()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  if (currentSubTab === "review") renderPublicFeedbacks();
+}, () => {});
+
+onSnapshot(collection(db, "workerLocations"), (snap) => {
+  const m = {}; snap.forEach(d => { m[d.id] = d.data(); }); workerLocations = m;
+  if (currentSubTab === "bookings") renderCustomerBookings();
+}, () => {});
+
+onSnapshot(collection(db, "workerProfiles"), (snap) => {
+  const m = {}; snap.forEach(d => { m[d.id] = d.data(); }); workerProfiles = m;
+  if (currentSubTab === "bookings") renderCustomerBookings();
+}, () => {});
+
+onAuthStateChanged(auth, (u) => {
+  if (u && currentCustomer && !currentCustomer.uid) {
+    currentCustomer.uid = u.uid;
+    try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentCustomer)); } catch (_) {}
+  }
+});
+
+document.getElementById("custDate").value = getLocalTodayString();
+updateFeeLabelsEverywhere();
+toggleTxnField();
+renderServiceTiles();
+
+try {
+  const raw = localStorage.getItem(SESSION_KEY);
+  if (raw) {
+    const saved = JSON.parse(raw);
+    if (saved && saved.name) {
+      currentCustomer = saved;
+      document.getElementById("custName").value = saved.name || "";
+      document.getElementById("fbName").value = saved.name || "";
+      if (saved.phone) {
+        document.getElementById("custPhone").value = saved.phone;
+        document.getElementById("trackPhoneInput").value = saved.phone;
+      }
+      renderCustomerPortal(true);
+    } else {
+      renderCustomerPortal(false);
+    }
+  } else {
+    renderCustomerPortal(false);
+  }
+} catch (_) {
+  renderCustomerPortal(false);
+}
+</script>
+</body>
+</html>
