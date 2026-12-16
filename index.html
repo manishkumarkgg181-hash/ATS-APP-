@@ -460,7 +460,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 
         <div id="atsDebugBox" class="debug-box">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <strong style="color:#facc15;">🩺 Live Debug / Error Monitor</strong>
+            <strong style="color:#facc15;">🩺 Live Debug / Error Monitor (DB: aapdp)</strong>
             <div>
               <button type="button" class="btn btn-warning btn-sm" style="margin-top:0; padding:3px 8px; font-size:11px;" onclick="copyDebugLog()">📋 Copy</button>
               <button type="button" class="btn btn-dark btn-sm" style="margin-top:0; padding:3px 8px; font-size:11px;" onclick="clearDebugLog()">🧹 Clear</button>
@@ -609,7 +609,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { initializeFirestore, collection, doc, setDoc, addDoc, updateDoc, onSnapshot, query, where } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth,
   signInAnonymously,
@@ -632,6 +632,7 @@ const firebaseConfig = {
   appId: "1:799588192664:android:85fa9b30bbab6095d5dbed"
 };
 
+const FIRESTORE_DB_ID = "aapdp";
 const UPI_PAYEE_ID = "manishkumarkgg181@ybl";
 const UPI_PAYEE_NAME = "Apna Technical Services";
 const HELPLINE_EMAIL = "apnatechnicalservice@gmail.com";
@@ -676,7 +677,10 @@ const SERVICE_CATALOG = [
 ];
 
 const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+const db = initializeFirestore(app, {
+  experimentalForceLongPolling: true,
+  useFetchStreams: false
+}, FIRESTORE_DB_ID);
 const auth = getAuth(app);
 
 let visitingFeeConfig = 200;
@@ -770,7 +774,7 @@ function startLoadingWithSafety(title, sub, timeoutMs = 10000) {
   if (loadingSafetyTimer) clearTimeout(loadingSafetyTimer);
   loadingSafetyTimer = setTimeout(() => {
     stopLoadingSafety();
-    recordDebug("TIMEOUT_10S", "10 second me response nahi mila. Auth/Firestore/Network check karein.", true);
+    recordDebug("TIMEOUT_10S", "10 second me response nahi mila. Auth/Firestore(aapdp)/Network check karein.", true);
     showToast("⚠️ 10s में जवाब नहीं आया। Debug बॉक्स देखें।");
   }, timeoutMs);
 }
@@ -1191,9 +1195,13 @@ window.submitBooking = async function(e) {
       createdAt: Date.now()
     };
 
-    recordDebug("Step 2/2 Firestore setDoc", `bookings/${bookingId} (uid=${u?.uid || "none"})`);
-    await setDoc(doc(db, "bookings", bookingId), newBooking);
-    recordDebug("Success", `Booking #${bookingId} saved to Firestore!`);
+    recordDebug("Step 2/2 Firestore setDoc", `${FIRESTORE_DB_ID}/bookings/${bookingId} (uid=${u?.uid || "none"})`);
+    const writePromise = setDoc(doc(db, "bookings", bookingId), newBooking);
+    const raceTimeout = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error(`Firestore(${FIRESTORE_DB_ID}) write 8s me complete nahi hua. Network/Rules check karein.`)), 8000)
+    );
+    await Promise.race([writePromise, raceTimeout]);
+    recordDebug("Success", `Booking #${bookingId} saved to ${FIRESTORE_DB_ID}/bookings!`);
 
     try { localStorage.setItem(LAST_PHONE_KEY, phone10); } catch (_) {}
     currentCustomer.phone = phone10;
@@ -1215,7 +1223,7 @@ window.submitBooking = async function(e) {
     `;
     showToast(`✅ Booking Confirm! ID: #${bookingId}`);
   } catch (err) {
-    const errDetail = `code=${err?.code || "unknown"} | msg=${err?.message || String(err)}`;
+    const errDetail = `code=${err?.code || "timeout/network"} | msg=${err?.message || String(err)}`;
     recordDebug("submitBooking catch", errDetail, true);
     showToast("❌ Booking Error: " + (err?.code || err?.message || "Failed"));
   } finally {
