@@ -297,6 +297,17 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 .row-inline input { margin-bottom: 0; }
 .info-box { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 11px; line-height: 1.45; }
 .wa-alert-box { background: #dcfce7; border: 1px solid #86efac; color: #14532d; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 11px; line-height: 1.45; }
+.upi-helper-box {
+  display: none;
+  background: #faf5ff;
+  border: 1.5px solid #c084fc;
+  color: #3b0764;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  margin-bottom: 11px;
+  line-height: 1.45;
+}
 .debug-box {
   background: #0f172a;
   color: #e2e8f0;
@@ -529,6 +540,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 
           <div id="txnBox">
             <button type="button" class="btn btn-upi" style="margin-bottom:8px;" onclick="openDirectUpiApp()">💜 Pay Visit Charge via UPI</button>
+            <div id="upiHelperBox" class="upi-helper-box"></div>
             <label>UPI Transaction / UTR ID</label>
             <input type="text" id="custTxnId" placeholder="Payment ke baad UTR / Txn ID daalein" />
           </div>
@@ -547,6 +559,7 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           <button type="button" class="btn btn-sm" style="margin-top:0; white-space:nowrap;" onclick="startCustomerLiveTracking(document.getElementById('trackPhoneInput').value)">🔍 Live Track</button>
         </div>
         <div id="custLiveSyncNote" style="font-size:11px; color:#15803d; margin-bottom:8px;"></div>
+        <div id="myBookingUpiBox" class="upi-helper-box"></div>
         <div id="customerBookingsList"></div>
       </div>
     </div>
@@ -839,9 +852,75 @@ function getBookingAmount(b) {
   return Number.isFinite(amt) && amt > 0 ? amt : (visitingFeeConfig || 200);
 }
 function buildUpiPayLink(amount, noteText = "ATS Service") {
-  const safeAmt = Math.max(1, Number(amount) || (visitingFeeConfig || 200));
-  return `upi://pay?pa=${encodeURIComponent(UPI_PAYEE_ID)}&pn=${encodeURIComponent(UPI_PAYEE_NAME)}&am=${encodeURIComponent(safeAmt)}&cu=INR&tn=${encodeURIComponent(noteText)}`;
+  const safeAmt = Math.max(1, Math.round(Number(amount) || (visitingFeeConfig || 200)));
+  const cleanNote = String(noteText || "ATS Service").replace(/[^\w\s-]/g, "").slice(0, 40) || "ATS Service";
+  return `upi://pay?pa=${encodeURIComponent(UPI_PAYEE_ID)}&pn=${encodeURIComponent(UPI_PAYEE_NAME)}&am=${encodeURIComponent(safeAmt)}&cu=INR&tn=${encodeURIComponent(cleanNote)}`;
 }
+
+async function copyTextToClipboard(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_) {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return Boolean(ok);
+  } catch (_) {
+    return false;
+  }
+}
+
+function renderUpiHelperCard(boxId, amount, noteText = "ATS Service") {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  const safeAmt = Math.max(1, Math.round(Number(amount) || (visitingFeeConfig || 200)));
+  const upiLink = buildUpiPayLink(safeAmt, noteText);
+  box.style.display = "block";
+  box.innerHTML = `
+    <div><strong>💜 UPI Payment Details:</strong></div>
+    <div style="margin-top:4px;">UPI ID: <strong>${escapeHtml(UPI_PAYEE_ID)}</strong> • Amount: <strong>₹${safeAmt}</strong></div>
+    <div style="font-size:11px; color:#581c87; margin-top:2px;">Agar UPI app apne aap na khule, to UPI ID copy karke GPay / PhonePe / Paytm me ₹${safeAmt} bhej dein aur neeche UTR / Txn ID daalein.</div>
+    <div style="margin-top:6px; display:flex; flex-wrap:wrap; gap:6px;">
+      <a href="${escapeHtml(upiLink)}" class="btn btn-upi btn-sm" style="margin-top:0;">💜 Open UPI App</a>
+      <button type="button" class="btn btn-warning btn-sm" style="margin-top:0;" onclick="copyUpiIdOnly(${safeAmt})">📋 Copy UPI ID</button>
+    </div>
+  `;
+}
+
+window.copyUpiIdOnly = async function(amt = null) {
+  const safeAmt = Math.max(1, Math.round(Number(amt) || (visitingFeeConfig || 200)));
+  await copyTextToClipboard(UPI_PAYEE_ID);
+  recordDebug("UPI", `Copied ${UPI_PAYEE_ID} (₹${safeAmt})`);
+  showToast(`📋 UPI ID Copy: ${UPI_PAYEE_ID} (₹${safeAmt})`);
+};
+
+window.triggerUpiPayment = function(amount, noteText = "ATS Service", boxId = "upiHelperBox") {
+  const safeAmt = Math.max(1, Math.round(Number(amount) || (visitingFeeConfig || 200)));
+  const upiUrl = buildUpiPayLink(safeAmt, noteText);
+  recordDebug("triggerUpiPayment", `₹${safeAmt} -> ${UPI_PAYEE_ID}`);
+  renderUpiHelperCard(boxId, safeAmt, noteText);
+  showToast(`💜 UPI ₹${safeAmt} (${UPI_PAYEE_ID})...`);
+  try {
+    const linkEl = document.createElement("a");
+    linkEl.href = upiUrl;
+    linkEl.rel = "noopener";
+    document.body.appendChild(linkEl);
+    linkEl.click();
+    linkEl.remove();
+  } catch (err) {
+    recordDebug("triggerUpiPayment fallback", err?.message || String(err), true);
+  }
+};
+
 function buildWhatsappAlertLink(booking) {
   if (!booking) return WHATSAPP_BUSINESS_LINK;
   const lines = [
@@ -1091,11 +1170,20 @@ window.selectServiceAndBook = function(serviceName) {
 window.toggleTxnField = function() {
   const mode = document.getElementById("custPaymentMode").value;
   document.getElementById("txnBox").style.display = mode === "UPI" ? "block" : "none";
+  if (mode !== "UPI") {
+    const helper = document.getElementById("upiHelperBox");
+    if (helper) helper.style.display = "none";
+  }
 };
 
 window.openDirectUpiApp = function() {
   const srv = document.getElementById("custService")?.value || "ATS Service";
-  window.location.href = buildUpiPayLink(visitingFeeConfig || 200, srv);
+  const fee = visitingFeeConfig || 200;
+  window.triggerUpiPayment(fee, srv, "upiHelperBox");
+};
+
+window.payBookingViaUpi = function(amount, noteText) {
+  window.triggerUpiPayment(amount, noteText, "myBookingUpiBox");
 };
 
 window.updateDistancePreview = function() {
@@ -1214,6 +1302,7 @@ window.submitBooking = async function(e) {
     coordsObj = null;
     calculatedDistKm = null;
     updateDistancePreview();
+    toggleTxnField();
 
     const waBanner = document.getElementById("lastBookingWaBanner");
     waBanner.style.display = "block";
@@ -1329,8 +1418,9 @@ window.renderCustomerBookings = function(forcedPhone = "") {
     const cancelBtn = (status !== "Completed" && status !== "Cancelled")
       ? `<button type="button" class="btn btn-danger btn-sm" onclick="cancelBookingByCustomer('${docKey}')">❌ Cancel Booking</button>`
       : "";
+    const upiNoteText = `${b.service || "ATS"} ${b.id || ""}`.trim();
     const upiBtn = (!b.upiVerified && status !== "Cancelled")
-      ? `<a href="${escapeHtml(buildUpiPayLink(totalAmt, `${b.service || "ATS"} #${b.id || ""}`))}" class="btn btn-upi btn-sm">💜 Pay ₹${totalAmt} (UPI)</a>`
+      ? `<button type="button" class="btn btn-upi btn-sm" onclick="payBookingViaUpi(${totalAmt}, '${escapeHtml(upiNoteText)}')">💜 Pay ₹${totalAmt} (UPI)</button>`
       : "";
 
     return `
