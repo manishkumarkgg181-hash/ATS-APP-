@@ -336,9 +336,9 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
     </div>
 
     <div class="drawer-section-title">Customer Menu</div>
-    <button type="button" class="drawer-item-btn" onclick="menuOpenSubTab('bookings')">📦 My Booking</button>
-    <button type="button" class="drawer-item-btn" onclick="menuOpenSubTab('services')">🧰 Service Category</button>
+    <button type="button" class="drawer-item-btn" onclick="menuOpenSubTab('services')">🧰 Service Chunein</button>
     <button type="button" class="drawer-item-btn" onclick="menuOpenSubTab('book')">📅 Service Book</button>
+    <button type="button" class="drawer-item-btn" onclick="menuOpenSubTab('bookings')">📦 My Booking</button>
     <button type="button" class="drawer-item-btn" onclick="menuOpenSubTab('review')">⭐ Review</button>
 
     <div class="helpline-box">
@@ -404,13 +404,19 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
       <div class="card" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <div>
           <strong id="custWelcomeTitle">Namaste, Customer!</strong>
-          <div id="custWelcomeMeta" style="font-size:11.5px; color:#64748b;">Customer Service Booking • Visit Charge: ₹200</div>
+          <div id="custWelcomeMeta" style="font-size:11.5px; color:#64748b;">Pehle Service Chunein, Phir Booking Karein</div>
         </div>
         <button type="button" class="btn btn-danger btn-sm" style="margin-top:0;" onclick="logoutCustomer()">Logout</button>
       </div>
     </div>
 
+    <!-- STEP 1: SERVICE SELECTION -->
     <div id="cust-sub-services">
+      <div class="container" style="padding-bottom:0;">
+        <div class="info-box" style="margin-bottom:0;">
+          <strong>Step 1:</strong> Pehle apni <strong>Service</strong> par click karein, uske baad <strong>Booking</strong> form khulega.
+        </div>
+      </div>
       <div class="chip-bar" id="serviceChipBar">
         <button type="button" class="chip-btn active" data-cat="All" onclick="filterServiceCategory('All', this)">All</button>
         <button type="button" class="chip-btn" data-cat="Appliances & TV" onclick="filterServiceCategory('Appliances & TV', this)">Appliances &amp; TV</button>
@@ -420,11 +426,15 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
       <div class="services-grid" id="servicesGrid"></div>
     </div>
 
+    <!-- STEP 2: BOOKING FORM -->
     <div id="cust-sub-book" style="display:none;" class="container">
       <div class="card">
-        <h3>📝 Service Book Karein</h3>
-        <div class="info-box">
-          <strong>Visit Charge:</strong> <span id="custVisitingFeeLabel">₹200</span> • <strong>Service Radius:</strong> 25 KM • <strong>Helpline:</strong> 7488778228 / 9693654168
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <h3 style="margin-bottom:0;">📝 Service Book Karein</h3>
+          <button type="button" class="btn btn-dark btn-sm" style="margin-top:0;" onclick="openCustomerSubTab('services')">⬅️ Service Badlein</button>
+        </div>
+        <div class="info-box" id="selectedServiceBanner">
+          <strong>Selected Service:</strong> <span id="selectedServiceNameText">Fan Repair</span> • <strong>Visit Charge:</strong> <span id="custVisitingFeeLabel">₹200</span> • <strong>Radius:</strong> 25 KM
         </div>
         <div id="lastBookingWaBanner" style="display:none;" class="wa-alert-box"></div>
         <form id="bookingForm" onsubmit="submitBooking(event)">
@@ -530,13 +540,13 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
     </div>
 
     <nav class="bottom-nav" aria-label="Customer Navigation">
-      <button type="button" class="bnav-btn" id="bnav-services" onclick="openCustomerSubTab('services')">
+      <button type="button" class="bnav-btn active" id="bnav-services" onclick="openCustomerSubTab('services')">
         <span class="bnav-ico">🧰</span>
-        <span>Category</span>
+        <span>Service</span>
       </button>
-      <button type="button" class="bnav-btn active" id="bnav-book" onclick="openCustomerSubTab('book')">
+      <button type="button" class="bnav-btn" id="bnav-book" onclick="openCustomerSubTab('book')">
         <span class="bnav-ico">📅</span>
-        <span>Book</span>
+        <span>Booking</span>
       </button>
       <button type="button" class="bnav-btn" id="bnav-bookings" onclick="openCustomerSubTab('bookings')">
         <span class="bnav-ico">📦</span>
@@ -635,7 +645,7 @@ const auth = getAuth(app);
 
 let visitingFeeConfig = 200;
 let currentCustomer = null;
-let currentSubTab = "book";
+let currentSubTab = "services";
 let selectedCategory = "All";
 let otpConfirmationResult = null;
 let recaptchaVerifier = null;
@@ -747,13 +757,22 @@ function buildWhatsappAlertLink(booking) {
   return `https://wa.me/919693654168?text=${encodeURIComponent(lines.join("\n"))}`;
 }
 
+window.syncSelectedServiceFeePreview = function() {
+  const fee = visitingFeeConfig || 200;
+  const selService = document.getElementById("custService")?.value || "Fan Repair";
+  const srvNameEl = document.getElementById("selectedServiceNameText");
+  if (srvNameEl) srvNameEl.innerText = selService;
+  const feeEl = document.getElementById("custVisitingFeeLabel");
+  if (feeEl) feeEl.innerText = `₹${fee}`;
+  const btn = document.getElementById("bookBtn");
+  if (btn && !btn.disabled) btn.innerText = `✅ Booking Confirm Karein (Visit ₹${fee})`;
+};
+
 function updateFeeLabelsEverywhere() {
   const fee = visitingFeeConfig || 200;
   document.getElementById("bannerConfigSub").innerText = `Visit Charge: ₹${fee} | Helpline: ${HELPLINE_PHONES.join(" / ")} | ${HELPLINE_EMAIL}`;
   document.getElementById("loginVisitFeeLabel").innerText = `₹${fee}`;
-  document.getElementById("custVisitingFeeLabel").innerText = `₹${fee}`;
-  const btn = document.getElementById("bookBtn");
-  if (btn && !btn.disabled) btn.innerText = `✅ Booking Confirm Karein (Visit ₹${fee})`;
+  syncSelectedServiceFeePreview();
 }
 
 async function ensureAnonAuth() {
@@ -794,7 +813,7 @@ async function handleVerifiedCustomer(identity) {
   document.getElementById("custName").value = name;
   document.getElementById("fbName").value = name;
   await renderCustomerPortal(true);
-  openCustomerSubTab("book");
+  openCustomerSubTab("services");
 }
 
 window.loginWithGoogleCustomer = async function() {
@@ -896,7 +915,7 @@ async function renderCustomerPortal(loggedIn) {
     if (currentCustomer.phone) parts.push(`📞 ${currentCustomer.phone}`);
     parts.push(`Visit ₹${visitingFeeConfig || 200}`);
     document.getElementById("custWelcomeMeta").innerText = parts.join(" • ");
-    openCustomerSubTab(currentSubTab || "book");
+    openCustomerSubTab(currentSubTab || "services");
   }
 }
 
@@ -951,6 +970,7 @@ function renderServiceTiles() {
 window.selectServiceAndBook = function(serviceName) {
   const sel = document.getElementById("custService");
   if (sel) sel.value = serviceName;
+  syncSelectedServiceFeePreview();
   openCustomerSubTab("book");
 };
 
@@ -1280,6 +1300,7 @@ try {
     const saved = JSON.parse(raw);
     if (saved && saved.name) {
       currentCustomer = saved;
+      currentSubTab = "services";
       document.getElementById("custName").value = saved.name || "";
       document.getElementById("fbName").value = saved.name || "";
       if (saved.phone) {
