@@ -297,6 +297,30 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
 .row-inline input { margin-bottom: 0; }
 .info-box { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 11px; line-height: 1.45; }
 .wa-alert-box { background: #dcfce7; border: 1px solid #86efac; color: #14532d; padding: 10px; border-radius: 8px; font-size: 12px; margin-bottom: 11px; line-height: 1.45; }
+.debug-box {
+  background: #0f172a;
+  color: #e2e8f0;
+  border: 1.5px solid #f59e0b;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 12px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+.debug-box.has-error {
+  border-color: #ef4444;
+  background: #1c1014;
+  color: #fecaca;
+}
+.debug-log-pre {
+  white-space: pre-wrap;
+  font-family: monospace;
+  font-size: 11px;
+  margin-top: 6px;
+  max-height: 150px;
+  overflow-y: auto;
+}
 .order-item { border-left: 4px solid var(--accent); background: #f8fafc; padding: 10px; border-radius: 8px; margin-bottom: 10px; font-size: 12.5px; line-height: 1.45; }
 .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; background: #e2e8f0; color: #1e293b; }
 .badge-paid { background: #dcfce7; color: #166534; }
@@ -433,6 +457,18 @@ input, select, textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1;
           <h3 style="margin-bottom:0;">📝 Service Book Karein</h3>
           <button type="button" class="btn btn-dark btn-sm" style="margin-top:0;" onclick="openCustomerSubTab('services')">⬅️ Service Badlein</button>
         </div>
+
+        <div id="atsDebugBox" class="debug-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <strong style="color:#facc15;">🩺 Live Debug / Error Monitor</strong>
+            <div>
+              <button type="button" class="btn btn-warning btn-sm" style="margin-top:0; padding:3px 8px; font-size:11px;" onclick="copyDebugLog()">📋 Copy</button>
+              <button type="button" class="btn btn-dark btn-sm" style="margin-top:0; padding:3px 8px; font-size:11px;" onclick="clearDebugLog()">🧹 Clear</button>
+            </div>
+          </div>
+          <pre id="atsDebugLogText" class="debug-log-pre">Ready. Koi error aane par yahan detail dikhegi.</pre>
+        </div>
+
         <div class="info-box" id="selectedServiceBanner">
           <strong>Selected Service:</strong> <span id="selectedServiceNameText">Fan Repair</span> • <strong>Visit Charge:</strong> <span id="custVisitingFeeLabel">₹200</span> • <strong>Radius:</strong> 25 KM
         </div>
@@ -658,6 +694,49 @@ let workerLocations = {};
 let workerProfiles = {};
 let toastTimer = null;
 let loaderCount = 0;
+let loadingSafetyTimer = null;
+const debugLogs = [];
+
+function recordDebug(stage, detail = "", isError = false) {
+  const t = new Date().toLocaleTimeString();
+  const prefix = isError ? "❌ ERR" : "ℹ️ LOG";
+  const line = `[${t}] ${prefix} | ${stage}${detail ? " -> " + detail : ""}`;
+  debugLogs.unshift(line);
+  if (debugLogs.length > 25) debugLogs.length = 25;
+  const box = document.getElementById("atsDebugBox");
+  const pre = document.getElementById("atsDebugLogText");
+  if (pre) pre.innerText = debugLogs.join("\n");
+  if (box && isError) box.classList.add("has-error");
+}
+
+window.clearDebugLog = function() {
+  debugLogs.length = 0;
+  const box = document.getElementById("atsDebugBox");
+  const pre = document.getElementById("atsDebugLogText");
+  if (box) box.classList.remove("has-error");
+  if (pre) pre.innerText = "Log cleared. Koi error aane par yahan detail dikhegi.";
+};
+
+window.copyDebugLog = async function() {
+  const text = debugLogs.join("\n") || "No logs";
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast("✅ Debug log copy ho gaya!");
+  } catch (_) {
+    showToast("⚠️ Log select karke copy karein.");
+  }
+};
+
+window.addEventListener("error", (ev) => {
+  recordDebug("window.error", `${ev.message || "Error"} (${ev.filename || ""}:${ev.lineno || ""})`, true);
+  stopLoadingSafety();
+});
+
+window.addEventListener("unhandledrejection", (ev) => {
+  const r = ev.reason || {};
+  recordDebug("unhandledrejection", `${r.code || ""} ${r.message || String(r)}`.trim(), true);
+  stopLoadingSafety();
+});
 
 function ensureLoader() {
   let el = document.getElementById("atsGlobalLoader");
@@ -684,6 +763,24 @@ function hideLoading(force = false) {
     const el = document.getElementById("atsGlobalLoader");
     if (el) el.style.display = "none";
   }
+}
+
+function startLoadingWithSafety(title, sub, timeoutMs = 10000) {
+  showLoading(title, sub);
+  if (loadingSafetyTimer) clearTimeout(loadingSafetyTimer);
+  loadingSafetyTimer = setTimeout(() => {
+    stopLoadingSafety();
+    recordDebug("TIMEOUT_10S", "10 second me response nahi mila. Auth/Firestore/Network check karein.", true);
+    showToast("⚠️ 10s में जवाब नहीं आया। Debug बॉक्स देखें।");
+  }, timeoutMs);
+}
+
+function stopLoadingSafety() {
+  if (loadingSafetyTimer) {
+    clearTimeout(loadingSafetyTimer);
+    loadingSafetyTimer = null;
+  }
+  hideLoading(true);
 }
 
 function showToast(msg) {
@@ -776,12 +873,19 @@ function updateFeeLabelsEverywhere() {
 }
 
 async function ensureAnonAuth() {
-  if (auth.currentUser) return auth.currentUser;
-  if (currentCustomer?.uid || currentCustomer?.phone) return null;
+  if (auth.currentUser) {
+    recordDebug("ensureAnonAuth", `Already signed in uid=${auth.currentUser.uid}`);
+    return auth.currentUser;
+  }
   try {
+    recordDebug("ensureAnonAuth", "Signing in anonymously...");
     const cred = await signInAnonymously(auth);
+    recordDebug("ensureAnonAuth", `Anon success uid=${cred.user?.uid || ""}`);
     return cred.user;
-  } catch (_) { return null; }
+  } catch (err) {
+    recordDebug("ensureAnonAuth", `${err?.code || ""} ${err?.message || err}`, true);
+    return null;
+  }
 }
 
 window.toggleSideDrawer = function(open) {
@@ -812,6 +916,7 @@ async function handleVerifiedCustomer(identity) {
   }
   document.getElementById("custName").value = name;
   document.getElementById("fbName").value = name;
+  recordDebug("loginVerified", `${name} (${identity.provider})`);
   await renderCustomerPortal(true);
   openCustomerSubTab("services");
 }
@@ -836,6 +941,7 @@ window.loginWithGoogleCustomer = async function() {
       provider: "Gmail"
     });
   } catch (err) {
+    recordDebug("googleLogin", `${err?.code || ""} ${err?.message || err}`, true);
     showToast("❌ Gmail Login Error: " + (err?.message || "Failed"));
   } finally {
     hideLoading(true);
@@ -852,7 +958,9 @@ getRedirectResult(auth).then(async (res) => {
       provider: "Gmail"
     });
   }
-}).catch(() => {});
+}).catch((err) => {
+  recordDebug("getRedirectResult", `${err?.code || ""} ${err?.message || err}`, true);
+});
 
 window.sendSmsOtpCustomer = async function() {
   const phone10 = normalizePhone10(document.getElementById("custLoginPhone").value);
@@ -866,6 +974,7 @@ window.sendSmsOtpCustomer = async function() {
     document.getElementById("custOtpVerifyRow").style.display = "block";
     showToast(`📲 ${phone10} number par SMS OTP bhej diya gaya hai.`);
   } catch (err) {
+    recordDebug("sendOtp", `${err?.code || ""} ${err?.message || err}`, true);
     showToast("❌ OTP Error: " + (err?.message || "Failed"));
   } finally {
     hideLoading(true);
@@ -888,6 +997,7 @@ window.verifySmsOtpCustomer = async function() {
       provider: "SMS OTP"
     });
   } catch (err) {
+    recordDebug("verifyOtp", `${err?.code || ""} ${err?.message || err}`, true);
     showToast("❌ OTP Verify Error: " + (err?.message || "Invalid OTP"));
   } finally {
     hideLoading(true);
@@ -1003,16 +1113,19 @@ window.updateDistancePreview = function() {
 
 window.captureCustomerLocation = function() {
   if (!navigator.geolocation) return showToast("⚠️ Aapka browser GPS support nahi karta.");
+  recordDebug("GPS", "Requesting current position...");
   showLoading("⏳ GPS लोकेशन ली जा रही है...", "कृपया लोकेशन अनुमति दें");
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       hideLoading(true);
       coordsObj = { lat: pos.coords.latitude, lng: pos.coords.longitude };
       document.getElementById("custCoords").value = `${coordsObj.lat.toFixed(5)}, ${coordsObj.lng.toFixed(5)}`;
+      recordDebug("GPS", `${coordsObj.lat.toFixed(5)}, ${coordsObj.lng.toFixed(5)}`);
       updateDistancePreview();
     },
     (err) => {
       hideLoading(true);
+      recordDebug("GPS", `${err?.code || ""} ${err?.message || "GPS error"}`, true);
       showToast("⚠️ " + (err?.message || "GPS location allow karein."));
     }
   );
@@ -1020,6 +1133,7 @@ window.captureCustomerLocation = function() {
 
 window.submitBooking = async function(e) {
   e.preventDefault();
+  recordDebug("submitBooking", "Triggered");
   if (!currentCustomer) return renderCustomerPortal(false);
   const name = document.getElementById("custName").value.trim();
   const phone10 = normalizePhone10(document.getElementById("custPhone").value);
@@ -1042,8 +1156,10 @@ window.submitBooking = async function(e) {
   }
 
   const fee = visitingFeeConfig || 200;
-  showLoading("⏳ बुकिंग कन्फर्म हो रही है...", `${service} • ${branch}`);
+  startLoadingWithSafety("⏳ बुकिंग कन्फर्म हो रही है...", `${service} • ${branch}`, 10000);
+
   try {
+    recordDebug("Step 1/2 Auth", `currentUser=${auth.currentUser?.uid || "none"}`);
     const u = auth.currentUser || await ensureAnonAuth();
     const bookingId = "ATS" + Date.now().toString().slice(-6);
     const newBooking = {
@@ -1074,7 +1190,11 @@ window.submitBooking = async function(e) {
       declinedByPhones: [],
       createdAt: Date.now()
     };
+
+    recordDebug("Step 2/2 Firestore setDoc", `bookings/${bookingId} (uid=${u?.uid || "none"})`);
     await setDoc(doc(db, "bookings", bookingId), newBooking);
+    recordDebug("Success", `Booking #${bookingId} saved to Firestore!`);
+
     try { localStorage.setItem(LAST_PHONE_KEY, phone10); } catch (_) {}
     currentCustomer.phone = phone10;
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentCustomer)); } catch (_) {}
@@ -1095,9 +1215,11 @@ window.submitBooking = async function(e) {
     `;
     showToast(`✅ Booking Confirm! ID: #${bookingId}`);
   } catch (err) {
-    showToast("❌ Booking Error: " + (err?.message || "Failed"));
+    const errDetail = `code=${err?.code || "unknown"} | msg=${err?.message || String(err)}`;
+    recordDebug("submitBooking catch", errDetail, true);
+    showToast("❌ Booking Error: " + (err?.code || err?.message || "Failed"));
   } finally {
-    hideLoading(true);
+    stopLoadingSafety();
     updateFeeLabelsEverywhere();
   }
 };
@@ -1117,26 +1239,33 @@ window.startCustomerLiveTracking = function(rawPhone = "") {
   if (customerTrackUnsub) { try { customerTrackUnsub(); } catch (_) {} customerTrackUnsub = null; }
   if (syncNote) syncNote.innerText = `🟢 Live Status Active for ${phone10}`;
 
-  customerTrackUnsub = onSnapshot(query(collection(db, "bookings"), where("customerPhone", "==", phone10)), (snap) => {
-    customerTrackedBookings = snap.docs
-      .map(d => ({ docId: d.id, ...d.data() }))
-      .filter(b => normalizePhone10(b.customerPhone) === phone10)
-      .sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a));
-    renderCustomerBookings(phone10);
-  });
+  customerTrackUnsub = onSnapshot(
+    query(collection(db, "bookings"), where("customerPhone", "==", phone10)),
+    (snap) => {
+      customerTrackedBookings = snap.docs
+        .map(d => ({ docId: d.id, ...d.data() }))
+        .filter(b => normalizePhone10(b.customerPhone) === phone10)
+        .sort((a, b) => getCreatedAtMs(b) - getCreatedAtMs(a));
+      renderCustomerBookings(phone10);
+    },
+    (err) => {
+      recordDebug("liveTracking onSnapshot", `${err?.code || ""} ${err?.message || err}`, true);
+    }
+  );
 };
 
 window.cancelBookingByCustomer = async function(docId) {
   const ok = await askConfirm("Kya aap is booking ko cancel karna chahte hain?");
   if (!ok) return;
-  showLoading("⏳ बुकिंग कैंसिल हो रही है...", "कृपया प्रतीक्षा करें");
+  startLoadingWithSafety("⏳ बुकिंग कैंसिल हो रही है...", "कृपया प्रतीक्षा करें", 10000);
   try {
     await updateDoc(doc(db, "bookings", docId), { status: "Cancelled", cancelledAt: Date.now() });
     showToast("✅ Booking cancel kar di gayi hai.");
   } catch (err) {
+    recordDebug("cancelBooking", `${err?.code || ""} ${err?.message || err}`, true);
     showToast("❌ Cancel Error: " + (err?.message || "Failed"));
   } finally {
-    hideLoading(true);
+    stopLoadingSafety();
   }
 };
 
@@ -1216,7 +1345,7 @@ window.renderCustomerBookings = function(forcedPhone = "") {
 
 window.submitFeedback = async function(e) {
   e.preventDefault();
-  showLoading("⏳ फीडबैक भेजा जा रहा है...", "कृपया प्रतीक्षा करें");
+  startLoadingWithSafety("⏳ फीडबैक भेजा जा रहा है...", "कृपया प्रतीक्षा करें", 10000);
   try {
     const item = {
       name: document.getElementById("fbName").value.trim(),
@@ -1231,9 +1360,10 @@ window.submitFeedback = async function(e) {
     renderPublicFeedbacks();
     showToast("⭐ Dhanyawad! Aapka feedback save ho gaya hai.");
   } catch (err) {
+    recordDebug("submitFeedback", `${err?.code || ""} ${err?.message || err}`, true);
     showToast("❌ Feedback Error: " + (err?.message || "Failed"));
   } finally {
-    hideLoading(true);
+    stopLoadingSafety();
   }
 };
 
@@ -1265,7 +1395,7 @@ onSnapshot(doc(db, "settings", "appConfig"), (snap) => {
     updateFeeLabelsEverywhere();
     renderServiceTiles();
   }
-}, () => {});
+}, (err) => { recordDebug("onSnapshot appConfig", `${err?.code || ""} ${err?.message || err}`, true); });
 
 onSnapshot(collection(db, "feedbacks"), (snap) => {
   feedbacks = snap.docs.map(d => d.data()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -1283,6 +1413,7 @@ onSnapshot(collection(db, "workerProfiles"), (snap) => {
 }, () => {});
 
 onAuthStateChanged(auth, (u) => {
+  recordDebug("onAuthStateChanged", `uid=${u?.uid || "null"}`);
   if (u && currentCustomer && !currentCustomer.uid) {
     currentCustomer.uid = u.uid;
     try { localStorage.setItem(SESSION_KEY, JSON.stringify(currentCustomer)); } catch (_) {}
